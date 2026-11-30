@@ -5,7 +5,7 @@ common_packages:
   - python3
   - python3-apt
   - locales
-  - tzdata          # /usr/share/zoneinfo: the time role sets the declared zone
+  - tzdata
   - ca-certificates
   - gnupg
   - apt-utils
@@ -13,7 +13,7 @@ common_packages:
   - wget
   - rsync
   - git
-  - nano           # the one editor; EDITOR points at it (see below)
+  - nano
   - less
   - jq
   - bash-completion
@@ -23,31 +23,31 @@ common_packages:
   - bzip2
   - lm-sensors
   - smartmontools
-  - nvme-cli       # the NVMe counterpart of smartctl: firmware, namespaces,
+  - nvme-cli
   - pciutils
   - usbutils
   - dmidecode
   - lsof
   - sysstat
-  - bind9-dnsutils # `dnsutils` is a transitional no-op on the current Debian release
+  - bind9-dnsutils
   - mtr-tiny
   - traceroute
   - tcpdump
-  - nftables       # the tool; the ruleset is the security role's
-  - apparmor       # the MAC layer this product relies on
-  - apparmor-utils # aa-enforce/aa-complain: the tools that set profile modes
-  - apt-listchanges # upgrade changelogs; apt only Recommends it, so an
+  - nftables
+  - apparmor
+  - apparmor-utils
+  - apt-listchanges
   - unattended-upgrades
   - man-db
   - plymouth
 
 common_absent_packages:
-  - inetutils-telnet     # a cleartext client; nothing here speaks telnet
-  - installation-report  # an installer artefact, not a runtime tool
-  - reportbug            # a bug reporter for a product; a client reports to the studio
-  - os-prober            # scans for other operating systems at every boot
-  - krb5-locales         # Kerberos message translations
-  - doc-debian           # the Debian manual lives online, not on every host
+  - inetutils-telnet
+  - installation-report
+  - reportbug
+  - os-prober
+  - krb5-locales
+  - doc-debian
   - debian-faq
   - shotwell
   - shotwell-common

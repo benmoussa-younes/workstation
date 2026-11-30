@@ -30,9 +30,9 @@ developer_tool_groups:
     - clang-format
     - clang-tidy
   dotnet:
-    - "{{ developer_dotnet_package }}"  # Microsoft's repository; see below
-    - clang             # Native AOT's linker driver
-    - zlib1g-dev        # Native AOT's zlib headers
+    - "{{ developer_dotnet_package }}"
+    - clang
+    - zlib1g-dev
   search:
     - ripgrep
     - fd-find
@@ -87,8 +87,8 @@ developer_tool_groups:
     - imagemagick
   jre:
     - default-jre
-  vscodium: []   # the editor from VSCodium's own feed; handled below
-  scripts: []    # the Scripts interpreter from its GitHub release; handled below
+  vscodium: []
+  scripts: []
 
 developer_package_cache_valid_time: 3600
 

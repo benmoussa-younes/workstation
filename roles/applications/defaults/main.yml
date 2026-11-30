@@ -1,16 +1,16 @@
 ---
 applications_packages:
-  - ptyxis                                     # the terminal: GNOME Terminal's
-  - firefox                                    # Mozilla's build, NOT firefox-esr
-  - libreoffice                                # the complete office suite
-  - evolution                                  # the GNOME mail/calendar client
-  - inkscape                                  # vector graphics
-  - gimp                                      # raster image editing
-  - secrets                                    # GNOME Secrets, the password manager
-  - gnome-music                                # a music player; VLC is the
-  - vlc                                        # the media player, default for
-  - foliate                                    # EPUB reader; without it
-  - gnome-logs                                 # the journal, read from the
+  - ptyxis
+  - firefox
+  - libreoffice
+  - evolution
+  - inkscape
+  - gimp
+  - secrets
+  - gnome-music
+  - vlc
+  - foliate
+  - gnome-logs
 
 
 applications_mimeapps_file: /etc/xdg/mimeapps.list

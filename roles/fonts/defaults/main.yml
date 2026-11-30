@@ -1,14 +1,14 @@
 ---
 fonts_packages:
-  - fonts-inter         # the interface and document font
-  - fonts-firacode      # the monospace font (terminal, code)
-  - fonts-cantarell     # GNOME's own fallback; the shell's default before Inter
-  - fonts-dejavu-core   # the last-resort fallback: a missing font lands here
-  - fonts-liberation    # metric-compatible with Arial/Times: documents that
+  - fonts-inter
+  - fonts-firacode
+  - fonts-cantarell
+  - fonts-dejavu-core
+  - fonts-liberation
   - fonts-noto-color-emoji
-  - fonts-noto-core     # coverage for the scripts the other three do not have;
-  - fonts-noto-extra    # Arabic, Thai, Hebrew, Devanagari and the other
-  - fonts-noto-cjk      # Chinese, Japanese and Korean; 91 MB, the CJK gap
+  - fonts-noto-core
+  - fonts-noto-extra
+  - fonts-noto-cjk
 
 fonts_expected:
   - Inter

@@ -1,9 +1,9 @@
 ---
 printing_packages:
   - cups
-  - cups-filters               # the filters a PPD queue needs (pdftops, texttopdf)
-  - avahi-daemon               # the printer discovery the GNOME panel uses
-  - printer-driver-cups-pdf    # the PDF backend and its two PPDs
+  - cups-filters
+  - avahi-daemon
+  - printer-driver-cups-pdf
 
 printing_service: cups
 
