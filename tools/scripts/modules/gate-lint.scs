@@ -1,0 +1,27 @@
+#!/usr/bin/scripts run
+
+import "gate-support" as support
+
+public function check_lint(root: path) -> list<string> {
+    let mutable result: list<string> = []
+    for problem in support.execute(root, process.request("ansible-lint", ["playbooks", "roles"]), "ansible-lint") {
+        result.append(problem)
+    }
+    for problem in support.execute(root, process.request("yamllint", ["-c", ".yamllint", "roles", "playbooks", "inventories"]), "yamllint") {
+        result.append(problem)
+    }
+    for problem in support.execute(root, process.request("reuse", ["lint"]), "reuse lint") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_syntax(root: path) -> list<string> {
+    let mutable result: list<string> = []
+    for playbook in ["playbooks/site.yml"] {
+        for problem in support.execute(root, process.request("ansible-playbook", ["--syntax-check", playbook]), "syntax " + playbook) {
+            result.append(problem)
+        }
+    }
+    return result
+}
