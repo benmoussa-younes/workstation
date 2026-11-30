@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-30
+
+### Fixed
+
+- `hardening` queues the audit state read and the clear directly from every
+  rule task: a clear notified by the reload handler ran after `augenrules
+  --load` had loaded the immutable rules and failed with `auditctl -D` rc 255
+  on a fresh host. The handlers run read, clear, reload, and the gate asserts
+  that order.
+- `hardening` replaces every Debian GRUB title form with the product title
+  (`hardening_grub_title`, `Workstation Edition`): Debian 13.8 writes
+  `OS="${GRUB_DISTRIBUTOR}"` and `OS=GNU/Linux`, so the old replace matched
+  nothing and the boot menu kept the `GNU/Linux` suffix. The gate applies the
+  role's regexp to the three shipped forms.
+
 ## [0.5.1] - 2026-11-27
 
 ### Added
@@ -364,7 +379,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.2
 [0.5.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.1
 [0.5.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.0
 [0.1.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.1.0
