@@ -1,11 +1,4 @@
 ---
-# The profile-wide GNOME policy, written as dconf data and read back from the
-# compiled database.
-#
-# Two halves that only work together: the keyfiles in `/etc/dconf/db/local.d`
-# declare the defaults, and `/etc/dconf/profile/user` is what makes a session read
-# them (`system-db:local`). A keyfile without the profile is inert, and a profile
-# without `dconf update` is never compiled -- both are written here.
 
 - name: The dconf tooling is installed
   ansible.builtin.apt:
@@ -25,16 +18,6 @@
     - "{{ dconf_db_dir }}"
     - "{{ dconf_locks_dir }}"
 
-# The two guards run BEFORE anything is written. A failure here changes no file,
-# so the handler is not lost: the operator moves the offending file out and the
-# next run writes and notifies again. A guard placed after the writes would stop
-# the play with the files already rewritten and the handler unrun; the next run
-# would see no change, never notify, and the COMPILED database would keep the old
-# policy (measured on a local probe, 2026-11-24).
-#
-# `locks/` is read as a whole: a lock file a previous layout left (the old
-# edition's `01-bitcrafts-lock`, measured on `desktop`) can lock a key this role
-# leaves to the account even when the declared file does not.
 - name: Whether the lock directory exists is known
   ansible.builtin.stat:
     path: "{{ dconf_locks_dir }}"
@@ -64,13 +47,6 @@
       leaves to the account. Move it out of the directory, then converge again.
   when: dconf_locks_dir_state.stat.isdir | default(false)
 
-# Every file in `local.d` is compiled into the database, whatever its name, and
-# they are read in name order: a keyfile a previous layout wrote (the reference workstation's
-# `00-workstation`) sorts AFTER `00-workstation` and would decide the keys this role
-# believes it owns -- while the read-back below reported a value nobody declared.
-# The role therefore refuses to converge over a policy it does not own, and names
-# the files. Removing them is the operator's call: a left-over file may hold a
-# site's value, which this product will not silently discard.
 - name: The dconf database directory is known
   ansible.builtin.stat:
     path: "{{ dconf_db_dir }}"
@@ -101,8 +77,6 @@
       (it is still read by `dconf update` until you do), then converge again.
   when: dconf_db_dir_state.stat.isdir | default(false)
 
-# Without this file the session only reads the account's own database: the
-# system-wide defaults and every lock would be ignored, silently.
 - name: The dconf profile is declared
   ansible.builtin.copy:
     content: |
@@ -142,8 +116,6 @@
     label: "{{ item.key }}"
   notify: Update the dconf database
 
-# The key names a path the `branding` role installs. A session pointed at a
-# missing file shows a plain colour, which looks like a theme, not like a fault.
 - name: The declared wallpaper is installed
   ansible.builtin.stat:
     path: "{{ dconf_wallpaper }}"
@@ -158,12 +130,8 @@
       {{ inventory_hostname }} has no {{ dconf_wallpaper }}. The file is installed
       by the `branding` role, which runs before this one; converge it, or declare
       a wallpaper that exists.
-  # In check mode the `branding` copy is only SIMULATED, so the file is absent on
-  # a first dry run; the assertion is about the real machine.
   when: not ansible_check_mode
 
-# The dash names a desktop id per entry. There is no error for a missing one: the
-# entry is simply not drawn, and the shell logs nothing a user reads.
 - name: The declared favorites' desktop entries are read
   ansible.builtin.stat:
     path: "{{ dconf_desktop_dir }}/{{ item }}"
@@ -184,15 +152,9 @@
       packages that provide them and runs before this one; converge it first.
   when: not ansible_check_mode
 
-# The read-back has to happen after the handler, not at the end of the play: it
-# reads the COMPILED database, which only exists once `dconf update` ran.
 - name: The dconf database is compiled before it is read
   ansible.builtin.meta: flush_handlers
 
-# `dconf update` leaves the compiled database 0640 root:root. A GNOME session
-# runs as the account and then cannot open it: every default silently falls back
-# to the distribution's (measured on the proof host, 2026-10-26). The database is
-# the product's policy; it is readable.
 - name: The compiled dconf database is readable by every session
   ansible.builtin.file:
     path: "{{ dconf_database }}"
@@ -201,10 +163,6 @@
     mode: "0644"
   when: not ansible_check_mode
 
-# The value read-back below proves the compiled DEFAULT; it cannot prove the key
-# is writable, because `dconf read` returns the same value whether the key is
-# locked or not. The rendered lock file is the lock's own proof, and it is read
-# after the handler so a failure here has not lost the compilation.
 - name: The rendered screen-policy lock file is read
   ansible.builtin.slurp:
     src: "{{ dconf_locks_dir }}/01-workstation-lock"
@@ -235,9 +193,6 @@
   changed_when: false
   when: not ansible_check_mode
 
-# `dconf read` prints the value as GVariant text, and a key with no value in the
-# database prints nothing at all -- which is why an empty answer fails here rather
-# than passing as "equal to an empty list".
 - name: The declared values are in force
   ansible.builtin.assert:
     that:
@@ -254,10 +209,6 @@
     label: "{{ item.item.key }}"
   when: not ansible_check_mode
 
-# The pinned set is read from the database, not from the variable that produced
-# it: what matters is that the applications the product does not ship are gone
-# from the policy the session will read. One assertion, so an empty answer (a
-# missing key) cannot pass as "none of them is pinned".
 - name: The pinned applications are read from the database
   ansible.builtin.command:
     cmd: dconf read /org/gnome/shell/favorite-apps

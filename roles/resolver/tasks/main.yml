@@ -1,27 +1,6 @@
 ---
-# The ORDER of this role is the safety property, not a style choice.
-#
-# Installing `systemd-resolved` makes it the resolver of the whole host at once:
-# Debian's `nsswitch.conf` reads `hosts: files myhostname resolve
-# [!UNAVAIL=return] dns`, so every lookup goes to the stub from the moment the
-# package is configured, and never falls through to `dns`. A package installed
-# before its declaration starts a resolver with NO upstream -- the link is not
-# managed by networkd under `network_apply: verify`, so it has no link DNS --
-# and the host loses name resolution until someone notices (measured on
-# the proof host, 2026-10-21).
-#
-# The declaration is therefore written FIRST, into a directory this role owns,
-# and the package is installed after it. The package's own start then reads the
-# configuration, and the host never has a resolver without an upstream.
 
 - name: The DoT and DNSSEC combination is reported
-  # `resolved.conf(5)` requires `DNSSEC=yes` beside `DNSOverTLS=yes`: encrypted
-  # transport that is not validated hides a downgrade. That is the strong form,
-  # and it is fragile in practice -- one badly signed name becomes unreachable.
-  #
-  # `allow-downgrade` is therefore accepted, not refused: the transport is
-  # encrypted either way, and the upstream (a filtering resolver) validates. The
-  # role says what the combination means instead of failing a deliberate choice.
   ansible.builtin.debug:
     msg: >-
       {{ inventory_hostname }}: DNS over TLS is on with
@@ -41,14 +20,6 @@
       `allow-downgrade` (got `{{ resolver_dnssec }}`).
 
 - name: The resolver has an upstream to ask
-  # The stub is the host's ONLY resolver once the package is installed
-  # (`nsswitch.conf`: `hosts: ... resolve [!UNAVAIL=return] dns`). When the
-  # `network` role writes the next-boot keyfile (`boot`/`boot_pending`), that
-  # keyfile is `method=manual` for Wi-Fi and may learn no resolver from DHCP:
-  # one of `network_boot_dns` or `resolver_fallback_dns` must be declared. In
-  # `live`/`verify`, NetworkManager owns the link and hands its DHCP resolver to
-  # this stub, so the requirement does not apply. The final `resolvectl dns`
-  # read-back below is the check that cannot be satisfied by an empty list.
   ansible.builtin.assert:
     that:
       - >-
@@ -78,19 +49,12 @@
     mode: "0644"
   register: resolver_declaration
 
-# AFTER the declaration, never before: installing the package activates it for
-# every lookup (`nsswitch.conf`), and a resolver started without an upstream
-# takes the host's name resolution away. Installed here, the package's own
-# start reads the file written above.
 - name: The resolver package is present
   ansible.builtin.apt:
     name: systemd-resolved
     state: present
     cache_valid_time: 3600
 
-# The package is installed by the task above, so the unit exists on a real run —
-# but not in check mode, where the install is only reported. The start is
-# therefore not simulated there.
 - name: The resolver is enabled and running
   ansible.builtin.systemd_service:
     name: systemd-resolved.service
@@ -106,8 +70,6 @@
     - resolver_declaration.changed
     - not ansible_check_mode
 
-# The stub binds 127.0.0.53:53; the firewall accepts loopback, and any DNS
-# service a site adds binds its own address, so the two never collide.
 - name: The installer's resolv.conf is preserved once
   ansible.builtin.copy:
     src: "{{ resolver_resolv_conf }}"
@@ -127,9 +89,6 @@
     force: true
   when: resolver_manage_resolv_conf
 
-# The symlink points into /run, which belongs to the running service: a stub
-# that did not start leaves /etc/resolv.conf dangling and every lookup fails
-# with a file that still looks correct.
 - name: The resolver's stub file is present
   ansible.builtin.stat:
     path: "{{ resolver_stub_resolv_conf }}"
@@ -150,8 +109,6 @@
     - resolver_manage_resolv_conf
     - not ansible_check_mode
 
-# The result, not the mechanism: the size of the outage this role can cause is
-# the size of its upstream list, because the stub is the host's only resolver.
 - name: The upstreams the resolver will ask are read
   ansible.builtin.command:
     cmd: resolvectl dns
@@ -169,10 +126,6 @@
       `resolver_fallback_dns`, then run the role again.
   when: not ansible_check_mode
 
-# The directory this role declares in is owned. Measured on a converted machine
-# (2026-10-20): a drop-in left by that machine's previous configuration sorted
-# after `10-workstation.conf` and won BOTH keys -- `DNSSEC=no` and `Domains=~.` --
-# while the role reported success and `resolvectl` showed the other policy.
 - name: The resolver drop-in directory is known
   ansible.builtin.stat:
     path: "{{ resolver_conf_dir }}"

@@ -1,23 +1,6 @@
 ---
-# The declared developer tool groups.
-#
-# The site selects group names in `developer_tools`; an empty list installs
-# nothing. A name outside `developer_tool_groups` fails the run. Removing a
-# group from the list does not uninstall its packages: this role installs and
-# reads back what it declares, and leaves every removal to the operator.
-#
-# The product installs Debian packages only, with one declared exception:
-# `dotnet-sdk-10.0` comes from Microsoft's official Debian repository, whose
-# key and source are pinned below. There is no Node, Rust or Go group and no
-# LaTeX group: the studio writes .NET, the `python` group is the venv tool
-# rather than a toolchain, and a LaTeX stack is a site choice. The JRE is kept
-# for Java tools. No editor is installed by default: `nano` is common's editor,
-# and VSCodium is the opt-in `vscodium` group below.
 developer_tools: []
 
-# The one package from Microsoft's feed, named once: the catalogue, the
-# Debian-only list and the install all read this variable, so a version bump is
-# a single edit and cannot leave the three lists disagreeing.
 developer_dotnet_package: dotnet-sdk-10.0
 
 developer_tool_groups:
@@ -109,10 +92,6 @@ developer_tool_groups:
 
 developer_package_cache_valid_time: 3600
 
-# Microsoft's .NET repository. The key is carried by the official
-# `packages-microsoft-prod.deb`, pinned by SHA-256 and read back by fingerprint;
-# the repository is declared only when `dotnet` is selected. `.NET` is MIT, and
-# this is the only package the product takes from that feed.
 developer_dotnet_base: https://packages.microsoft.com
 developer_dotnet_os: "debian/{{ identity_debian_major | default('') }}"
 developer_dotnet_repo_url: "{{ developer_dotnet_base }}/{{ developer_dotnet_os }}/prod"
@@ -128,10 +107,6 @@ developer_dotnet_deb: "{{ developer_dotnet_cache_dir }}/packages-microsoft-prod.
 developer_dotnet_key_source: >-
   {{ developer_dotnet_cache_dir }}/microsoft-prod/usr/share/keyrings/microsoft-prod.gpg
 
-# VSCodium: no Debian package. The role adds VSCodium's official APT repository
-# only when the `vscodium` group is selected, pins the key by checksum and
-# fingerprint, installs `codium`, and reads it back. The Flatpak is deliberately
-# not used: the editor must see the host's .NET SDK and toolchain.
 developer_vscodium_package: codium
 developer_vscodium_key_url: https://gitlab.com/paulcarroty/vscodium-deb-rpm-repo/raw/master/pub.gpg
 developer_vscodium_key_checksum: "sha256:dbdfd9af3b83b72a24c89160ce7638418142e2cf4736ab53e5061e10070f13c1"
@@ -142,10 +117,6 @@ developer_vscodium_repo_suite: vscodium
 developer_vscodium_repo_component: main
 developer_vscodium_repo_file: /etc/apt/sources.list.d/vscodium.list
 
-# Scripts: the interpreter this studio writes, published on GitHub. The role
-# installs the latest release (or a pinned `developer_scripts_version`) from the
-# release's Debian package, verifies it against the release's SHA256SUMS, and
-# reads `scripts --version` back. It is opt-in through the `scripts` group.
 developer_scripts_version: "latest"
 developer_scripts_repo: "benmoussa-younes/scripts"
 developer_scripts_api: "https://api.github.com/repos/{{ developer_scripts_repo }}/releases"

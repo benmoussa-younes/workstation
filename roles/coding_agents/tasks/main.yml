@@ -1,10 +1,4 @@
 ---
-# The coding agents, installed for the human account the workstation serves.
-#
-# The installer is the vendor's own script, run as the account at the vendor's
-# latest release. Nothing here writes a model, a provider, a secret or a
-# configuration file: those are the account's. The only path the role writes is
-# the installer's own `$HOME/.opencode/bin`, with its compatibility shim.
 
 - name: The account the coding agents serve is named
   ansible.builtin.assert:
@@ -57,10 +51,6 @@
          | map(attribute='item') | list }}. The OpenCode installer needs them;
       the `common` role declares the packages that provide them.
 
-# The previous release owned a machine-wide configuration and a PATH drop-in.
-# 0.5.0 retires them: OpenCode reads the account's own configuration, and the
-# account owns its PATH. The skills directory under `/etc/opencode` is never
-# named here.
 - name: The machine-wide files the previous release wrote are removed
   ansible.builtin.file:
     path: "{{ item }}"
@@ -70,12 +60,6 @@
     - /etc/profile.d/10-opencode.sh
   when: coding_agents_opencode_enabled | bool
 
-# One task, not three: Ansible's `changed_when` only sees the result of the task
-# it belongs to, so the version read before the installer and the one read after
-# must be compared here. The installer runs on every converge; the role reports
-# changed only when the installed version moves. The binary creates its own XDG
-# directories even for `--version`, so both reads use a scratch directory: the
-# account's `~/.config/opencode` stays untouched.
 - name: OpenCode is installed at the vendor's latest release
   ansible.builtin.shell:  # noqa: command-instead-of-shell
     cmd: |
@@ -105,9 +89,6 @@
   environment:
     HOME: "{{ coding_agents_home }}"
     SHELL: /bin/bash
-    # The installer's own `check_version` runs any `opencode` it finds on PATH.
-    # A fixed PATH confines it to the commands it needs, so it never executes
-    # the account's existing binary before installing the new one.
     PATH: /usr/bin:/bin
   register: coding_agents_opencode_install
   changed_when: "'coding-agents-changed=true' in coding_agents_opencode_install.stdout"
@@ -115,9 +96,6 @@
     - coding_agents_opencode_enabled | bool
     - not ansible_check_mode
 
-# The binary creates its own XDG directories even for `--version`. A scratch
-# directory under the system temporary directory keeps the account's
-# `~/.config/opencode` untouched by the read-back.
 - name: The installed OpenCode answers
   ansible.builtin.shell:  # noqa: command-instead-of-shell
     cmd: |

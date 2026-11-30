@@ -1,14 +1,5 @@
 ---
-# The declared applications: the packages, the desktop entries and the shell
-# extensions. Every claim is read back -- a package that installed and a desktop
-# entry that resolves are two different facts, and the dash needs the second.
 
-# The product owns the browser. It adds Mozilla's pinned APT repository,
-# purges Debian's `firefox-esr` (a different browser with a different profile),
-# then installs Mozilla's `firefox`. The site does not configure the repository.
-#
-# Read BEFORE the install, so check mode can report a substitute on the real
-# machine while the real run purges it.
 - name: Whether the substituted browser is installed is read
   ansible.builtin.command:
     cmd: dpkg-query -W -f='${db:Status-Status}' {{ applications_forbidden_browser }}
@@ -69,9 +60,6 @@
     mode: "0644"
   register: applications_mozilla_repo
 
-# A site that enabled Mozilla's repository by hand may have a second source
-# file. The product owns the repository now; retire every other file that names
-# packages.mozilla.org so apt does not see the same archive twice.
 - name: The Mozilla source files already present are listed
   ansible.builtin.find:
     paths: "{{ applications_mozilla_repo_file | dirname }}"
@@ -98,16 +86,6 @@
       or applications_mozilla_repo.changed
       or (applications_mozilla_old_removed.changed | default(false))
 
-# A fresh Debian carries only `firefox-esr`; the product adds Mozilla's repo
-# above. In check mode on a host where the repo was not yet written, the package
-# is not in the cache: report the repo change and skip the browser simulation,
-# rather than fail a dry run.
-#
-# The presence of a candidate is read from `apt-cache madison`, never from the
-# exit code: `apt-cache show` on an unknown package answers rc=0 with an EMPTY
-# output (measured on desktop, 2026-11-11), so a return code cannot tell a
-# missing candidate from a present one. `madison` prints its table only when a
-# candidate exists, and LC_ALL=C keeps the read out of the site's locale.
 - name: The Mozilla Firefox package is available
   ansible.builtin.command:  # noqa: command-instead-of-module
     cmd: apt-cache madison {{ applications_browser }}
@@ -138,8 +116,6 @@
     - applications_assert_firefox | bool
     - not ansible_check_mode
 
-# A fresh Debian ships no mimeapps.list; the default handler for a type is then
-# whichever application last claimed it. Declared once, for every account.
 - name: The default application handlers are declared
   ansible.builtin.template:
     src: mimeapps.list.j2
@@ -161,11 +137,6 @@
     cache_valid_time: 3600
   when: not ansible_check_mode or applications_firefox_available | bool
 
-# Mozilla's build ships telemetry and studies enabled. The product refuses both
-# before the first profile exists; the read-back proves the declaration reached
-# the file Firefox reads. The Firefox account is the user's own: the policy does
-# **not** set `DisableFirefoxAccounts`, so a user can sign in and sync if they
-# choose to.
 - name: The Firefox policy directory exists
   ansible.builtin.file:
     path: /etc/firefox/policies
@@ -200,8 +171,6 @@
   changed_when: false
   when: not ansible_check_mode
 
-# The account is the user's choice. A future edit that re-adds the key must fail
-# here rather than silently block sign-in and sync.
 - name: Whether Firefox Accounts is disabled is read
   ansible.builtin.command:
     cmd: >-
@@ -223,9 +192,6 @@
       account.
   when: not ansible_check_mode
 
-# VSCodium is no longer an application default. The developer role owns it
-# through the `vscodium` group; a host that does not select that group must
-# converge to "not installed", including the repository the old role added.
 - name: Whether VSCodium is selected is known
   ansible.builtin.set_fact:
     applications_vscodium_selected: >-
@@ -253,9 +219,6 @@
     state: absent
   when: not applications_vscodium_selected | bool
 
-# Ptyxis is the declared terminal; `gnome-core` accepts xdg-terminal-exec for
-# its terminal alternative and Ptyxis depends on it. The duplicate terminal and
-# its Nautilus extension are retired after Ptyxis is installed.
 - name: The duplicate GNOME terminal is retired
   ansible.builtin.apt:
     name:
@@ -308,9 +271,6 @@
   register: applications_desktop_entries
   when: not ansible_check_mode
 
-# A favorite with no desktop entry is a hole in the dash, and GNOME reports it
-# only in the session's journal. The `dconf` role pins these ids; this is the
-# check that they resolve to an installed application.
 - name: The media player's desktop entry is read
   ansible.builtin.stat:
     path: "{{ applications_desktop_dir }}/vlc.desktop"
@@ -342,9 +302,6 @@
       before the `dconf` role pins the entry.
   when: not ansible_check_mode
 
-# The post-conditions, on the real package state: check mode only simulates the
-# repository and the install, so the answers would describe the machine as it
-# was.
 - name: The declared browser's state is read
   ansible.builtin.command:
     cmd: dpkg-query -W -f='${db:Status-Status}' {{ applications_browser }}
@@ -366,8 +323,6 @@
     - applications_assert_firefox | bool
     - not ansible_check_mode
 
-# Only after Mozilla's browser is installed and read back: a failed key, repo
-# or package leaves the machine with its existing browser instead of none.
 - name: The substituted browser is purged
   ansible.builtin.apt:
     name: "{{ applications_forbidden_browser }}"
@@ -395,11 +350,6 @@
       Mozilla's build; the ESR is a different browser with a different profile.
   when: not ansible_check_mode
 
-# `gnome-extensions list` needs a GNOME Shell session: as root over SSH it
-# answers `[]` even when the packages are installed (measured on the proof host,
-# 2026-10-26). The converge therefore proves the INSTALLED extension directory,
-# which is what the packages create; the session-level list is the post-login
-# proof in the README.
 - name: The declared shell extension directories are read
   ansible.builtin.stat:
     path: "{{ applications_extension_dir }}/{{ item }}"

@@ -1,6 +1,4 @@
 ---
-# The SSH source restriction is DECIDED, not defaulted: an empty
-# list would otherwise render `tcp dport 22 accept` from anywhere, silently.
 - name: The SSH source restriction is decided
   ansible.builtin.assert:
     that:
@@ -12,7 +10,6 @@
       deliberately.
   when: security_ssh_sources_required | bool
 
-# The mDNS sources follow the SSH sources; emptying them must be a decision too.
 - name: The mDNS source restriction is decided
   ansible.builtin.assert:
     that:
@@ -26,10 +23,6 @@
       source. Declare the site's networks, set
       `security_mdns_sources_anywhere: true`, or disable mDNS.
 
-# The SSH port is the link the play itself uses on a remote host. Moving it from
-# that session would cut the only path back, so a change is a CONSOLE operation:
-# `ansible_connection=local` (or an already matching `ansible_port`) is the only
-# way through. The default 22 therefore stays usable from SSH.
 - name: The SSH port change is a console operation
   ansible.builtin.assert:
     that:
@@ -42,9 +35,6 @@
       cut the session this play runs on. Apply it from the console, or from a
       connection already using the new port.
 
-# The machine account exists to log in. Its group is added to the allowlist
-# when the account model declares it; a site that wants the account but not its
-# login path sets `accounts_machine_mode: none`.
 - name: The machine account's group is read
   ansible.builtin.command:
     cmd: "getent group {{ accounts_machine.group }}"
@@ -71,9 +61,6 @@
              if (accounts_machine_mode | default('none')) == 'machine' else []))
          | unique }}
 
-# `AllowGroups` is applied before the role restarts sshd. An account outside
-# every allowed group would lose its only remote path on that restart, so the
-# precondition is read and refused, not discovered after the session is cut.
 - name: The account's groups are read
   ansible.builtin.command:  # noqa: command-instead-of-module
     cmd: id -nG {{ workstation_user }}
@@ -112,10 +99,6 @@
     validate: /usr/sbin/nft -c -f %s
   register: security_ruleset_declaration
 
-# The site's /etc/nftables.conf is loaded first, then this file. Clearing
-# ExecStart is the systemd way to replace a unit's command list; the resulting
-# unit has two ordered oneshot commands. It is re-read at the next boot and
-# after the daemon-reload below.
 - name: The nftables unit's drop-in directory exists
   ansible.builtin.file:
     path: "{{ security_nftables_service_dropin_dir }}"
@@ -133,11 +116,6 @@
     mode: "0644"
   register: security_nftables_unit
 
-# `ufw` is a second writer on the same kernel state: its own chains run beside
-# ours, its rules are invisible to this role, and a removal there can never be
-# seen here. Two firewalls is not a defence in depth, it is an undecided policy.
-# The role therefore retires it -- after our table is in place, so the machine is
-# never unfirewalled -- and records what it did.
 - name: Whether a superseded firewall is active is known
   ansible.builtin.stat:
     path: /usr/sbin/ufw
@@ -179,34 +157,8 @@
     name: nftables
     enabled: true
     daemon_reload: true
-  # The ruleset is complete, so enabling it cannot lock anyone out: SSH from the
-  # declared sources is in the file, `established,related` covers the session in
-  # progress, and an empty source list allows SSH from anywhere.
-  #
-  # `daemon_reload` picks up the unit drop-in that orders the site file before
-  # the product table. The unit is NOT restarted: its ExecStop flushes the whole
-  # ruleset, which would wipe another manager's chains.
-  #
-  # In check mode `nftables` may not be installed yet (the baseline install is
-  # only reported there), and naming a unit systemd does not know fails the dry
-  # run -- the same reason the timers below are guarded.
   when: not ansible_check_mode
 
-# --- the LIVE ruleset, against the one this product applied --------------------
-#
-# The template reports a change only when the FILE changes. A ruleset that was
-# changed behind this product's back -- two `:53` rules deleted by hand, the case
-# the DNS audit reproduced on 2026-10-07 -- therefore kept converging to
-# `changed=0` while the live firewall no longer matched the declaration.
-#
-# WHY AN APPLIED SNAPSHOT, and not a comparison with the file: the declaration
-# cannot be compared with a live listing as TEXT. nft prints its own canonical
-# form (`iif "lo"`, network predicates before transport ones, `policy drop` with
-# the hook priority), and the only way to get the declaration into that form is
-# to load it -- which is the very act we are trying to avoid on every converge.
-# So the role remembers the ruleset it last APPLIED, taken from the same command
-# that reads the live one, and compares like with like. A difference means the
-# live ruleset is no longer this product's, and it is put back.
 - name: The live inbound ruleset is read
   ansible.builtin.command:
     cmd: "/usr/sbin/nft list table inet {{ security_firewall_table }}"
@@ -225,14 +177,6 @@
   failed_when: false
   when: not ansible_check_mode
 
-# An EMPTY live read counts as drift on its own: nft answers nothing when the
-# table is absent, and an absent table must never be mistaken for "nothing to do".
-#
-# The comparison TRIMS both sides and NORMALISES COUNTERS. `nft list` prints the
-# packet and byte counts of every `counter` rule, and those counts move with
-# traffic: comparing them made a correct ruleset look changed on the next login.
-# The counters are still live and still counted; only their value is removed from
-# the comparison and from the remembered snapshot.
 - name: The compared rulesets are normalised
   ansible.builtin.set_fact:
     security_live_ruleset_normalised: >-
@@ -280,14 +224,6 @@
     mode: "0700"
   when: not ansible_check_mode
 
-# WRITTEN ONLY AFTER A LOAD, and that is the whole point. The first version wrote
-# the live ruleset on EVERY converge -- so a converge that found a drifted table
-# recorded the DRIFT as "what this product applied", and every later converge agreed
-# with it: the drift became invisible for good. Found by the drill on 2026-10-10,
-# which is what the drill is for. The snapshot is now a record of a LOAD, and the
-# declaration's own `changed` is one of the reasons to load.
-#
-# It reports no change of its own: the load reported the change.
 - name: The ruleset this product applied is remembered
   ansible.builtin.copy:
     content: >-
@@ -312,12 +248,6 @@
     validate: /usr/sbin/sshd -t -f %s
   notify: Restart sshd
 
-# sshd reads `sshd_config.d` in NAME order and the FIRST value of a directive
-# wins. A `90-*.conf` left by another tool therefore overrides this role's
-# `60-security.conf` for every directive it repeats -- measured on a converted
-# machine (2026-10-20), where an older `90-` drop-in was still read before this
-# one. The declaration is the whole policy here, so a file this role does not
-# declare is retired -- renamed, never deleted.
 - name: The sshd drop-ins already present are listed
   ansible.builtin.find:
     paths: /etc/ssh/sshd_config.d
@@ -326,16 +256,11 @@
   register: security_sshd_existing
 
 - name: The sshd drop-ins this role and the crypto role declare are kept
-  # Two roles write here: this one declares the POLICY (auth, forwarding,
-  # access), `crypto` declares the ALGORITHMS. Neither may retire the other's
-  # file, so both are named.
   ansible.builtin.set_fact:
     security_sshd_declared:
       - /etc/ssh/sshd_config.d/60-security.conf
       - /etc/ssh/sshd_config.d/50-crypto.conf
 
-# Only a file NO PACKAGE owns is retired: a distribution drop-in is not this
-# role's to remove, and a package would restore it on its next upgrade.
 - name: The sshd drop-ins are attached to a package, or not
   ansible.builtin.command:
     cmd: dpkg-query -S {{ item }}
@@ -385,13 +310,6 @@
 - name: The sshd hardening is applied now
   ansible.builtin.meta: flush_handlers
 
-# --- the SSH CLIENT policy ---------------------------------------------------
-#
-# A client policy its own ssh cannot parse would take every outbound SSH use
-# away from the account, and a typo is invisible until the next git push. The
-# installed client is therefore asked what it supports BEFORE the file is
-# written, and an unknown name fails the converge with the name in the message.
-# The template's validate is the second guard; `--check` is not a proof.
 - name: The SSH client's supported key exchanges are read
   ansible.builtin.command:
     cmd: /usr/bin/ssh -Q kex
@@ -450,9 +368,6 @@
       `ssh -Q kex`, `ssh -Q cipher`, `ssh -Q mac` and `ssh -Q key-sig`; the role
       wrote nothing.
 
-# The client policy names the algorithms, not the passphrase prompt. An ssh or
-# git call with no terminal needs an askpass binary, and Debian installs none by
-# default; the package is the fix, not an environment variable.
 - name: The SSH askpass packages are installed
   ansible.builtin.apt:
     name: "{{ security_ssh_client_askpass_packages }}"
@@ -550,10 +465,6 @@
     mode: "0644"
     validate: /usr/bin/ssh -G -F %s localhost
 
-# A drop-in this role does not declare and no package owns can sort before ours
-# (a `98-*.conf` is read before `99-workstation.conf`) and win every directive it
-# repeats. It is retired -- renamed, never deleted -- and only when no package
-# owns it, so a distribution file is not this role's to remove.
 - name: The SSH client drop-ins already present are listed
   ansible.builtin.find:
     paths: "{{ security_ssh_client_config_file | dirname }}"
@@ -589,8 +500,6 @@
     label: "{{ item.item | basename }}"
   changed_when: true
 
-# Writing the file is not the proof: the installed client must report the
-# policy, and the package's ssh_config must include the directory that holds it.
 - name: The effective SSH client policy is read
   ansible.builtin.command:
     cmd: /usr/bin/ssh -G -F {{ security_ssh_client_config_file }} localhost
@@ -724,38 +633,15 @@
     - { key: PASS_MIN_DAYS, value: "{{ security_password_min_days }}" }
     - { key: PASS_WARN_AGE, value: "{{ security_password_warn_days }}" }
 
-# Keys that are NOT login.defs(5) settings. an earlier release wrote `SHA_CRYPT_ROUNDS` as a
-# yescrypt work factor, and login.defs(5) has no such key: yescrypt's cost is
-# `YESCRYPT_COST_FACTOR`, and `SHA_CRYPT_MIN_ROUNDS`/`SHA_CRYPT_MAX_ROUNDS` apply
-# only to SHA-256/SHA-512. Every shadow tool that read the file therefore warned
-# -- `shadow: unknown configuration item 'SHA_CRYPT_ROUNDS'` -- and the value
-# changed no hash. `INACTIVE` is the server product's former key: this product
-# never wrote it, but a host converted from a server base can still carry it and
-# it warns the same way.
-#
-# Both are retired, not replaced: libxcrypt's default yescrypt cost stands, and
-# inactivity is a shadow field, not a workstation policy. Removal is also what
-# cleans a host that already ran that release; a declaration that merely stopped
-# writing would leave the line, and its warning, in place for ever.
 - name: The keys that are not login.defs settings are removed
   ansible.builtin.lineinfile:
     path: /etc/login.defs
-    # an earlier release wrote a space-separated key; `INACTIVE` is a shadow field and a
-    # converted host carries it as `INACTIVE=`. Both spellings are retired, and
-    # a lookalike such as `INACTIVE_BACKUP` is left alone.
     regexp: '^{{ item }}(\s|=)'
     state: absent
   loop:
     - SHA_CRYPT_ROUNDS
     - INACTIVE
 
-# The file is read by the shadow tools, not by this role: `useradd -D` prints its
-# defaults from login.defs and writes the same warning to stderr. Reading it here
-# turns a future invalid key into a failed converge instead of a journal line.
-#
-# It is an assertion on the WRITE above, so it runs only in a real converge:
-# `--check` simulates the retire, and the probe would then read the key it is
-# about to remove and fail a dry run that writes nothing.
 - name: Login.defs is read without a warning
   ansible.builtin.command:
     cmd: /usr/sbin/useradd -D
@@ -766,9 +652,6 @@
     or (security_login_defs_probe.stderr | trim | length > 0)
   when: not ansible_check_mode
 
-# Brute-force lockout. pam_faillock through Debian's
-# pam-auth-update, as two profiles: `preauth` before pam_unix, `authfail`/
-# `authsucc` after. The lockout covers console login and sudo alike.
 - name: The faillock profiles are declared
   ansible.builtin.template:
     src: "{{ item.src }}"
@@ -795,12 +678,6 @@
     regexp: "^#?\\s*silent\\s*$"
     line: "silent"
 
-# `--enable` is declarative and cheap; running it only when `preauth` was
-# absent left a host with `preauth` but without `authfail`, so a failed login
-# was counted and never denied. The condition therefore tests BOTH lines, and the
-# task reports the change it makes: `changed_when: false` on a command that
-# rewrites the PAM stack would hide a real edit. The read-back below checks every
-# line the two profiles contribute.
 - name: The PAM authentication stack is read before the lockout is declared
   ansible.builtin.slurp:
     src: /etc/pam.d/common-auth
@@ -843,18 +720,12 @@
       workstation-faillock-preauth workstation-faillock`.
   when: not ansible_check_mode
 
-# No systemd sandbox on sshd (, superseding 0025). A systemd sandbox
-# on the single `ssh.service` is INHERITED by every session it forks: with
-# `ProtectSystem`, /usr and /etc became READ-ONLY inside SSH sessions, so apt and
-# dpkg failed. Confirmed on a converted host: `systemd-run` outside a session wrote /usr,
-# a session did not. The drop-in is removed, and any host that had it is cleaned.
 - name: No sshd sandbox drop-in is left behind
   ansible.builtin.file:
     path: "{{ security_sshd_service_dropin }}"
     state: absent
   notify: Restart sshd
 
-# --- password history, no empty password, a short sudo window ---------------
 - name: The password history policy is declared
   ansible.builtin.template:
     src: pwhistory-pam-config.j2
@@ -903,7 +774,6 @@
     mode: "0440"
     validate: /usr/sbin/visudo -cf %s
 
-# --- the firewall must survive the boot -------------------------------------
 - name: The post-boot firewall check is installed
   ansible.builtin.template:
     src: "{{ item.src }}"

@@ -1,7 +1,4 @@
 ---
-# GDM is the display manager. The declaration is the role's whole content: it
-# enables the unit, reads back the alias the package owns, and refuses a host
-# where another display manager would take the same seat.
 
 - name: Another display manager does not own the seat
   ansible.builtin.command:
@@ -26,8 +23,6 @@
           | map(attribute='item') | list }}). This product's seat belongs to GDM;
       two managers take turns on `display-manager.service`.
 
-# `gnome-core` installs GDM; this task makes it the owner even when a site
-# removed the dependency.
 - name: GDM is installed
   ansible.builtin.apt:
     name: "{{ display_manager_package }}"
@@ -42,10 +37,6 @@
     group: root
     mode: "0755"
 
-# GDM reads `/etc/gdm3/daemon.conf` (and derives `/run/gdm3/custom.conf` from
-# it); it does not read an arbitrary `*.conf` drop-in. The key goes into the
-# distribution's file, preserving every other key, and is read back below.
-# An earlier product wrote `00-workstation-session.conf`; it was never read.
 - name: The session type is declared where GDM reads it
   ansible.builtin.lineinfile:
     path: "{{ display_manager_config }}"
@@ -82,9 +73,6 @@
       actually reads.
   when: not ansible_check_mode
 
-# The greeter is a minimal GNOME session; its logo is a dconf key, not a file
-# name. The `branding` role owns the image; this role names it where the greeter
-# reads it. Debian documents `/etc/gdm3/greeter.dconf-defaults` and a GDM reload.
 - name: GDM's own logo is declared
   ansible.builtin.lineinfile:
     path: "{{ display_manager_greeter_defaults }}"
@@ -115,9 +103,6 @@
       default. The file the key points at is installed by the `branding` role.
   when: not ansible_check_mode
 
-# The greeter is a GNOME session: `org/gnome/desktop/background` is the same key
-# the desktop uses. The file the `branding` role installs is named here; the
-# colour is what shows behind it and on a display that cannot draw the picture.
 - name: GDM's background is declared
   ansible.builtin.blockinfile:
     path: "{{ display_manager_greeter_defaults }}"
@@ -158,33 +143,19 @@
   when: not display_manager_autologin | bool
   notify: Restart GDM
 
-# The old drop-in was inert: GDM 48 reads `/etc/gdm3/daemon.conf` only. It is
-# removed from any host the previous release wrote it to.
 - name: The inert autologin drop-in is absent
   ansible.builtin.file:
     path: "{{ display_manager_config_dir }}/90-workstation-autologin.conf"
     state: absent
   notify: Restart GDM
 
-# The alias is the package's: `gdm.service` carries `[Install]
-# Alias=display-manager.service`, and its maintainer script enables it. Creating
-# the symlink here would be a second writer of the same link -- exactly the
-# hand-made alias this product forbids.
 - name: GDM is enabled and started through its own unit
   ansible.builtin.systemd_service:
     name: "{{ display_manager_service }}"
     enabled: true
-    # Enabling alone does not start the seat: on a machine converted from a
-    # text console the package leaves GDM inactive, and the read-back below
-    # would fail (measured on the proof host, 2026-10-26). Starting it here also
-    # means the handler's restart acts on a running unit.
     state: started
   when: not ansible_check_mode
 
-# Read back, not assumed. Two facts, both from systemd: the alias resolves to
-# GDM (`Id=` of the unit `display-manager.service` names), and GDM's unit is
-# active -- `static` is the right state for a unit an alias starts, so the
-# READINESS of the seat is what proves the alias is wired.
 - name: The display seat is read back
   ansible.builtin.command:  # noqa: command-instead-of-module
     cmd: systemctl show -p Id -p ActiveState {{ display_manager_alias }}
@@ -204,9 +175,6 @@
       not create it by hand.
   when: not ansible_check_mode
 
-# A display manager that is not running is a seat nothing starts: on a host that
-# was converted from a text console, `graphical.target` alone starts nothing
-# until the alias and the unit are in place, and that is what this reads.
 - name: The display manager is running
   ansible.builtin.command:  # noqa: command-instead-of-module
     cmd: systemctl is-active {{ display_manager_alias }}

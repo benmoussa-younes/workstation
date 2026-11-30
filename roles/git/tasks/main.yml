@@ -31,8 +31,6 @@
       {{ inventory_hostname }}: `{{ git_user }}` has `{{ git_home }}` as its
       home, and it is not a directory.
 
-# Checked before any write: a half identity must not leave `/etc/gitconfig`
-# changed and then fail.
 - name: The Git identity is declared together
   ansible.builtin.assert:
     that:
@@ -41,10 +39,6 @@
       Declare both `git_user_name` and `git_user_email`, or neither: a half
       identity is a config git refuses to use.
 
-# -- the system defaults ------------------------------------------------------
-# Writing a key is not the proof: every key is read first (so an unchanged
-# converge writes nothing), then read back from git itself. The reads run in
-# check mode too, so a dry run shows what the host carries.
 - name: The system Git settings are read
   ansible.builtin.command:
     argv: [git, config, --system, --get, "{{ item.key }}"]
@@ -91,7 +85,6 @@
     label: "{{ item.item.key }}"
   when: not ansible_check_mode
 
-# -- the account identity -----------------------------------------------------
 - name: The account Git identity is read
   ansible.builtin.command:
     argv: [git, config, --global, --get, "{{ item.key }}"]

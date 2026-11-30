@@ -1,9 +1,4 @@
 ---
-# The visuals, each one installed and then read back by its consumer.
-#
-# An image is a file with a size, not a name: `copy` proves the bytes, the
-# read-back below proves the RIGHT file stayed (a zero-byte or renamed copy is
-# what a login screen shows as nothing).
 
 - name: The wallpaper is installed
   ansible.builtin.copy:
@@ -21,8 +16,6 @@
     group: root
     mode: "0755"
 
-# GDM's own default is `no-logo`; `logo` is the key its greeter reads, and the
-# `display` role declares it. This role owns the FILE the key names.
 - name: GDM shows the product's mark
   ansible.builtin.copy:
     src: "{{ branding_logo_source }}"
@@ -39,14 +32,7 @@
     group: root
     mode: "0644"
 
-# Debian's `10_linux` appends ` GNU/Linux` to the distributor name; the
-# `hardening` role replaces that literal line and reads the rebuilt `grub.cfg`
-# back (a deliberate divergence from the Server collection). The `branding` role only owns the background
-# image key here and never the title.
 
-# One key, ensured: `/etc/default/grub` is `hardening`'s file too, and neither
-# role may rewrite it. `hardening` owns `GRUB_CMDLINE_LINUX_DEFAULT`; this key
-# is the background image and nothing else.
 - name: The boot menu names the product's image
   ansible.builtin.lineinfile:
     path: "{{ branding_grub_default }}"
@@ -82,8 +68,6 @@
       ({{ branding_files.results | rejectattr('stat.exists') | map(attribute='item') | list }}).
   when: not ansible_check_mode
 
-# GRUB draws the image only when the generated menu names it. Reading the
-# generated file is the result; the key above is the declaration.
 - name: The generated menu names the image
   ansible.builtin.command:
     cmd: grep -c '^background_image' /boot/grub/grub.cfg

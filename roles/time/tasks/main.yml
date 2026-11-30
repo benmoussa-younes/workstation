@@ -1,15 +1,4 @@
 ---
-# One daemon per host, chosen by the host's class. Debian's
-# packages make chrony and systemd-timesyncd mutually exclusive, so this role
-# installs exactly one -- and then reads the result back from dpkg.
-#
-# The assertion below is a POST-CONDITION: the right daemon is installed and the
-# other is not. It is NOT a guard against `systemd-timesyncd` being re-added to
-# `common_packages`: `common` would then install it, this role's own install
-# would put the right daemon back, and the run would end correct -- merely
-# churning on every converge. The real protections against that are
-# `common_packages` itself and the idempotency check, not this assert. Found by
-# independent verification (2026-10-06), and written down rather than implied.
 
 - name: The host uses systemd
   ansible.builtin.assert:
@@ -47,7 +36,6 @@
     - time_timezone_current.stdout | trim != time_timezone
   changed_when: true
 
-# --- the serving host: chrony disciplines and serves -------------------------
 
 - name: A serving host declares the subnet it answers
   ansible.builtin.assert:
@@ -58,11 +46,6 @@
       refuses every client by default, so an empty value serves nobody.
   when: time_serve | bool
 
-# The firewall is a separate role that owns the `input` chain, so a serving host
-# must OPEN the port itself: `security` reads `security_extra_services` and runs
-# after this role in `base.yml`. Without this, chrony would answer and the
-# packets would be dropped before reaching it -- a server that looks healthy and
-# synchronises nobody.
 - name: The NTP port is opened to the declared subnet
   ansible.builtin.set_fact:
     security_extra_services: >-
@@ -78,14 +61,7 @@
     cache_valid_time: 3600
   when: time_serve | bool
 
-# The drop-in only works while Debian's conffile still includes `confdir`. If it
-# ever lost that line -- overwritten by hand, by an older version of a role, or
-# by a future packaging change -- every directive below would be ignored and the
-# server would answer nobody, silently. Read the real file and fail loudly.
 - name: The distribution's chrony configuration includes its drop-in directory
-  # The conffile is shipped by the package installed above, which check mode only
-  # SIMULATES: reading it there fails on the absent file. Read, and assert on the
-  # read, only where the file is real.
   ansible.builtin.command:
     cmd: "grep -qE '^[[:space:]]*confdir[[:space:]]' {{ time_chrony_stock }}"
   register: time_chrony_confdir
@@ -120,9 +96,6 @@
   when: time_serve | bool
   notify: Restart chrony
 
-# `chronyd -p` parses the whole effective configuration (the stock file and the
-# drop-in) and exits; a bad directive fails here, next to the file that caused
-# it, instead of at the next restart.
 - name: The merged chrony configuration is valid
   ansible.builtin.command:
     cmd: chronyd -p
@@ -133,8 +106,6 @@
     - time_serve | bool
     - not ansible_check_mode
 
-# The package is installed by the task above, so the unit exists on a real run --
-# but not in check mode, where the install is only reported.
 - name: The serving daemon is enabled and running
   ansible.builtin.systemd_service:
     name: "{{ time_server_package }}"
@@ -144,7 +115,6 @@
     - time_serve | bool
     - not ansible_check_mode
 
-# --- the client host: systemd-timesyncd, pointed at the declared servers ------
 
 - name: The client daemon is installed
   ansible.builtin.apt:
@@ -154,10 +124,6 @@
   when: not time_serve | bool
 
 - name: A client declares where it takes its time
-  # `NTP=` is rendered from `time_servers`, and an EMPTY list is not a neutral
-  # value: the drop-in would leave the host with no source at all. The site
-  # declares its servers (`time_servers`), or accepts the distribution's pool
-  # explicitly (`time_client_fallback_pools`).
   ansible.builtin.assert:
     that:
       - (time_servers | length > 0) or (time_client_fallback_pools | length > 0)
@@ -167,11 +133,6 @@
       `time_client_fallback_pools`.
   when: not time_serve | bool
 
-# The template must not carry a Jinja block: with `trim_blocks`, an `{% endif %}`
-# at the end of a line swallows the newline and concatenates the next key --
-# measured on the proof host on 2026-10-30, where the drop-in read
-# `NTP=...FallbackNTP=...` and timesyncd had no valid server. The choice is made
-# here, and the template renders two plain lines.
 - name: The client's effective time sources are decided
   ansible.builtin.set_fact:
     time_effective_servers: >-
@@ -207,8 +168,6 @@
     - not time_serve | bool
     - not ansible_check_mode
 
-# The declaration is read back as lines, not trusted because the template task
-# reported `ok`: this is the check that catches a swallowed newline.
 - name: The client's rendered declaration is read
   ansible.builtin.slurp:
     src: "{{ time_timesyncd_conf }}"
@@ -259,11 +218,7 @@
     - not time_serve | bool
     - not ansible_check_mode
 
-# --- the invariant: exactly one daemon owns the clock ------------------------
 
-# Read from dpkg, not from what the tasks above believe: the assertion is a
-# post-condition on the real package state. Check mode is skipped, because there
-# the install above is only simulated.
 - name: The installed packages are read
   ansible.builtin.package_facts:
     manager: apt
@@ -280,9 +235,6 @@
       {{ time_server_package if time_serve | bool else time_client_package }}.
   when: not ansible_check_mode
 
-# A drop-in this role does not declare sorts after its own and wins the keys:
-# measured on a converted machine (2026-10-20), where a hand-written
-# `90-workstation.conf` decided `NTP=` while the role believed `50-` did.
 - name: The time client's drop-in directory is known
   ansible.builtin.stat:
     path: "{{ time_timesyncd_conf_dir }}"

@@ -4,9 +4,6 @@
     name: console-setup
     state: present
     cache_valid_time: 3600
-  # Installed here, non-interactively: configured interactively,
-  # keyboard-configuration runs its config script with a frontend that asks a
-  # locale-dependent `variant` question and blocks.
 
 - name: The keyboard layout is declared
   ansible.builtin.template:
@@ -17,9 +14,6 @@
     mode: "0644"
   notify: Apply the console keymap
 
-# The GRUB menu is drawn before the kernel exists, so it needs its own copy of
-# the layout: a table in GRUB's `.gkb` format, loaded by a script that
-# grub-mkconfig reads before any menu entry.
 - name: The GRUB keymap directory exists
   ansible.builtin.file:
     path: "{{ keyboard_grub_keymap_dir }}"

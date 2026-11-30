@@ -1,11 +1,4 @@
 ---
-# CUPS, the scheduler and the declared PDF queue.
-#
-# Every command below is CUPS's own client (`lpstat`, `lpadmin`, `cupsenable`,
-# `cupsaccept`): there is no Ansible module for a queue, and the queue is the
-# declaration. The CUPS output that is parsed is read under `LC_ALL=C` -- `lpstat
-# -v` translates its text on a French machine (measured: "matériel pour PDF"),
-# so parsing the machine's locale would be a defect waiting for a site.
 
 - name: The CUPS packages are installed
   ansible.builtin.apt:
@@ -13,9 +6,6 @@
     state: present
     cache_valid_time: 3600
 
-# `cups` creates the `lpadmin` group; the account is added after the package,
-# not by `desktop` (which runs before `cups` on a fresh host and would skip a
-# group that does not exist yet). The group is CUPS's `SystemGroup` on Debian.
 - name: The human account can administer the local printers
   ansible.builtin.user:
     name: "{{ printing_admin_user }}"
@@ -54,9 +44,6 @@
     state: started
   when: not ansible_check_mode
 
-# The socket answers only once the daemon is up. `until` is the wait, and a
-# scheduler that never answers fails here instead of turning every later task
-# into "no such file or directory".
 - name: The print scheduler answers
   ansible.builtin.command:
     cmd: lpstat -r
@@ -82,8 +69,6 @@
       makes every printing command fail.
   when: not ansible_check_mode
 
-# The PPD comes from `printer-driver-cups-pdf`; without it `lpadmin` creates a
-# queue that accepts jobs and prints nothing.
 - name: The declared PPD is installed
   ansible.builtin.stat:
     path: "{{ printing_pdf_ppd }}"
@@ -119,9 +104,6 @@
     - printing_manage_pdf_queue | bool
     - not ansible_check_mode
 
-# Created once, and only when absent: `lpadmin -p` on an existing queue would
-# rewrite its PPD and drop every option a site added by hand. A queue that exists
-# is the site's, and is only verified below.
 - name: The declared PDF queue is created
   ansible.builtin.command:
     cmd: >-
@@ -147,11 +129,6 @@
     - printing_manage_pdf_queue | bool
     - not ansible_check_mode
 
-# Accepting and printing are what separate a queue that exists from a queue that
-# works, and CUPS makes both idempotent -- so the change is reported from the
-# state READ ABOVE, not assumed away: a queue the site disabled is a change when
-# this role re-enables it (it declares its PDF queue enabled), and a creation
-# counts as one change although three commands take part in it.
 - name: The declared queue accepts jobs
   ansible.builtin.command:
     cmd: /usr/sbin/cupsaccept {{ printing_pdf_queue }}
@@ -200,9 +177,6 @@
     - printing_manage_pdf_queue | bool
     - not ansible_check_mode
 
-# The device URI is the only proof the queue prints THROUGH the PDF backend: a
-# queue with the right name and the wrong URI prints to a printer that may not
-# exist. The answer is localized, so only the URI itself is compared.
 - name: The queue's device is read back
   ansible.builtin.command:
     cmd: lpstat -v {{ printing_pdf_queue }}
@@ -229,11 +203,6 @@
     - printing_manage_pdf_queue | bool
     - not ansible_check_mode
 
-# The legacy browsing daemon stays out: it is the entry point of the 2024 CUPS
-# RCE chain (CVE-2024-47176 and the cups-filters set). Discovery is the CUPS
-# `dnssd` backend, which uses Avahi (kept live by `common` and `security` for
-# the GNOME Add Printer panel); cupsd stops its own legacy browsing and the web
-# interface.
 - name: The CUPS browsing daemon is not installed
   ansible.builtin.apt:
     name: cups-browsed
