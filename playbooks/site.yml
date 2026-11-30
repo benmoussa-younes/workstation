@@ -79,6 +79,7 @@
         workstation_boot_proof: >-
           {{ (workstation_reboot_after | default(false) | bool)
              and (network_effective_apply | default('') in ['boot', 'boot_pending'])
+             and (network_boot_address | default('') | length > 0)
              and ((network_boot_address_cidr | default('') | split('/') | first) | length > 0) }}
       when: network_effective_apply | default('') in ['boot', 'boot_pending']
 
