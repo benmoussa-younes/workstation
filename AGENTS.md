@@ -1,9 +1,9 @@
 # AGENTS.md — Workstation
 
-Ansible roles that turn a freshly installed Debian amd64 machine into a GNOME
-desktop on Wayland, shipped as the collection `benmoussa.workstation`. A change
-is accepted when it keeps that promise, keeps the role contracts true and passes
-the gate.
+Ansible roles that turn a freshly installed Debian 13 (trixie) amd64 machine
+into a GNOME desktop on Wayland, shipped as the collection
+`benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
+the role contracts true and passes the gate.
 
 ## Build and test
 
@@ -15,14 +15,35 @@ scripts check tools/scripts/binaries/gate.scs
 scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
 ```
 
-The gate is the repository's single entry point: the tree, the version, the
-licences, the collection archive and the secret shapes, then `ansible-lint`,
-`yamllint`, `reuse lint` and the playbooks' syntax. It does not change tracked
-files.
+The gate takes `all` (default), `tree`, `release`, `roles` or `lint`; `--help`
+prints the subcommands.
+
+The gate is the repository's single local entry point: the tree, the version,
+the licences, the collection archive, the secret shapes and the role contracts
+(the SSH askpass packages, the agent cache, the kept client drop-ins, the audit
+handler order, the GRUB title, the Git role), then `ansible-lint`, `yamllint`,
+`reuse lint` and the playbooks' syntax. It does not change tracked files. CI
+adds `ansible-test sanity --python 3.13` and a whole-repository `ansible-lint`;
+a red check blocks the merge.
+
+## Layout
+
+- `galaxy.yml` and `meta/runtime.yml` are the collection metadata;
+- `roles/` holds one role per concern, each with its `defaults/`, `tasks/`,
+  `handlers/`, `templates/` and `meta/argument_specs.yml`;
+- `playbooks/site.yml` is the entry point; its host is `{{ target }}` so a
+  consumer's inventory is never run by accident;
+- `inventories/example/` documents the site variables with TEST-NET-1 values;
+- `assets/` holds the visuals, `tools/` the gate and the release scripts.
 
 ## Conventions
 
 - Only `ansible.builtin` is used; `requirements.yml` declares no collection.
+- The roles and playbooks carry no prose comments: the task names, the variable
+  names and `meta/argument_specs.yml` describe the behaviour, and the measured
+  why lives in the commit body and the role catalog. The only comments left are
+  linter directives (`# noqa`) and the comments inside a generated file
+  (`content:` blocks), which are shipped configuration.
 - A role keeps its `meta/argument_specs.yml` contract and its idempotence.
 - A role reads its own change back: writing a file is not proof.
 - No site data in a role: an address, a host name, an SSID, a secret or a
@@ -36,7 +57,8 @@ files.
 - The product code is `AGPL-3.0-or-later`; the documentation is
   `CC-BY-SA-4.0`; the Plymouth theme is `GPL-2.0-or-later`.
 - A release is a signed tag `v<version>` and three assets: the collection
-  tarball, the source tarball and `SHA256SUMS`.
+  tarball, the source tarball and `SHA256SUMS` (a local `--sign` run also writes
+  `SHA256SUMS.asc`).
 - `roles/README.md` is the role catalog; the README is the product's face.
 - Issues and discussions are disabled: the pull request is the review surface,
   and the task board lives outside the repository.
@@ -56,7 +78,7 @@ files.
 
 ## Maintenance
 
-- Keep `VERSION`, `galaxy.yml`, `roles/identity/defaults/main.yml` and
-  `CHANGELOG.md` on the same version.
+- Keep `VERSION`, `galaxy.yml`, `roles/identity/defaults/main.yml`,
+  `README.md` and `CHANGELOG.md` on the same version.
 - A change that touches the link, GDM, GRUB, Plymouth or the account groups
   names what was measured, on which machine, and keeps a console path.

@@ -1,8 +1,8 @@
 # Contributing
 
-Workstation Edition is a set of Ansible roles that turn a Debian machine into
-a GNOME desktop on Wayland. A change is accepted when it keeps that promise and
-passes the gate.
+Workstation Edition is a set of Ansible roles that turn a Debian 13 (trixie)
+amd64 machine into a GNOME desktop on Wayland. A change is accepted when it
+keeps that promise and passes the gate.
 
 ## Before you write
 
@@ -55,8 +55,14 @@ scripts check tools/scripts/binaries/gate.scs
 scripts run tools/scripts/binaries/gate.scs
 ```
 
+The gate takes `all` (default), `tree`, `release`, `roles` or `lint`; run a
+subcommand in the edit loop and `all` before the pull request.
+
 The gate also builds the collection and inspects the archive, so a file that
-should not ship fails before the tag.
+should not ship fails before the tag. CI additionally runs `ansible-test sanity
+--python 3.13`, a whole-repository `ansible-lint` and `scripts check` on
+`gate.scs`, `release.scs` and `verify-release.scs`; the pull request is green
+only when that job passes.
 
 A change that touches the link, GDM, GRUB, Plymouth or the account groups is
 **not** proven by `--check`. Say what was measured, on which machine, and keep a

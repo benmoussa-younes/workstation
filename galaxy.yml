@@ -28,7 +28,6 @@ tags:
 dependencies: {}
 homepage: https://github.com/benmoussa-younes/workstation
 repository: https://github.com/benmoussa-younes/workstation
-issues: https://github.com/benmoussa-younes/workstation/issues
 documentation: https://github.com/benmoussa-younes/workstation#readme
 
 # What a collection consumer must not receive: the repository tooling, the

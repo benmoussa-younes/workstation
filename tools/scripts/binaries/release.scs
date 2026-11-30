@@ -10,7 +10,8 @@
 #   git tag -s "v$(cat VERSION)" -m "Workstation Edition $(cat VERSION)"
 #
 # The script refuses an unclean tree, a missing tag, an unsigned tag or a tag
-# that is not `v<VERSION>`. It writes only under `dist/`.
+# that is not `v<VERSION>`; with `--ci` the workflow owns the tag checks. It
+# writes only under `dist/`.
 
 import "../modules/repo.scs" as repo
 import "../modules/verdict.scs" as verdict

@@ -71,10 +71,10 @@ repository key is pinned by checksum and fingerprint in
 
 OpenCode is a separate work under the MIT licence
 (<https://github.com/sst/opencode>). The
-`coding_agents` role downloads its vendor installer only when the role is
-enabled, verifies the installer against a declared SHA-256, and installs the
-pinned version for the human account; the product neither redistributes nor
-relicenses the binary, and it declares no model, provider or credential.
+`coding_agents` role runs the vendor's installer only when the role is
+enabled, as the human account, at the vendor's latest release and without a
+checksum; the product neither redistributes nor relicenses the binary, and it
+declares no model, provider or credential.
 
 Steam is proprietary software. The opt-in `gaming` role installs Debian's
 `steam-installer` package from `contrib` and the 32-bit graphics stack it

@@ -257,6 +257,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.1] - 2026-11-20
 
+No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
+
 ### Security
 
 - The nftables drop-in now clears `ExecReload` as well as `ExecStart`. The
@@ -275,7 +277,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warning, and the greeter background file is created when a dry run cannot get
   it from the package.
 
-## [0.2.0] - 2026-11-19
+## [0.2.0] - 2026-11-20
 
 ### Fixed
 
@@ -383,4 +385,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.5.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.2
 [0.5.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.1
 [0.5.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.0
+[0.4.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.4.2
+[0.4.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.4.1
+[0.4.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.4.0
+[0.3.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.3.1
+[0.3.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.3.0
+[0.2.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.2.0
 [0.1.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.1.0

@@ -2,7 +2,8 @@
 
 Workstation Edition ships an emerald visual set under the code's licence,
 `AGPL-3.0-or-later`: a wallpaper, a GDM mark and a GRUB image. The SVG sources
-sit next to the rendered PNGs, so the set can be regenerated.
+sit next to the rendered PNGs, so the set can be regenerated. The files live
+under `assets/branding/`; the `File` column below is relative to that directory.
 
 | File | Size | Used by | Installed as |
 |---|---|---|---|
@@ -12,13 +13,13 @@ sit next to the rendered PNGs, so the set can be regenerated.
 | `workstation-grub.svg` / `workstation-grub.png` | 1920×1080 | the GRUB menu's image | `/boot/grub/workstation-grub.png` |
 | `transparent.png` | 1×1 | a neutral placeholder | (not installed) |
 
-The `branding` role takes its default sources from this directory; a site that
+The `branding` role takes its default sources from `assets/branding/`; a site that
 overrides `identity_name` and the `branding_*_source` variables supplies its own
 files from its own path.
 
 ## The Plymouth theme
 
-`theme/workstation/` is the boot splash. Its script derives from Debian's
+`assets/branding/theme/workstation/` is the boot splash. Its script derives from Debian's
 `softwaves` theme; the emerald images are new work by Younes BENMOUSSA. The
 whole theme is distributed under `GPL-2.0-or-later` and is never relicensed.
 `REUSE.toml` declares it separately, with the upstream authors.
