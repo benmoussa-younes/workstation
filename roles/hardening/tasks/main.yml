@@ -119,7 +119,10 @@
     owner: root
     group: root
     mode: "0640"
-  notify: Reload the audit rules
+  notify:
+    - The audit state is read before the clear
+    - The loaded ruleset is cleared before the declaration is applied
+    - Reload the audit rules
 
 # `augenrules` merges EVERY file in `rules.d`, so a rule set left by another
 # product is part of this host's policy without anyone declaring it. Found on
@@ -160,7 +163,10 @@
   loop_control:
     label: "{{ item }}"
   changed_when: true
-  notify: Reload the audit rules
+  notify:
+    - The audit state is read before the clear
+    - The loaded ruleset is cleared before the declaration is applied
+    - Reload the audit rules
 
 # The log bound, declared rather than inherited (Debian's default is 8 MB x 5).
 # `create: true` because on a fresh machine the package is installed by the

@@ -6,9 +6,10 @@
 ## directives (`-D`, `-b`, `--backlog_wait_time`, `-f`) come from Debian's own
 ## `rules.d/audit.rules`. Only EVENT rules live here.
 ##
-## No `-D` (the distribution's file already deletes the old ruleset) and no
-## `-e 2`: an immutable ruleset would break this role's reload on the next
-## converge, and is only reversible by a reboot.
+## No `-D`: the distribution's file already deletes the old ruleset. The file
+## ends with `-e 2`: the rules are immutable until the next boot, so the
+## handler reads the audit state and only clears and reloads a mutable
+## ruleset; a changed rule set on an immutable host applies at the next boot.
 
 ## Identity and authentication: a change here is a privilege change.
 -w /etc/passwd -p wa -k identity

@@ -18,6 +18,13 @@
 # boot. `auditctl -D` and `augenrules --load` are refused in that state, so the
 # handler reads `auditctl -s` and only reconciles a mutable ruleset. A changed
 # rule set on an immutable host is applied by the next boot, not by a converge.
+#
+# The read is a handler, so only a notify makes it run. The rule tasks queue
+# the read, the clear and the reload together; handlers run in definition
+# order, so the read runs before the clear and the clear before the reload that
+# loads the `-e 2` rules. A handler notified from another handler runs after
+# its notifier, which is why the clear is queued by the tasks, never by the
+# reload.
 - name: The audit state is read before the clear
   ansible.builtin.command:
     cmd: /usr/sbin/auditctl -s
@@ -41,9 +48,6 @@
   when:
     - not ansible_check_mode
     - "'enabled 2' not in (hardening_audit_state_before.stdout | default(''))"
-  # The clear handler is defined before this one, so it runs first: a flush
-  # that is declared but never notified leaves duplicate rules in force.
-  notify: The loaded ruleset is cleared before the declaration is applied
 
 - name: Restart auditd
   ansible.builtin.systemd_service:

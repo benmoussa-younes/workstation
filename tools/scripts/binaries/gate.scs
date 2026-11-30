@@ -262,6 +262,49 @@ function setting_line(line: string, setting: string) -> boolean {
     return trimmed == setting or trimmed.starts_with(setting + " #")
 }
 
+# Every `- name:` block of a task file, in file order: a handler notified for
+# one audit task must be notified for every task that queues the same work.
+function named_blocks(lines: list<string>) -> list<list<string>> {
+    let mutable blocks: list<list<string>> = []
+    let mutable current: list<string> = []
+    let mutable started = false
+    for line in lines {
+        if line.trim_whitespace().starts_with("- name:") {
+            if started {
+                blocks.append(current)
+            }
+            current = [line]
+            started = true
+        } else if started {
+            current.append(line)
+        }
+    }
+    if started {
+        blocks.append(current)
+    }
+    return blocks
+}
+
+function block_contains(block: list<string>, needle: string) -> boolean {
+    for line in block {
+        if line.trim_whitespace().contains(needle) {
+            return true
+        }
+    }
+    return false
+}
+
+function block_start(lines: list<string>, name: string) -> integer {
+    let mutable index = 0
+    for line in lines {
+        if line.trim_whitespace() == "- name: " + name {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
 function check_askpass(root: path) -> list<string> {
     let defaults = read_text(root, "roles/security/defaults/main.yml")
     let specs = read_text(root, "roles/security/meta/argument_specs.yml")
@@ -384,6 +427,51 @@ function check_ssh_client_kept(root: path) -> list<string> {
         }
     }
     for problem in note(union, "security kept union", "the declared list does not union the kept paths") {
+        result.append(problem)
+    }
+    return result
+}
+
+# The audit clear only runs on a mutable ruleset. The handlers must run read,
+# clear, reload: a clear queued from the reload handler runs after it, once the
+# `-e 2` rules are loaded, and fails with rc 255 (measured on the desktop,
+# 2026-11-30). The rule tasks queue all three directly.
+function check_audit_handler(root: path) -> list<string> {
+    let handlers = read_text(root, "roles/hardening/handlers/main.yml")
+    let tasks = read_text(root, "roles/hardening/tasks/main.yml")
+    let read_name = "The audit state is read before the clear"
+    let clear_name = "The loaded ruleset is cleared before the declaration is applied"
+    let reload_name = "Reload the audit rules"
+    let read_block = task_block(handlers.lines(), read_name)
+    let clear_block = task_block(handlers.lines(), clear_name)
+    let reload_block = task_block(handlers.lines(), reload_name)
+    let read_index = block_start(handlers.lines(), read_name)
+    let clear_index = block_start(handlers.lines(), clear_name)
+    let reload_index = block_start(handlers.lines(), reload_name)
+    let mutable result: list<string> = []
+    for problem in note(block_contains(read_block, "cmd: /usr/sbin/auditctl -s") and block_contains(read_block, "register: hardening_audit_state_before"), "audit state read", "the read handler does not run auditctl -s into hardening_audit_state_before") {
+        result.append(problem)
+    }
+    for problem in note(block_contains(clear_block, "cmd: /usr/sbin/auditctl -D") and block_contains(clear_block, "'enabled 2' not in (hardening_audit_state_before.stdout | default(''))"), "audit clear guard", "the clear is not guarded by the state read") {
+        result.append(problem)
+    }
+    for problem in note(read_index >= 0 and clear_index >= 0 and reload_index >= 0 and read_index < clear_index and clear_index < reload_index, "audit handler order", "the handlers are not ordered read, clear, reload") {
+        result.append(problem)
+    }
+    let mutable queued = 0
+    let mutable missing = 0
+    for block in named_blocks(tasks.lines()) {
+        if block_contains(block, reload_name) {
+            queued = queued + 1
+            if not block_contains(block, read_name) or not block_contains(block, clear_name) {
+                missing = missing + 1
+            }
+        }
+    }
+    for problem in note(queued >= 1 and missing == 0, "audit clear is queued before the reload", "{missing} of {queued} rule task(s) do not notify the state read and the clear") {
+        result.append(problem)
+    }
+    for problem in note(not block_contains(reload_block, clear_name), "audit clear is not requeued", "the reload handler notifies the clear, which runs it after the reload") {
         result.append(problem)
     }
     return result
@@ -690,6 +778,9 @@ for problem in check_ssh_agent_cache(root) {
     failures.append(problem)
 }
 for problem in check_ssh_client_kept(root) {
+    failures.append(problem)
+}
+for problem in check_audit_handler(root) {
     failures.append(problem)
 }
 for problem in check_git(root) {
