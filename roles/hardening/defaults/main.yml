@@ -200,12 +200,15 @@ hardening_smartd_conf: /etc/smartd.conf
 # watchdog threads a workstation never reads.
 hardening_grub_default: /etc/default/grub
 
-# Debian's menu generator appends ` GNU/Linux` to every title it builds from
-# `GRUB_DISTRIBUTOR`. The product's menu is its brand, not a distribution label,
-# and this is how the server product has always done it: the literal line is
-# replaced on every converge and `update-grub` rebuilds the title. The script is
-# Debian's conffile, so a `grub-common` upgrade may restore the line; the
-# read-back below then fails loudly instead of leaving the suffix in place.
+# The boot menu title is the product's, not a distribution label. Debian 12
+# wrote `OS="${GRUB_DISTRIBUTOR} GNU/Linux"`; Debian 13.8 writes
+# `OS="${GRUB_DISTRIBUTOR}"` and `OS=GNU/Linux` when the distributor is empty,
+# and `/etc/default/grub` sets `GRUB_DISTRIBUTOR` from os-release
+# (`Debian GNU/Linux`). Every known form is replaced on each converge and
+# `update-grub` rebuilds the title; the script is Debian's conffile, so a
+# `grub-common` upgrade may restore the line and the read-back below then fails
+# loudly instead of leaving the suffix in place.
+hardening_grub_title: "Workstation Edition"
 hardening_grub_script: /etc/grub.d/10_linux
 
 hardening_kernel_cmdline:

@@ -477,6 +477,124 @@ function check_audit_handler(root: path) -> list<string> {
     return result
 }
 
+# Debian 13.8's `10_linux` no longer carries the suffix form the role replaced:
+# its distributor branch is `OS="${GRUB_DISTRIBUTOR}"` (itself `Debian
+# GNU/Linux` from os-release) and the empty branch is `OS=GNU/Linux`. The task's
+# regexp must replace all three shipped forms with the product title, and the
+# gate applies it to a fixture of those forms (measured on the desktop,
+# 2026-11-30).
+function check_grub_title(root: path) -> list<string> {
+    let defaults = read_text(root, "roles/hardening/defaults/main.yml")
+    let tasks = read_text(root, "roles/hardening/tasks/main.yml")
+    let specs = read_text(root, "roles/hardening/meta/argument_specs.yml")
+    let mutable result: list<string> = []
+    let mutable title = ""
+    for line in defaults.lines() {
+        if line.trim_whitespace().starts_with("hardening_grub_title:") {
+            let captures = line.capture_groups("\"([^\"]+)\"").value_or([])
+            if captures.length() > 0 {
+                title = captures.get_at_index(1).value_or("")
+            }
+        }
+    }
+    for problem in note(title == "Workstation Edition", "grub title default", "hardening_grub_title is not the product title") {
+        result.append(problem)
+    }
+    let mutable specs_title = false
+    for line in specs.lines() {
+        if line.trim_whitespace().starts_with("hardening_grub_title:") {
+            specs_title = true
+        }
+    }
+    for problem in note(specs_title, "grub title contract", "the argument specs do not declare hardening_grub_title") {
+        result.append(problem)
+    }
+    let block = task_block(tasks.lines(), "The boot menu does not append GNU/Linux")
+    let mutable regexp = ""
+    let mutable replacement = ""
+    for line in block {
+        if line.trim_whitespace().starts_with("regexp:") {
+            let captures = line.capture_groups(r"'(.+)'").value_or([])
+            if captures.length() > 0 {
+                regexp = captures.get_at_index(1).value_or("")
+            }
+        }
+        if line.trim_whitespace().starts_with("replace:") {
+            let captures = line.capture_groups(r"'(.+)'").value_or([])
+            if captures.length() > 0 {
+                replacement = captures.get_at_index(1).value_or("")
+            }
+        }
+    }
+    for problem in note(regexp != "" and replacement == "OS=\"\{\{ hardening_grub_title \}\}\"", "grub title replace", "the title task does not replace with hardening_grub_title") {
+        result.append(problem)
+    }
+    let rendered = "OS=\"" + title + "\""
+    match filesystem.make_temporary_directory("workstation-gate-") {
+        ok(directory) => {
+            let fixture = directory / "10_linux"
+            let forms = "OS=\"$\{GRUB_DISTRIBUTOR\} GNU/Linux\"\nOS=\"$\{GRUB_DISTRIBUTOR\}\"\nOS=GNU/Linux\n"
+            match filesystem.write_file_overwrite(forms, fixture) {
+                ok(_) => {
+                    let expression = "s#" + regexp + "#" + rendered + "#g"
+                    match process.run(process.request("sed", ["-E", "-i", expression, fixture.to_string()])) {
+                        ok(completed) => {
+                            if completed.exit_code != 0 {
+                                for problem in note(false, "grub title sandbox", "sed exit {completed.exit_code}: {completed.standard_error.trim_whitespace()}") {
+                                    result.append(problem)
+                                }
+                            } else {
+                                match filesystem.read_file(fixture) {
+                                    ok(text) => {
+                                        let mutable replaced = 0
+                                        let mutable leftover = 0
+                                        for line in text.lines() {
+                                            if line.contains("Workstation Edition") {
+                                                replaced = replaced + 1
+                                            }
+                                            if line.contains("GNU/Linux") {
+                                                leftover = leftover + 1
+                                            }
+                                        }
+                                        for problem in note(replaced == 3 and leftover == 0, "grub title sandbox", "{replaced}/3 shipped forms replaced; {leftover} still carry GNU/Linux") {
+                                            result.append(problem)
+                                        }
+                                    }
+                                    error(failure) => {
+                                        for problem in note(false, "grub title sandbox", "cannot read the fixture: {failure.kind}") {
+                                            result.append(problem)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        error(failure) => {
+                            for problem in note(false, "grub title sandbox", "cannot run sed: {failure.kind}") {
+                                result.append(problem)
+                            }
+                        }
+                    }
+                }
+                error(failure) => {
+                    for problem in note(false, "grub title sandbox", "cannot write the fixture: {failure.kind}") {
+                        result.append(problem)
+                    }
+                }
+            }
+            match filesystem.remove_directory_tree(directory) {
+                ok(_) => {}
+                error(_) => {}
+            }
+        }
+        error(failure) => {
+            for problem in note(false, "grub title sandbox", "cannot create a temporary directory: {failure.kind}") {
+                result.append(problem)
+            }
+        }
+    }
+    return result
+}
+
 # The human account's Git configuration is a role contract: the six system
 # keys and their values, the account variables, the play entry and the
 # catalog row. A role that exists but writes nothing, or is not run, is the
@@ -781,6 +899,9 @@ for problem in check_ssh_client_kept(root) {
     failures.append(problem)
 }
 for problem in check_audit_handler(root) {
+    failures.append(problem)
+}
+for problem in check_grub_title(root) {
     failures.append(problem)
 }
 for problem in check_git(root) {

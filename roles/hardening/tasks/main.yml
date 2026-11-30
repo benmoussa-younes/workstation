@@ -249,9 +249,10 @@
   notify: Update grub
 
 # The menu title is the product's name, not a distribution label. This is the
-# server product's declaration, ported as-is: the literal line of Debian's
-# `10_linux` is replaced, `update-grub` rebuilds the title, and the read-back
-# proves the suffix is gone. `/etc/default/grub` is NOT touched here:
+# server product's declaration, ported as-is: Debian's `10_linux` title lines
+# (the old distributor-plus-suffix form, the Debian 13 distributor form and the
+# empty-distributor form) are replaced, `update-grub` rebuilds the title, and the
+# read-back proves the suffix is gone. `/etc/default/grub` is NOT touched here:
 # `GRUB_CMDLINE_LINUX_DEFAULT` above is the only key this role owns there.
 #
 # The read-back is what makes a silent regression loud: if `grub-common` ships a
@@ -260,8 +261,8 @@
 - name: The boot menu does not append GNU/Linux to the product name
   ansible.builtin.replace:
     path: "{{ hardening_grub_script }}"
-    regexp: 'OS="\$\{GRUB_DISTRIBUTOR\} GNU/Linux"'
-    replace: 'OS="${GRUB_DISTRIBUTOR}"'
+    regexp: 'OS=("\$\{GRUB_DISTRIBUTOR\}( GNU/Linux)?"|GNU/Linux)'
+    replace: 'OS="{{ hardening_grub_title }}"'
   notify: Update grub
 
 - name: The boot menu is regenerated before it is read back
