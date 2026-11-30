@@ -402,3 +402,24 @@ public function check_git(root: path) -> list<string> {
     }
     return result
 }
+
+public function check_boot_order(root: path) -> list<string> {
+    let site = support.read_text(root, "playbooks/site.yml")
+    let mutable network_line = -1
+    let mutable reboot_line = -1
+    let mutable resolver_line = -1
+    let mutable index = 0
+    for line in site.lines() {
+        if line.trim_whitespace() == "- role: network" {
+            network_line = index
+        }
+        if line.trim_whitespace() == "- name: The machine reboots into the declared network" {
+            reboot_line = index
+        }
+        if line.trim_whitespace() == "- role: resolver" {
+            resolver_line = index
+        }
+        index = index + 1
+    }
+    return support.note(network_line >= 0 and reboot_line >= 0 and resolver_line >= 0 and network_line < reboot_line and reboot_line < resolver_line, "boot reboot before the desktop roles", "playbooks/site.yml does not reboot between the network role and the resolver role")
+}

@@ -1,5 +1,5 @@
 ---
-- name: Workstation desktop
+- name: Workstation network
   hosts: "{{ target | default('all') }}"
   become: true
   gather_facts: true
@@ -68,6 +68,57 @@
     - role: network
       tags: [network]
 
+  post_tasks:
+    - name: The boot proof keeps the address it must find
+      ansible.builtin.set_fact:
+        workstation_boot_device: "{{ network_handover_devices[0] }}"
+        workstation_boot_cidr: "{{ network_boot_address_cidr | default('') }}"
+        workstation_boot_address: >-
+          {{ network_boot_address_cidr | default('') | split('/') | first }}
+        workstation_boot_gateway: "{{ network_boot_gateway_address | default('') }}"
+        workstation_boot_proof: >-
+          {{ (workstation_reboot_after | default(false) | bool)
+             and (network_effective_apply | default('') in ['boot', 'boot_pending'])
+             and ((network_boot_address_cidr | default('') | split('/') | first) | length > 0) }}
+      when: network_effective_apply | default('') in ['boot', 'boot_pending']
+
+    - name: The handlers queued by the converge run before the reboot
+      ansible.builtin.meta: flush_handlers
+
+    - name: The machine reboots into the declared network
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        cmd: systemctl reboot
+      async: 1
+      poll: 0
+      changed_when: true
+      failed_when: false
+      when:
+        - workstation_boot_proof | default(false) | bool
+        - not ansible_check_mode
+
+- name: Workstation desktop
+  hosts: "{{ target | default('all') }}"
+  become: true
+  gather_facts: false
+  vars:
+    ansible_host: >-
+      {{ workstation_boot_address
+         if (workstation_boot_proof | default(false) | bool and not ansible_check_mode)
+         else inventory_hostname }}
+  pre_tasks:
+    - name: The declared address answers again
+      ansible.builtin.wait_for_connection:
+        delay: 30
+        timeout: 900
+      when:
+        - workstation_boot_proof | default(false) | bool
+        - not ansible_check_mode
+
+    - name: The machine's facts are gathered
+      ansible.builtin.setup:
+      tags: [always]
+
+  roles:
     - role: resolver
       tags: [resolver]
 
@@ -136,18 +187,6 @@
           the GNOME Add Printer discovery needs both (the daemon and the
           firewall), or neither. Set them together.
 
-    - name: The boot proof keeps the address it must find
-      ansible.builtin.set_fact:
-        workstation_boot_device: "{{ network_handover_devices[0] }}"
-        workstation_boot_cidr: "{{ network_boot_address_cidr | default('') }}"
-        workstation_boot_address: >-
-          {{ network_boot_address_cidr | default('') | split('/') | first }}
-        workstation_boot_gateway: "{{ network_boot_gateway_address | default('') }}"
-      when: network_effective_apply | default('') in ['boot', 'boot_pending']
-
-    - name: The handlers queued by the converge run before the reboot
-      ansible.builtin.meta: flush_handlers
-
     - name: The final unprivileged user namespace value is read
       ansible.builtin.command:  # noqa: command-instead-of-module
         cmd: /usr/sbin/sysctl -n kernel.unprivileged_userns_clone
@@ -171,49 +210,23 @@
           `/etc/sysctl.conf`, can also override the declared value.
       when: not ansible_check_mode
 
-    - name: The machine reboots into the declared network
-      ansible.builtin.command:  # noqa: command-instead-of-module
-        cmd: systemctl reboot
-      async: 1
-      poll: 0
-      changed_when: true
-      failed_when: false
-      when:
-        - workstation_reboot_after | default(false) | bool
-        - network_effective_apply | default('') in ['boot', 'boot_pending']
-        - network_boot_address | default('') | length > 0
-
-- name: Workstation boot proof
-  hosts: "{{ target | default('all') }}"
-  become: true
-  gather_facts: false
-  vars:
-    ansible_host: "{{ workstation_boot_address | default('') }}"
-  tasks:
-    - name: The run has a reboot to prove
-      ansible.builtin.meta: end_play
-      when: >-
-        ansible_check_mode
-        or not (workstation_reboot_after | default(false) | bool)
-        or (network_effective_apply | default('') not in ['boot', 'boot_pending'])
-        or workstation_boot_address | default('') | length == 0
-
-    - name: The declared address answers again
-      ansible.builtin.wait_for_connection:
-        delay: 30
-        timeout: 900
-
     - name: The link of the booted machine is read
       ansible.builtin.command:  # noqa: command-instead-of-module
         cmd: ip -o -4 addr show dev {{ workstation_boot_device }} scope global
       register: workstation_boot_link
       changed_when: false
+      when:
+        - workstation_boot_proof | default(false) | bool
+        - not ansible_check_mode
 
     - name: The default route of the booted machine is read
       ansible.builtin.command:  # noqa: command-instead-of-module
         cmd: ip -4 route show default
       register: workstation_boot_route
       changed_when: false
+      when:
+        - workstation_boot_proof | default(false) | bool
+        - not ansible_check_mode
 
     - name: The machine is on the address the site declared
       ansible.builtin.assert:
@@ -230,3 +243,6 @@
         success_msg: >-
           {{ workstation_boot_device }} carries {{ workstation_boot_cidr }} and
           the default route is {{ workstation_boot_gateway }}.
+      when:
+        - workstation_boot_proof | default(false) | bool
+        - not ansible_check_mode
