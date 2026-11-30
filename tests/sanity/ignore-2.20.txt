@@ -8,3 +8,8 @@ tools/scripts/binaries/verify-release.scs shebang
 tools/scripts/modules/repo.scs shebang
 tools/scripts/modules/secrets.scs shebang
 tools/scripts/modules/verdict.scs shebang
+tools/scripts/modules/gate-lint.scs shebang
+tools/scripts/modules/gate-release.scs shebang
+tools/scripts/modules/gate-roles.scs shebang
+tools/scripts/modules/gate-support.scs shebang
+tools/scripts/modules/gate-tree.scs shebang
