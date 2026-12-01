@@ -174,7 +174,7 @@
       - security_nftables_state.stdout | trim == 'active'
     fail_msg: >-
       {{ inventory_hostname }}: nftables is
-      `{{ security_nftables_state.stdout | default('unknown') | trim }}`. The
+      `{{ security_nftables_state.stdout | default('unknown', true) | trim }}`. The
       service must be started, not only enabled: an enabled-but-stopped unit
       leaves the declared table unloaded until the next boot. Read
       `systemctl status nftables` and `journalctl -u nftables`.
