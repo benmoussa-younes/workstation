@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.2] - 2026-12-01
 
+### Changed
+
+- The current documentation and the firewall contract no longer point at the
+  `virtualization` or `container` products; the CHANGELOG keeps the release
+  history of their removal.
+
 ### Fixed
 
 - `hardening` queues the audit state read and the clear directly from every
@@ -31,12 +37,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `security` starts the nftables unit and reads the running state back: the
   unit drop-in restarts the service and the post-boot check proves the table
   after a reboot.
-
-### Changed
-
-- The current documentation and the firewall contract no longer point at the
-  `virtualization` or `container` products; the CHANGELOG keeps the release
-  history of their removal.
 
 ## [0.5.1] - 2026-11-27
 
