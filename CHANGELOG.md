@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-01
+
+### Added
+
+- `hardening` exposes `kernel.perf_event_paranoid` as
+  `hardening_perf_event_paranoid` (default 3) and reads the running value back:
+  the product refuses unprivileged performance sampling unless a site declares
+  1, and the value the site declares is the one the assert holds.
+
+### Changed
+
+- The `network` boot-address contract describes the two-play hand-over: the
+  network play runs on the inventory `ansible_host`, and the desktop play
+  connects at the declared boot address only when the boot proof holds.
+- The no-comments convention names the `roles/*/templates/*.j2` comments as
+  shipped configuration, like a `content:` block.
+- `CONTRIBUTING.md` states the ansible-lint floor (26.11.0) and the gate
+  compares it to every `ansible-lint` pin in the CI workflow.
+
+### Fixed
+
+- The gate refuses a task that notifies the audit clear without the state read
+  before it, and pins the GRUB read-back and its zero-count assert.
+- The gate pins the full boot-connect guard and parses the play-level `vars`
+  mapping inline, block and quoted; a play-level `ansible_host` override fails.
+- The gate pins the user-namespace fact to the network play and the nftables
+  read-back task, its condition and its message.
+- `security` renders an empty nftables state as `unknown` in the fail message
+  instead of an empty pair.
+
 ## [0.5.2] - 2026-12-01
 
 ### Changed
@@ -395,7 +425,8 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.3
 [0.5.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.2
 [0.5.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.1
 [0.5.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.0
