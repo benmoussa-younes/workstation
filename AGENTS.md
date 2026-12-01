@@ -19,12 +19,12 @@ The gate takes `all` (default), `tree`, `release`, `roles` or `lint`; `--help`
 prints the subcommands.
 
 The gate is the repository's single local entry point: the tree, the version,
-the licences, the collection archive, the secret shapes and the role contracts
-(the SSH askpass packages, the agent cache, the kept client drop-ins, the audit
-handler order, the GRUB title, the Git role), then `ansible-lint`, `yamllint`,
-`reuse lint` and the playbooks' syntax. It does not change tracked files. CI
-adds `ansible-test sanity --python 3.13` and a whole-repository `ansible-lint`;
-a red check blocks the merge.
+the licences, the collection archive, the secret shapes, the ansible-lint floor
+and the role contracts (the SSH askpass packages, the agent cache, the kept
+client drop-ins, the audit handler order, the GRUB title, the Git role), then
+`ansible-lint`, `yamllint`, `reuse lint` and the playbooks' syntax. It does not
+change tracked files. CI adds `ansible-test sanity --python 3.13` and a
+whole-repository `ansible-lint`; a red check blocks the merge.
 
 ## Layout
 
