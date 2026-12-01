@@ -1,11 +1,4 @@
 ---
-# The declared developer tools.
-#
-# Debian packages come from the archive. `dotnet-sdk-10.0` is the one package
-# from Microsoft's official Debian repository; the repository is declared
-# only when the `dotnet` group is selected, and its key is pinned by checksum
-# and read back by fingerprint. The role installs and reads back; it never
-# removes a package a site dropped from `developer_tools`.
 
 - name: The declared developer tools are known
   ansible.builtin.assert:
@@ -39,13 +32,6 @@
     cache_valid_time: "{{ developer_package_cache_valid_time }}"
   when: developer_debian_packages | length > 0
 
-# --- .NET: the only package from a vendor feed ------------------------------
-#
-# The official `packages-microsoft-prod.deb` carries the key. It is pinned by
-# SHA-256, its key is read back by fingerprint, and the source is written here
-# only when `dotnet` is selected. A check-mode run before the repository exists
-# reports the repository change and skips the SDK simulation: apt has no
-# candidate to simulate yet.
 
 - name: The Debian identity is available for the .NET repository
   ansible.builtin.assert:
@@ -86,9 +72,6 @@
   register: developer_dotnet_deb_file
   when:
     - developer_dotnet_packages | length > 0
-    # check mode does not create the cache directory, and get_url refuses a
-    # destination whose directory is absent. The repository change is still
-    # reported by the source template below.
     - not ansible_check_mode
 
 - name: The Microsoft key package is unpacked
@@ -96,8 +79,6 @@
     cmd: >-
       dpkg-deb -x {{ developer_dotnet_deb }}
       {{ developer_dotnet_cache_dir }}/microsoft-prod
-  # No `creates:`: a key rotation re-downloads the .deb and must replace the
-  # extracted key too. Extraction is cheap and reports no change by itself.
   changed_when: false
   when:
     - developer_dotnet_packages | length > 0
@@ -156,9 +137,6 @@
       or (developer_dotnet_deb_file is defined
           and developer_dotnet_deb_file.changed)
 
-# Read after the repository refresh. In check mode on a host that does not yet
-# carry the repository, apt has no candidate and the SDK install is skipped
-# with a message rather than failed.
 - name: The .NET SDK candidate is read
   ansible.builtin.command:  # noqa: command-instead-of-module
     cmd: apt-cache madison {{ developer_dotnet_package }}
@@ -169,9 +147,6 @@
   failed_when: false
   check_mode: false
 
-# `apt-cache show` answers rc=0 with an empty output for an unknown package, so
-# the output is the fact and the return code is not (measured on desktop,
-# 2026-11-11).
 - name: The .NET SDK candidate is decided
   ansible.builtin.set_fact:
     developer_dotnet_available: >-
@@ -196,8 +171,6 @@
     - developer_dotnet_packages | length > 0
     - not ansible_check_mode or developer_dotnet_available | bool
 
-# The .NET CLI sends telemetry on first use unless the environment refuses it.
-# `environment.d` reaches the GNOME session, not only an interactive shell.
 - name: The .NET telemetry is refused in every session
   ansible.builtin.copy:
     content: |
@@ -211,11 +184,6 @@
     mode: "0644"
   when: developer_dotnet_packages | length > 0
 
-# --- VSCodium: the opt-in editor from its own feed ---------------------------
-#
-# No Debian package: the repository and its key exist only when the
-# `vscodium` group is selected. The key is pinned by SHA-256 and read back by
-# fingerprint; the package is installed and read back.
 - name: The VSCodium keyring directory exists
   ansible.builtin.file:
     path: "{{ developer_vscodium_key_path | dirname }}"
@@ -337,13 +305,6 @@
     - "'vscodium' in developer_tools"
     - not ansible_check_mode
 
-# --- Scripts: the latest public release, opt-in -------------------------------
-#
-# The interpreter is published as a Debian package in the project's GitHub
-# release, next to `SHA256SUMS`. The role resolves the release (latest by
-# default, or a pinned `developer_scripts_version`), checks the package against
-# the release checksum, installs it and reads the version back. No unpinned
-# tarball is executed.
 - name: The Scripts release is read
   ansible.builtin.uri:
     url: >-
@@ -351,8 +312,6 @@
          else 'tags/v' ~ developer_scripts_version }}
     return_content: true
   register: developer_scripts_release
-  # A GET is a read: it runs in check mode so the release facts are known. The
-  # downloads and the install stay guarded by `not ansible_check_mode`.
   check_mode: false
   when: "'scripts' in developer_tools"
 
@@ -447,7 +406,6 @@
     - "'scripts' in developer_tools"
     - not ansible_check_mode
 
-# --- the read-back -----------------------------------------------------------
 
 - name: The developer package states are read
   ansible.builtin.command:  # noqa: command-instead-of-module

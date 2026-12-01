@@ -87,6 +87,12 @@ argument_specs:
         description: >-
           The menu generator whose title line is made to omit the
           distribution's ` GNU/Linux` suffix.
+      hardening_grub_title:
+        type: str
+        required: false
+        description: >-
+          The boot menu title the role writes over Debian's distributor line;
+          the read-back proves no ` GNU/Linux` suffix survives.
       hardening_kernel_cmdline:
         type: list
         elements: str

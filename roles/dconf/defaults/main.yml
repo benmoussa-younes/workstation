@@ -1,25 +1,4 @@
 ---
-# The profile-wide GNOME policy, as data.
-#
-# dconf is where a GNOME session keeps its settings. `/etc/dconf/db/local.d` is
-# the SYSTEM half of it: the values declared here are the defaults every account
-# starts from, and the files in `locks/` make the SELECTED keys non-overridable.
-# A user's own database still wins on every key that is NOT locked -- which is
-# why the wallpaper, the clock and button layout, the screen lock, the suspend
-# policy and privacy are locked, while the theme, the accent, the fonts, the idle
-# delay and the pinned applications are not (a user may choose a scheme, a delay
-# or Never, or pin another application; the product declares the start value).
-#
-# The values are the reference workstation's, the workstation this product was proved on, with two
-# deliberate changes: the wallpaper points at THIS product's file (installed by
-# `branding`) instead of the reference workstation's per-machine directory, and the font names are the
-# ones the `fonts` role installs. GDM's logo is NOT here: it is a greeter key, in
-# `/etc/gdm3/greeter.dconf-defaults`, and the `display` role owns it.
-#
-# Typed values matter. A `uint32` key written as a bare integer is rejected by
-# GSettings, which then silently uses its own default -- so `idle-delay`,
-# `lock-delay` and `old-files-age` are rendered with their `uint32` marker and
-# the int32 keys stay bare. The schema types were read on the reference workstation (GNOME 48).
 
 dconf_package: dconf-cli
 
@@ -27,22 +6,13 @@ dconf_profile_dir: /etc/dconf/profile
 dconf_profile_file: user
 dconf_db_dir: /etc/dconf/db/local.d
 dconf_locks_dir: /etc/dconf/db/local.d/locks
-# The compiled database. `dconf update` writes it 0640 root:root; a session runs
-# as the account, not in group root, and cannot read it (measured on the proof
-# host, 2026-10-26). It must be world-readable, like Debian's other dconf dbs.
 dconf_database: /etc/dconf/db/local
 
-# --- appearance -------------------------------------------------------------
 
-# The installed path the `branding` role writes. Declared here with a literal
-# fallback so a tag-limited `dconf` run still converges; a site overrides
-# `branding_wallpaper` and this follows.
 dconf_wallpaper: "{{ branding_wallpaper | default('/usr/share/backgrounds/workstation-wallpaper.png') }}"
 dconf_wallpaper_uri: "file://{{ dconf_wallpaper }}"
 dconf_wallpaper_options: zoom
 dconf_background_shading: solid
-# The old pure black was harsh on the eyes; this is a soft near-black. The
-# wallpaper is the dominant surface; the colour is what shows behind it.
 dconf_background_color: "#15171a"
 
 dconf_color_scheme: prefer-dark
@@ -61,14 +31,6 @@ dconf_clock_format: 24h
 dconf_clock_show_date: true
 dconf_clock_show_weekday: true
 
-# --- screen lock, idle and power --------------------------------------------
-#
-# The display blanks and locks after `dconf_idle_delay` seconds BY DEFAULT; the
-# delay itself is the ACCOUNT's (the key is not locked, and an account may
-# choose 15 minutes, another value or Never). Choosing Never disables the idle
-# blank and therefore the idle lock. The screen lock and the suspend policy stay
-# the product's: the session never suspends or hibernates, on AC or on battery.
-# A workstation that suspends drops the network and every SSH session with it.
 
 dconf_lock_enabled: true
 dconf_lock_delay: 0
@@ -78,11 +40,6 @@ dconf_sleep_battery: nothing
 dconf_sleep_ac_timeout: 0
 dconf_sleep_battery_timeout: 0
 
-# --- privacy ----------------------------------------------------------------
-#
-# No history, no telemetry, cleanup on, USB protected while locked, and no
-# external search provider (a search box that queries the network is a request
-# from the desktop stack this product forbids).
 
 dconf_privacy_remember_recent_files: false
 dconf_privacy_remember_app_usage: false
@@ -96,11 +53,7 @@ dconf_privacy_usb_protection: true
 dconf_privacy_usb_protection_level: lockscreen
 dconf_privacy_disable_external_search: true
 
-# --- the shell: the dash and the extension set ------------------------------
 
-# The pinned applications, in order. The `applications` role installs them and
-# proves each desktop id resolves; this is the policy that pins them. NOT locked:
-# a user may pin another application, and the product only decides the start set.
 dconf_favorite_apps:
   - firefox.desktop
   - org.gnome.Evolution.desktop
@@ -108,24 +61,11 @@ dconf_favorite_apps:
   - org.gnome.TextEditor.desktop
   - org.gnome.Ptyxis.desktop
 
-# Applications the reference workstation pinned and this product's start set
-# does not pin. VSCodium is installed now, under
-# `com.visualstudio.CodeOSS.desktop`, but it is not a product favorite; a user
-# may pin it. GIMP is a product default and is no longer in this list.
 dconf_favorite_apps_absent: []
 
-# The curated extension set, empty: GNOME Shell 48 has no tray host of its own
-# (measured on the laptop, 2026-11-21), the product ships no extension, and
-# installation stays off. The three keys are locked so a session cannot add one;
-# a site that wants an extension declares it here and in
-# `applications_extension_uuids`, and removes its package from
-# `common_absent_packages`.
 dconf_extensions: []
 dconf_allow_extension_installation: false
 
-# The keyfiles this role writes, in the order dconf compiles them. The name is
-# what decides the merge (a file this role does not declare is refused below), so
-# they are data here and not spelled inline in the tasks.
 dconf_keyfiles:
   - source: 00-workstation.j2
     dest: 00-workstation
@@ -138,17 +78,6 @@ dconf_keyfiles:
   - source: 04-workstation-app-folders.j2
     dest: 04-workstation-app-folders
 
-# The locks, by file: each path becomes read-only for the user. The lists are
-# adapted from the reference workstation's -- the appearance keys, the screen
-# lock and suspend policy, the privacy policy and the extension set. The idle
-# delay is deliberately NOT locked: the product declares 15 minutes as the
-# default and lets the account change it (or choose Never, which disables the
-# idle blank and therefore the idle lock).
-#
-# `favorite-apps` and the font names are deliberately NOT locked: the product
-# declares their start value and lets the account change them. Every key that IS
-# locked has a declared value in the keyfiles above; a lock on a key this role
-# does not declare would freeze a value nobody decided.
 dconf_locks:
   01-workstation-lock:
     - /org/gnome/desktop/screensaver/lock-enabled
@@ -158,9 +87,6 @@ dconf_locks:
     - /org/gnome/settings-daemon/plugins/power/sleep-inactive-ac-timeout
     - /org/gnome/settings-daemon/plugins/power/sleep-inactive-battery-timeout
   02-workstation-appearance:
-    # The theme and the accent are the user's: a light scheme and an accent
-    # other than the brand green are a preference, not a policy. The wallpaper
-    # and the clock/button layout stay the product's.
     - /org/gnome/desktop/interface/clock-format
     - /org/gnome/desktop/interface/clock-show-date
     - /org/gnome/desktop/interface/clock-show-weekday
@@ -188,16 +114,8 @@ dconf_locks:
     - /org/gnome/shell/disable-user-extensions
     - /org/gnome/shell/allow-extension-installation
 
-# Where Debian's packaged desktop entries live. The dash ids are checked against
-# it: a favorite with no entry is a hole in the dash, and GNOME reports nothing.
 dconf_desktop_dir: /usr/share/applications
 
-# --- the read-back ----------------------------------------------------------
-#
-# What the role proves at the end, from the COMPILED database: `dconf read` under
-# the profile the session uses. `contains` is the fragment that must appear in
-# the GVariant text it prints -- quotes included for a string, and every member
-# for a list (the text form of a string list is `['a', 'b']`).
 dconf_readback:
   - key: /org/gnome/desktop/interface/color-scheme
     contains:
@@ -219,16 +137,6 @@ dconf_readback:
   - key: /org/gnome/shell/enabled-extensions
     contains: "{{ dconf_extensions }}"
 
-# The application-grid folders. The product declares the start set; the user may
-# rearrange it. Each folder lists desktop ids the `applications` role installs;
-# a folder with no installed id is ignored by the shell.
-#
-# These keys are the grid's *initial* state. GNOME keeps the arrangement of an
-# account in `org.gnome.shell app-picker-layout`, a per-account key: once a grid
-# has been built, adding a folder here does not add it to that grid. A fresh
-# account gets the six folders; an account whose grid predates the declaration
-# keeps its own until its layout is reset
-# (`dconf reset /org/gnome/shell/app-picker-layout`).
 dconf_app_folders:
   - id: Utilities
     name: Utilitaires

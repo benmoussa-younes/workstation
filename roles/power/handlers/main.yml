@@ -1,10 +1,4 @@
 ---
-# `update-initramfs -u` copies `/etc/initramfs-tools/conf.d/resume` into the
-# boot image. Without the rebuild the file on disk is right and the image that
-# boots still resumes from the previous device.
-#
-# The three tasks LISTEN to the same topic: a `notify: Rebuild the power initramfs`
-# runs all of them, in order. Separate handlers would never be notified.
 - name: Rebuild the power initramfs
   ansible.builtin.command:
     cmd: /usr/sbin/update-initramfs -u
@@ -12,9 +6,6 @@
   when: not ansible_check_mode
   listen: Rebuild the power initramfs
 
-# The marker is written AFTER the rebuild. It records which device the current
-# image was built for, so a failed `update-initramfs` is replayed on the next
-# run even though the resume template itself no longer changes.
 - name: The initramfs marker records the resumed device
   ansible.builtin.copy:
     content: "{{ power_resume_device }}\n"

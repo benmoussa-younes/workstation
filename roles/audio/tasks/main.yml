@@ -1,12 +1,4 @@
 ---
-# PipeWire, installed and declared -- and deliberately NOT started.
-#
-# `pipewire`, `pipewire-pulse` and `wireplumber` are USER services: the systemd
-# user manager starts them at LOGIN. This role runs over SSH before GDM has a
-# session, so starting them here would start them for the wrong account (or for
-# none), and asserting their state would measure a session nobody uses. The role
-# therefore proves the PACKAGES and the UNITS, and the README carries
-# the commands the operator runs inside the session after login.
 
 - name: The declared audio stack is installed
   ansible.builtin.apt:
@@ -14,8 +6,6 @@
     state: present
     cache_valid_time: 3600
 
-# Read from dpkg, not from what the install above believes: in check mode that
-# install is only simulated, so every assertion below is skipped there.
 - name: The installed packages are read
   ansible.builtin.package_facts:
     manager: apt
@@ -75,8 +65,6 @@
       `dpkg -L {{ audio_packages | join(' ') }}`.
   when: not ansible_check_mode
 
-# What is NOT proven here, stated where the operator reads it. The systemd user
-# manager belongs to the account, and this converge never logs in as that account.
 - name: The audio proof is a session proof, made after login
   ansible.builtin.debug:
     msg: >-
@@ -86,18 +74,6 @@
       {{ audio_user_services | join(' ') }}` (each answers `active`), then
       `wpctl status` for the devices. the README carries the commands.
 
-# `alsa-utils` 1.2.14-1 (the current Debian release) ships a rule with TWO
-# `LABEL="alsa_restore_go"` lines; the second one is where the file's
-# `GOTO="alsa_restore_std"` lands, so that target has no label and udev logs two
-# warnings per boot (Debian #1093057, fixed upstream, not in the current Debian
-# release). The fix is the one Debian's own merge request makes: rename the
-# SECOND label only, anchored on the line that follows it.
-#
-# OPT-IN: only the machine that shows the warnings enables this in its site
-# `host_vars`; the role default is false. `alsa-utils` is the package that ships
-# the rule, so it is installed only for the enabled workaround. In check mode the
-# package install is simulated and the rule may be absent; the workaround is then
-# inactive and nothing fails.
 - name: The ALSA restore rule's package is present
   ansible.builtin.apt:
     name: alsa-utils
@@ -153,9 +129,6 @@
     mode: "0755"
   when: audio_alsa_restore_active | bool
 
-# an earlier draft masked the rule with a symlink to /dev/null. A copy to that
-# path would write INTO /dev/null, so the link is withdrawn first; a real file is
-# left alone.
 - name: The ALSA restore override is inspected
   ansible.builtin.stat:
     path: "{{ audio_alsa_restore_override }}"
@@ -170,8 +143,6 @@
     - audio_alsa_restore_active | bool
     - audio_alsa_restore_override_stat.stat.islnk | default(false)
 
-# The corrected content is computed once, so the task is idempotent: a copy from
-# the package followed by a replace changed the file on every converge.
 - name: The corrected ALSA restore rule is declared
   ansible.builtin.copy:
     content: >-

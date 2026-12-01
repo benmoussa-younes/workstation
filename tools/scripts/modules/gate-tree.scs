@@ -1,0 +1,62 @@
+#!/usr/bin/scripts run
+
+import "gate-support" as support
+import "secrets" as secrets
+
+public function check_paths(root: path) -> list<string> {
+    let files = support.tracked_files(root)
+    let mutable result: list<string> = []
+    for problem in support.note(files.length() > 0, "index is not empty", "") {
+        result.append(problem)
+    }
+    let mutable forbidden: list<string> = []
+    for file in files {
+        if file.starts_with("docs/") or file.starts_with("ci/") or file.starts_with("bench/") or file.starts_with("runs/") {
+            forbidden.append(file)
+        }
+        if file.starts_with(".opencode/") {
+            forbidden.append(file)
+        }
+        if file.starts_with("inventories/") and not file.starts_with("inventories/example/") {
+            forbidden.append(file)
+        }
+        if file.starts_with("scripts/") or file.ends_with(".bcs") {
+            forbidden.append(file)
+        }
+    }
+    for problem in support.note(forbidden.length() == 0, "no forbidden path", forbidden.join(", ")) {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_required(root: path) -> list<string> {
+    let required = [
+        "VERSION",
+        "galaxy.yml",
+        "meta/runtime.yml",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE",
+        "NOTICE",
+        "REUSE.toml",
+        "LICENSES/AGPL-3.0-or-later.txt",
+        "playbooks/site.yml",
+        "roles/README.md",
+        "inventories/example/hosts.yml",
+        "tools/scripts/binaries/gate.scs",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml"
+    ]
+    let mutable missing: list<string> = []
+    for file in required {
+        if not filesystem.path_exists(root / file) {
+            missing.append(file)
+        }
+    }
+    return support.note(missing.length() == 0, "required files", missing.join(", "))
+}
+
+public function check_secrets(root: path) -> list<string> {
+    return support.git_search(root, ["grep", "--cached", "-IniE", "-e", secrets.joined(), "--", ".", ":(exclude)tools", ":(exclude)LICENSES"], "no secret shape")
+}

@@ -7,16 +7,16 @@
 | 0.5.x | yes |
 | older | no |
 
-A release is supported until a later release explicitly withdraws it. Debian
-amd64 is the supported base; a future Debian release is added when the product
-declares it.
+Only the current `0.5.x` release is supported; a later release replaces it.
+Debian 13 (trixie) amd64 is the supported base; a future Debian release is
+added when the product declares it.
 
 Security fixes are considered on a **best-effort** basis for the current 0.5.x
 tree. There is no long-term support branch, support contract, response-time
 guarantee or warranty, express or implied. The product is distributed under
 **AGPL-3.0-or-later**, the documentation under **CC-BY-SA-4.0** and the Plymouth
 theme under **GPL-2.0-or-later**, without warranty, as stated in
-[`LICENSE`](LICENSE) and `LICENSES/`.
+[`LICENSE`](LICENSE), `LICENSES/` and `NOTICE`.
 
 ## Reporting a vulnerability
 
@@ -52,12 +52,14 @@ Out of scope:
 
 - the services a site adds;
 - the site's network, hardware, DNS, NTP or Debian mirror;
-- a host that is not Debian amd64;
+- a host that is not Debian 13 (trixie) amd64;
 - a site inventory or vault that was edited outside the documented workflow.
 
 ## What the product does not do
 
-- It does not create the human account, an SSH key or a sudoers entry.
+- It does not create the human account or an SSH key, and it grants no sudo
+  command; its `/etc/sudoers.d/10-workstation` drop-in only sets
+  `Defaults timestamp_timeout=5`.
 - It does not send telemetry.
 - It does not reboot a machine silently: a reboot happens only when the site
   sets `workstation_reboot_after: true` and declares `network_boot_address`,

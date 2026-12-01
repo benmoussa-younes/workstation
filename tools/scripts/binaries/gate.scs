@@ -1,727 +1,127 @@
 #!/usr/bin/scripts run
-# gate.scs — one command, one verdict for the Workstation Edition collection.
-#
-#   scripts run tools/scripts/binaries/gate.scs
-#
-# It checks the tree, the version, the licences, the legacy names, the secret
-# and site-value shapes, the SSH askpass and Git role contracts, the syntax of
-# every playbook and the collection archive itself. It writes nothing outside a
-# temporary directory and ends with exactly one VERDICT line.
 
-import "../modules/verdict.scs" as verdict
-import "../modules/repo.scs" as repo
-import "../modules/secrets.scs" as secrets
+import "../modules/verdict" as verdict
+import "../modules/repo" as repo
+import "../modules/gate-tree" as tree
+import "../modules/gate-release" as release
+import "../modules/gate-roles" as roles
+import "../modules/gate-lint" as lint
 
 let root: path = repo.root_path_from(process.script_path())
+let commands = ["all", "tree", "release", "roles", "lint"]
+let mutable command = "all"
+let mutable selected = false
 
-function note(ok_value: boolean, name: string, detail: string) -> list<string> {
-    if ok_value {
-        io.write_standard_output_line("PASS " + name)
-        return []
-    }
-    let line = verdict.defect(name, "FAIL", detail.trim_whitespace())
-    io.write_standard_output_line(line)
-    return [line]
-}
-
-function read_text(root: path, relative: string) -> string {
-    match filesystem.read_file(root / relative) {
-        ok(content) => {
-            return content
-        }
-        error(_failure) => {
-            return ""
-        }
-    }
-}
-
-# The program is a literal at every call site: a computed program cannot be
-# checked against the launcher list (SCRIPTS-LINT-0004). The request value keeps
-# the program name for the failure message.
-function execute(root: path, request: run_request, name: string) -> list<string> {
-    match process.run(request.with_working_directory(root)) {
-        ok(completed) => {
-            if completed.exit_code == 0 {
-                return note(true, name, "")
-            }
-            let detail = completed.standard_error + "\n" + completed.standard_output
-            return note(false, name, "exit {completed.exit_code}: {detail}")
-        }
-        error(failure) => {
-            return note(false, name, "cannot run {request.program}: {failure.kind}")
-        }
+for argument in process.arguments() {
+    if argument == "--help" or argument == "-h" {
+        io.write_standard_output_line("usage: gate.scs [all|tree|release|roles|lint]")
+        io.write_standard_output_line("  all      every check (default)")
+        io.write_standard_output_line("  tree     paths, required files, secret shapes")
+        io.write_standard_output_line("  release  version, identity, licences, archive")
+        io.write_standard_output_line("  roles    role contracts")
+        io.write_standard_output_line("  lint     ansible-lint, yamllint, reuse, syntax")
+        io.write_standard_output_line("  --list   print the subcommands")
+        process.exit_with_code(0)
+    } else if argument == "--list" {
+        io.write_standard_output_line(commands.join(" "))
+        process.exit_with_code(0)
+    } else if argument.starts_with("-") {
+        io.write_standard_error_line("gate: unknown option {argument}")
+        process.exit_with_code(2)
+    } else if selected {
+        io.write_standard_error_line("gate: one subcommand only")
+        process.exit_with_code(2)
+    } else {
+        command = argument
+        selected = true
     }
 }
 
-function tracked_files(root: path) -> list<string> {
-    match process.run(process.request("git", ["ls-files", "--cached"]).with_working_directory(root)) {
-        ok(completed) => {
-            if completed.exit_code == 0 {
-                return completed.standard_output.lines()
-            }
-            return []
-        }
-        error(_failure) => {
-            return []
-        }
-    }
-}
-
-function any_starts(entries: list<string>, prefix: string) -> boolean {
-    for entry in entries {
-        if entry.starts_with(prefix) {
-            return true
-        }
-    }
-    return false
-}
-
-function first_version_after(text: string, marker: string) -> string {
-    for line in text.lines() {
-        if line.trim_whitespace().starts_with(marker) {
-            let captures = line.capture_groups(r"([0-9]+\.[0-9]+\.[0-9]+)").value_or([])
-            if captures.length() > 0 {
-                return captures.get_at_index(0).value_or("")
-            }
-        }
-    }
-    return ""
-}
-
-function git_search(root: path, arguments: list<string>, name: string) -> list<string> {
-    match process.run(process.request("git", arguments).with_working_directory(root)) {
-        ok(completed) => {
-            if completed.exit_code == 1 {
-                return note(true, name, "")
-            }
-            if completed.exit_code == 0 {
-                return note(false, name, completed.standard_output.trim_whitespace())
-            }
-            return note(false, name, "git exit {completed.exit_code}: {completed.standard_error.trim_whitespace()}")
-        }
-        error(failure) => {
-            return note(false, name, "cannot run git: {failure.kind}")
-        }
-    }
-}
-
-function check_paths(root: path) -> list<string> {
-    let files = tracked_files(root)
-    let mutable result: list<string> = []
-    for problem in note(files.length() > 0, "index is not empty", "") {
-        result.append(problem)
-    }
-    let mutable forbidden: list<string> = []
-    for file in files {
-        if file.starts_with("docs/") or file.starts_with("ci/") or file.starts_with("bench/") or file.starts_with("runs/") {
-            forbidden.append(file)
-        }
-        if file.starts_with(".opencode/") {
-            forbidden.append(file)
-        }
-        if file.starts_with("inventories/") and not file.starts_with("inventories/example/") {
-            forbidden.append(file)
-        }
-        if file.starts_with("scripts/") or file.ends_with(".bcs") {
-            forbidden.append(file)
-        }
-    }
-    for problem in note(forbidden.length() == 0, "no forbidden path", forbidden.join(", ")) {
-        result.append(problem)
-    }
-    return result
-}
-
-function check_required(root: path) -> list<string> {
-    let required = [
-        "VERSION",
-        "galaxy.yml",
-        "meta/runtime.yml",
-        "README.md",
-        "CHANGELOG.md",
-        "LICENSE",
-        "NOTICE",
-        "REUSE.toml",
-        "LICENSES/AGPL-3.0-or-later.txt",
-        "playbooks/site.yml",
-        "roles/README.md",
-        "inventories/example/hosts.yml",
-        "tools/scripts/binaries/gate.scs",
-        ".github/workflows/ci.yml",
-        ".github/workflows/release.yml"
-    ]
-    let mutable missing: list<string> = []
-    for file in required {
-        if not filesystem.path_exists(root / file) {
-            missing.append(file)
-        }
-    }
-    return note(missing.length() == 0, "required files", missing.join(", "))
-}
-
-function check_version(root: path) -> list<string> {
-    let version = read_text(root, "VERSION").trim_whitespace()
-    let mutable result: list<string> = []
-    for problem in note(version.matches(r"^[0-9]+\.[0-9]+\.[0-9]+$").value_or(false), "VERSION is semver", version) {
-        result.append(problem)
-    }
-    let galaxy = first_version_after(read_text(root, "galaxy.yml"), "version:")
-    for problem in note(galaxy == version, "galaxy.yml version", "galaxy={galaxy} VERSION={version}") {
-        result.append(problem)
-    }
-    let identity = first_version_after(read_text(root, "roles/identity/defaults/main.yml"), "identity_version:")
-    for problem in note(identity == version, "identity_version", "identity={identity} VERSION={version}") {
-        result.append(problem)
-    }
-    let changelog = read_text(root, "CHANGELOG.md")
-    for problem in note(changelog.contains("## [" + version + "]"), "CHANGELOG entry", "no `## [{version}]` heading") {
-        result.append(problem)
-    }
-    return result
-}
-
-function check_identity(root: path) -> list<string> {
-    let galaxy = read_text(root, "galaxy.yml")
-    let readme = read_text(root, "README.md")
-    let mutable result: list<string> = []
-    for problem in note(galaxy.contains("namespace: benmoussa"), "namespace", "galaxy.yml does not declare `namespace: benmoussa`") {
-        result.append(problem)
-    }
-    for problem in note(galaxy.contains("name: workstation"), "collection name", "galaxy.yml does not declare `name: workstation`") {
-        result.append(problem)
-    }
-    for problem in note(readme.contains("benmoussa.workstation"), "README FQCN", "README.md does not name `benmoussa.workstation`") {
-        result.append(problem)
-    }
-    return result
-}
-
-# The desktop needs a passphrase prompt when ssh has no terminal. The client
-# policy lives in `security`; the binary is the missing piece, and a converge
-# that writes the policy without the prompt cannot answer it.
-# The task block that contains a needle, delimited by the `- name:` lines:
-# a check keyed on a task parameter is not tied to the task name or a window.
-function task_block(lines: list<string>, needle: string) -> list<string> {
-    let mutable block: list<string> = []
-    let mutable result: list<string> = []
-    let mutable found = false
-    for line in lines {
-        if line.trim_whitespace().starts_with("- name:") {
-            if not found and block.length() > 0 {
-                let mutable contains = false
-                for candidate in block {
-                    if candidate.contains(needle) {
-                        contains = true
-                    }
-                }
-                if contains {
-                    result = block
-                    found = true
-                }
-            }
-            block = []
-        }
-        if not found {
-            block.append(line)
-        }
-    }
-    if not found and block.length() > 0 {
-        let mutable contains = false
-        for candidate in block {
-            if candidate.contains(needle) {
-                contains = true
-            }
-        }
-        if contains {
-            result = block
-        }
-    }
-    return result
-}
-
-# The lines under a YAML key until the next line at the key's own indentation.
-function option_block(lines: list<string>, key: string, indent: string) -> list<string> {
-    let mutable inside = false
-    let mutable block: list<string> = []
-    for line in lines {
-        if line.starts_with(indent + key + ":") {
-            inside = true
-        } else if inside {
-            if line.starts_with(indent + " ") or line.trim_whitespace() == "" {
-                block.append(line)
-            } else {
-                inside = false
-            }
-        }
-    }
-    return block
-}
-
-function setting_line(line: string, setting: string) -> boolean {
-    let trimmed = line.trim_whitespace()
-    return trimmed == setting or trimmed.starts_with(setting + " #")
-}
-
-function check_askpass(root: path) -> list<string> {
-    let defaults = read_text(root, "roles/security/defaults/main.yml")
-    let specs = read_text(root, "roles/security/meta/argument_specs.yml")
-    let tasks = read_text(root, "roles/security/tasks/main.yml")
-    let packages = ["ssh-askpass", "ssh-askpass-gnome", "ssh-askpass-fullscreen"]
-    let mutable result: list<string> = []
-    let mutable missing: list<string> = []
-    for package in packages {
-        let mutable found = false
-        for line in option_block(defaults.lines(), "security_ssh_client_askpass_packages", "") {
-            if line.trim_whitespace() == "- " + package {
-                found = true
-            }
-        }
-        if not found {
-            missing.append(package)
-        }
-    }
-    for problem in note(missing.length() == 0, "security askpass packages", missing.join(", ")) {
-        result.append(problem)
-    }
-    let mutable spec_missing: list<string> = []
-    for package in packages {
-        let mutable found = false
-        for line in option_block(specs.lines(), "security_ssh_client_askpass_packages", "      ") {
-            if line.trim_whitespace() == "- " + package {
-                found = true
-            }
-        }
-        if not found {
-            spec_missing.append(package)
-        }
-    }
-    for problem in note(spec_missing.length() == 0, "security askpass contract", spec_missing.join(", ")) {
-        result.append(problem)
-    }
-    let name_line = "name: \"\{\{ security_ssh_client_askpass_packages \}\}\""
-    let mutable apt = false
-    let mutable present = false
-    for line in task_block(tasks.lines(), name_line) {
-        if line.trim_whitespace() == "ansible.builtin.apt:" {
-            apt = true
-        }
-        if line.trim_whitespace() == "state: present" {
-            present = true
-        }
-    }
-    for problem in note(apt and present, "security askpass install", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_packages with state present") {
-        result.append(problem)
-    }
-    return result
-}
-
-function check_ssh_agent_cache(root: path) -> list<string> {
-    let defaults = read_text(root, "roles/security/defaults/main.yml")
-    let specs = read_text(root, "roles/security/meta/argument_specs.yml")
-    let template = read_text(root, "roles/security/templates/ssh-client-security.conf.j2")
-    let tasks = read_text(root, "roles/security/tasks/main.yml")
-    let mutable result: list<string> = []
-    let mutable spec_default = false
-    for line in option_block(specs.lines(), "security_ssh_client_add_keys_to_agent", "      ") {
-        if line.trim_whitespace() == "default: \"\"" {
-            spec_default = true
-        }
-    }
-    for problem in note(defaults.contains("security_ssh_client_add_keys_to_agent: \"\"") and spec_default, "ssh agent cache contract", "the client defaults and argument specs do not declare an empty security_ssh_client_add_keys_to_agent") {
-        result.append(problem)
-    }
-    let mutable match_user = false
-    for line in template.lines() {
-        if line.trim_whitespace().starts_with("Match user ") {
-            match_user = true
-        }
-    }
-    for problem in note(template.contains("security_ssh_client_add_keys_to_agent | string | length") and template.contains("Match localuser") and template.contains("AddKeysToAgent") and not match_user, "ssh agent cache template", "the client template has no conditional Match localuser AddKeysToAgent block, or it uses Match user") {
-        result.append(problem)
-    }
-    let mutable read_back = false
-    for line in task_block(tasks.lines(), "addkeystoagent no") {
-        if line.contains("addkeystoagent false") {
-            read_back = true
-        }
-    }
-    let mutable root_scoped = false
-    for line in task_block(tasks.lines(), "security_ssh_client_agent_cache_root") {
-        if line.trim_whitespace() == "become_user: root" {
-            root_scoped = true
-        }
-    }
-    for problem in note(read_back and root_scoped, "ssh agent cache read-back", "the role does not read addkeystoagent no and false back as a second account") {
-        result.append(problem)
-    }
-    return result
-}
-
-function check_ssh_client_kept(root: path) -> list<string> {
-    let defaults = read_text(root, "roles/security/defaults/main.yml")
-    let specs = read_text(root, "roles/security/meta/argument_specs.yml")
-    let tasks = read_text(root, "roles/security/tasks/main.yml")
-    let mutable result: list<string> = []
-    let mutable defaults_kept = false
-    for line in defaults.lines() {
-        if line == "security_ssh_client_kept: []" {
-            defaults_kept = true
-        }
-    }
-    let mutable specs_kept = false
-    for line in specs.lines() {
-        if line == "      security_ssh_client_kept:" {
-            specs_kept = true
-        }
-    }
-    for problem in note(defaults_kept and specs_kept, "security kept drop-ins", "the kept list is not declared in the defaults and the argument specs") {
-        result.append(problem)
-    }
-    let mutable union = false
-    for line in task_block(tasks.lines(), "security_ssh_client_declared") {
-        if line.trim_whitespace() == "\{\{ [security_ssh_client_config_file] + security_ssh_client_kept \}\}" {
-            union = true
-        }
-    }
-    for problem in note(union, "security kept union", "the declared list does not union the kept paths") {
-        result.append(problem)
-    }
-    return result
-}
-
-# The human account's Git configuration is a role contract: the six system
-# keys and their values, the account variables, the play entry and the
-# catalog row. A role that exists but writes nothing, or is not run, is the
-# failure this catches.
-function check_git(root: path) -> list<string> {
-    let defaults = read_text(root, "roles/git/defaults/main.yml")
-    let specs = read_text(root, "roles/git/meta/argument_specs.yml")
-    let tasks = read_text(root, "roles/git/tasks/main.yml")
-    let site = read_text(root, "playbooks/site.yml")
-    let catalog = read_text(root, "roles/README.md")
-    let settings = [
-        "init.defaultBranch: main",
-        "user.useConfigOnly: \"true\"",
-        "fetch.prune: \"true\"",
-        "pull.rebase: \"true\"",
-        "push.autoSetupRemote: \"true\"",
-        "color.ui: auto"
-    ]
-    let mutable result: list<string> = []
-    let defaults_block = option_block(defaults.lines(), "git_system_settings", "")
-    let mutable missing: list<string> = []
-    for setting in settings {
-        let mutable found = false
-        for line in defaults_block {
-            if setting_line(line, setting) {
-                found = true
-            }
-        }
-        if not found {
-            missing.append(setting)
-        }
-    }
-    for problem in note(missing.length() == 0, "git role defaults", missing.join(", ")) {
-        result.append(problem)
-    }
-    let specs_block = option_block(specs.lines(), "git_system_settings", "      ")
-    let mutable spec_missing: list<string> = []
-    for setting in settings {
-        let mutable found = false
-        for line in specs_block {
-            if setting_line(line, setting) {
-                found = true
-            }
-        }
-        if not found {
-            spec_missing.append(setting)
-        }
-    }
-    for problem in note(spec_missing.length() == 0, "git role contract", spec_missing.join(", ")) {
-        result.append(problem)
-    }
-    let mutable defaults_name = false
-    let mutable defaults_email = false
-    for line in defaults.lines() {
-        if line.trim_whitespace() == "git_user_name: \"\"" {
-            defaults_name = true
-        }
-        if line.trim_whitespace() == "git_user_email: \"\"" {
-            defaults_email = true
-        }
-    }
-    let mutable specs_name = false
-    let mutable specs_email = false
-    for line in specs.lines() {
-        if line == "      git_user_name:" {
-            specs_name = true
-        }
-        if line == "      git_user_email:" {
-            specs_email = true
-        }
-    }
-    let identity_contract = defaults_name and defaults_email and specs_name and specs_email
-    let mutable name_key = false
-    let mutable email_key = false
-    for line in option_block(defaults.lines(), "git_identity", "") {
-        if line.trim_whitespace().starts_with("user.name:") {
-            name_key = true
-        }
-        if line.trim_whitespace().starts_with("user.email:") {
-            email_key = true
-        }
-    }
-    for problem in note(identity_contract and name_key and email_key, "git role identity contract", "the Git identity variables or git_identity keys are missing") {
-        result.append(problem)
-    }
-    let mutable developer_line = -1
-    let mutable git_line = -1
-    let mutable index = 0
-    for line in site.lines() {
-        if line.trim_whitespace() == "- role: developer" {
-            developer_line = index
-        }
-        if line.trim_whitespace() == "- role: git" {
-            git_line = index
-        }
-        index = index + 1
-    }
-    for problem in note(git_line >= 0 and developer_line >= 0 and git_line > developer_line, "git role in the play", "playbooks/site.yml does not run the git role after developer") {
-        result.append(problem)
-    }
-    let mutable catalog_ok = false
-    for line in catalog.lines() {
-        if line.starts_with("| `git` |") and line.contains("| implemented |") {
-            catalog_ok = true
-        }
-    }
-    for problem in note(catalog_ok, "git role catalog", "roles/README.md has no implemented git row") {
-        result.append(problem)
-    }
-    let mutable system_write = false
-    let mutable global_write = false
-    for line in tasks.lines() {
-        if line.contains("--system") and line.contains("--replace-all") {
-            system_write = true
-        }
-        if line.contains("--global") and line.contains("--replace-all") {
-            global_write = true
-        }
-    }
-    for problem in note(system_write and global_write, "git role scopes", "roles/git/tasks/main.yml has no --system and --global write") {
-        result.append(problem)
-    }
-    return result
-}
-
-function sha256(root: path, relative: string) -> string {
-    match process.run(process.request("sha256sum", [relative]).with_working_directory(root)) {
-        ok(completed) => {
-            if completed.exit_code == 0 {
-                return completed.standard_output.split(" ").get_at_index(0).value_or("")
-            }
-            return ""
-        }
-        error(_failure) => {
-            return ""
-        }
-    }
-}
-
-function check_licences(root: path, with_gpl: boolean) -> list<string> {
-    let agpl_hash = "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
-    let cc_hash = "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
-    let gpl_hash = "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
-    let mutable result: list<string> = []
-    for problem in note(sha256(root, "LICENSE") == agpl_hash, "LICENSE text", "LICENSE is not the AGPL-3.0 text") {
-        result.append(problem)
-    }
-    for problem in note(sha256(root, "LICENSES/AGPL-3.0-or-later.txt") == agpl_hash, "AGPL text", "LICENSES/AGPL-3.0-or-later.txt is not the AGPL-3.0 text") {
-        result.append(problem)
-    }
-    for problem in note(sha256(root, "LICENSES/CC-BY-SA-4.0.txt") == cc_hash, "CC-BY-SA text", "LICENSES/CC-BY-SA-4.0.txt is not the CC-BY-SA-4.0 text") {
-        result.append(problem)
-    }
-    if with_gpl {
-        for problem in note(sha256(root, "LICENSES/GPL-2.0-or-later.txt") == gpl_hash, "GPL-2 text", "LICENSES/GPL-2.0-or-later.txt is not the GPL-2.0 text") {
-            result.append(problem)
-        }
-    }
-    let galaxy = read_text(root, "galaxy.yml")
-    for problem in note(galaxy.contains("AGPL-3.0-or-later"), "galaxy AGPL", "galaxy.yml does not declare AGPL-3.0-or-later") {
-        result.append(problem)
-    }
-    for problem in note(galaxy.contains("CC-BY-SA-4.0"), "galaxy CC-BY-SA", "galaxy.yml does not declare CC-BY-SA-4.0") {
-        result.append(problem)
-    }
-    let notice = read_text(root, "NOTICE")
-    for problem in note(notice.contains("AGPL-3.0-or-later"), "NOTICE AGPL", "NOTICE does not name AGPL-3.0-or-later") {
-        result.append(problem)
-    }
-    for problem in note(notice.contains("CC-BY-SA-4.0"), "NOTICE CC-BY-SA", "NOTICE does not name CC-BY-SA-4.0") {
-        result.append(problem)
-    }
-    if with_gpl {
-        for problem in note(galaxy.contains("GPL-2.0-or-later"), "galaxy GPL", "galaxy.yml does not declare GPL-2.0-or-later") {
-            result.append(problem)
-        }
-        for problem in note(notice.contains("GPL-2.0-or-later"), "NOTICE GPL", "NOTICE does not name GPL-2.0-or-later") {
-            result.append(problem)
-        }
-    }
-    return result
-}
-
-function check_archive(root: path) -> list<string> {
-    let version = read_text(root, "VERSION").trim_whitespace()
-    let mutable result: list<string> = []
-    match filesystem.make_temporary_directory("workstation-gate-") {
-        ok(directory) => {
-            let build = process.run(process.request("ansible-galaxy", ["collection", "build", "--output-path", directory.to_string()]).with_working_directory(root))
-            match build {
-                ok(completed) => {
-                    if completed.exit_code != 0 {
-                        for problem in note(false, "collection build", "exit {completed.exit_code}: {completed.standard_error.trim_whitespace()}") {
-                            result.append(problem)
-                        }
-                    } else {
-                        let archive = directory / "benmoussa-workstation-{version}.tar.gz"
-                        if not filesystem.path_exists(archive) {
-                            for problem in note(false, "collection archive", archive.to_string()) {
-                                result.append(problem)
-                            }
-                        } else {
-                            match process.run(process.request("tar", ["-tzf", archive.to_string()])) {
-                                ok(listing) => {
-                                    let entries = listing.standard_output.lines()
-                                    let required = [
-                                        "roles/",
-                                        "playbooks/",
-                                        "meta/runtime.yml",
-                                        "MANIFEST.json",
-                                        "FILES.json",
-                                        "README.md",
-                                        "CHANGELOG.md",
-                                        "LICENSE",
-                                        "NOTICE",
-                                        "REUSE.toml",
-                                        "LICENSES/"
-                                    ]
-                                    let mutable missing: list<string> = []
-                                    for entry in required {
-                                        if not any_starts(entries, entry) {
-                                            missing.append(entry)
-                                        }
-                                    }
-                                    let forbidden = [
-                                        "docs/",
-                                        "ci/",
-                                        "bench/",
-                                        "runs/",
-                                        ".github/",
-                                        "tools/",
-                                        ".opencode/",
-                                        "inventories/",
-                                        "AGENTS.md",
-                                        "CONTRIBUTING.md",
-                                        "SECURITY.md"
-                                    ]
-                                    let mutable present: list<string> = []
-                                    for entry in forbidden {
-                                        if any_starts(entries, entry) {
-                                            present.append(entry)
-                                        }
-                                    }
-                                    for problem in note(missing.length() == 0, "archive content", missing.join(", ")) {
-                                        result.append(problem)
-                                    }
-                                    for problem in note(present.length() == 0, "archive exclusion", present.join(", ")) {
-                                        result.append(problem)
-                                    }
-                                }
-                                error(failure) => {
-                                    for problem in note(false, "archive listing", failure.kind) {
-                                        result.append(problem)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                error(failure) => {
-                    for problem in note(false, "collection build", "cannot run ansible-galaxy: {failure.kind}") {
-                        result.append(problem)
-                    }
-                }
-            }
-            match filesystem.remove_directory_tree(directory) {
-                ok(_) => {}
-                error(failure) => {
-                    io.write_standard_error_line("gate: cannot remove {directory.to_string()}: {failure.kind}")
-                }
-            }
-        }
-        error(failure) => {
-            for problem in note(false, "temporary directory", failure.kind) {
-                result.append(problem)
-            }
-        }
-    }
-    return result
+if not commands.contains(command) {
+    io.write_standard_error_line("gate: unknown subcommand {command}")
+    process.exit_with_code(2)
 }
 
 let mutable failures: list<string> = []
-for problem in check_paths(root) {
-    failures.append(problem)
-}
-for problem in check_required(root) {
-    failures.append(problem)
-}
-for problem in check_version(root) {
-    failures.append(problem)
-}
-for problem in check_identity(root) {
-    failures.append(problem)
-}
-for problem in check_askpass(root) {
-    failures.append(problem)
-}
-for problem in check_ssh_agent_cache(root) {
-    failures.append(problem)
-}
-for problem in check_ssh_client_kept(root) {
-    failures.append(problem)
-}
-for problem in check_git(root) {
-    failures.append(problem)
-}
-for problem in check_licences(root, true) {
-    failures.append(problem)
-}
-for problem in git_search(root, ["grep", "--cached", "-IniE", "-e", secrets.joined(), "--", ".", ":(exclude)tools", ":(exclude)LICENSES"], "no secret shape") {
-    failures.append(problem)
-}
-for problem in execute(root, process.request("ansible-lint", ["playbooks", "roles"]), "ansible-lint") {
-    failures.append(problem)
-}
-for problem in execute(root, process.request("yamllint", ["-c", ".yamllint", "roles", "playbooks", "inventories"]), "yamllint") {
-    failures.append(problem)
-}
-for problem in execute(root, process.request("reuse", ["lint"]), "reuse lint") {
-    failures.append(problem)
-}
-for playbook in ["playbooks/site.yml"] {
-    for problem in execute(root, process.request("ansible-playbook", ["--syntax-check", playbook]), "syntax " + playbook) {
+
+if command == "all" or command == "tree" {
+    for problem in tree.check_paths(root) {
+        failures.append(problem)
+    }
+    for problem in tree.check_required(root) {
         failures.append(problem)
     }
 }
-for problem in check_archive(root) {
-    failures.append(problem)
+
+if command == "all" or command == "release" {
+    for problem in release.check_version(root) {
+        failures.append(problem)
+    }
+    for problem in release.check_identity(root) {
+        failures.append(problem)
+    }
 }
 
-if failures.length() == 0 {
-    io.write_standard_output_line(verdict.line(true))
-    process.exit_with_code(verdict.code(true))
+if command == "all" or command == "roles" {
+    for problem in roles.check_askpass(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_ssh_agent_cache(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_ssh_client_kept(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_audit_handler(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_grub_title(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_git(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_boot_order(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_boot_connect(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_userns_scope(root) {
+        failures.append(problem)
+    }
+    for problem in roles.check_firewall(root) {
+        failures.append(problem)
+    }
 }
-io.write_standard_output_line(verdict.line(false))
-process.exit_with_code(verdict.code(false))
+
+if command == "all" or command == "release" {
+    for problem in release.check_licences(root, true) {
+        failures.append(problem)
+    }
+}
+
+if command == "all" or command == "tree" {
+    for problem in tree.check_secrets(root) {
+        failures.append(problem)
+    }
+}
+
+if command == "all" or command == "lint" {
+    for problem in lint.check_lint(root) {
+        failures.append(problem)
+    }
+    for problem in lint.check_syntax(root) {
+        failures.append(problem)
+    }
+}
+
+if command == "all" or command == "release" {
+    for problem in release.check_archive(root) {
+        failures.append(problem)
+    }
+}
+
+let success = failures.length() == 0
+io.write_standard_output_line(verdict.line(success))
+process.exit_with_code(verdict.code(success))

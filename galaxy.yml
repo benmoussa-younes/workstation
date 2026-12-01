@@ -3,7 +3,7 @@
 # mismatch, and the release workflow checks it against the pushed tag.
 namespace: benmoussa
 name: workstation
-version: "0.5.1"
+version: "0.5.2"
 readme: README.md
 authors:
   - Younes BENMOUSSA <younes.benmoussa@pm.me>
@@ -28,7 +28,6 @@ tags:
 dependencies: {}
 homepage: https://github.com/benmoussa-younes/workstation
 repository: https://github.com/benmoussa-younes/workstation
-issues: https://github.com/benmoussa-younes/workstation/issues
 documentation: https://github.com/benmoussa-younes/workstation#readme
 
 # What a collection consumer must not receive: the repository tooling, the

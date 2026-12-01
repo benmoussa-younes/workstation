@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-01
+
+### Changed
+
+- The current documentation and the firewall contract no longer point at the
+  `virtualization` or `container` products; the CHANGELOG keeps the release
+  history of their removal.
+
+### Fixed
+
+- `hardening` queues the audit state read and the clear directly from every
+  rule task: a clear notified by the reload handler ran after `augenrules
+  --load` had loaded the immutable rules and failed with `auditctl -D` rc 255
+  on a fresh host. The handlers run read, clear, reload, and the gate asserts
+  that order.
+- `hardening` replaces every Debian GRUB title form with the product title
+  (`hardening_grub_title`, `Workstation Edition`): Debian 13.8 writes
+  `OS="${GRUB_DISTRIBUTOR}"` and `OS=GNU/Linux`, so the old replace matched
+  nothing and the boot menu kept the `GNU/Linux` suffix. The gate applies the
+  role's regexp to the three shipped forms.
+- The desktop converge reboots right after the network role when the boot
+  hand-over runs, before the desktop apt roles, and then reconnects at the
+  declared address; the no-reboot path keeps the inventory address and still
+  reaches the desktop roles.
+- The unprivileged user namespace assert derives its expected value in the
+  network play, so the desktop play no longer templates a hardening role
+  default that is absent from its play.
+- `security` starts the nftables unit and reads the running state back: the
+  unit drop-in restarts the service and the post-boot check proves the table
+  after a reboot.
+
 ## [0.5.1] - 2026-11-27
 
 ### Added
@@ -211,9 +242,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - The optional `virtualization` role (libvirt/virt-manager, rootless Podman) is
-  gone from the workstation edition: those stacks belong to the `virtualization`
-  and `container` products. A site that set `virtualization_enabled: true`
-  declares it there instead. The `virbr*` and `libvirt_nat` rules, the
+  gone from the workstation edition. The `virbr*` and `libvirt_nat` rules, the
   `virt-manager` favorite, `qemu-guest-agent` and the `62-podman-userns.conf`
   drop-in go with it.
 
@@ -242,6 +271,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.1] - 2026-11-20
 
+No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
+
 ### Security
 
 - The nftables drop-in now clears `ExecReload` as well as `ExecStart`. The
@@ -260,7 +291,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warning, and the greeter background file is created when a dry run cannot get
   it from the package.
 
-## [0.2.0] - 2026-11-19
+## [0.2.0] - 2026-11-20
 
 ### Fixed
 
@@ -364,7 +395,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.2
 [0.5.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.1
 [0.5.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.0
+[0.4.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.4.2
+[0.4.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.4.1
+[0.4.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.4.0
+[0.3.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.3.1
+[0.3.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.3.0
+[0.2.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.2.0
 [0.1.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.1.0

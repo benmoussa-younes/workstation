@@ -4,8 +4,9 @@
 #
 # Loaded by the nftables.service drop-in AFTER the distribution's
 # /etc/nftables.conf, which this product never writes. Replace only our own
-# table, atomically: a `flush ruleset` here would wipe Docker's chains whenever
-# this file is loaded — the very conflict this design exists to avoid.
+# table, atomically: a `flush ruleset` here would wipe the chains another tool
+# owns whenever this file is loaded — the very conflict this design exists to
+# avoid.
 #
 # The sources are split by family. `ip saddr` refuses an IPv6 address and the
 # whole ruleset fails its `nft -c`; a site that declares an IPv6 network gets
