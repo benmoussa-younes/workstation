@@ -446,15 +446,10 @@ public function check_boot_order(root: path) -> list<string> {
 
 public function check_boot_connect(root: path) -> list<string> {
     let site = support.read_text(root, "playbooks/site.yml")
-    let mutable play_var = false
-    for line in site.lines() {
-        if line.starts_with("    ansible_host:") {
-            play_var = true
-        }
-    }
+    let play_var = support.play_vars_contains(site.lines(), "ansible_host")
     let block = support.task_block(site.lines(), "ansible_host:")
-    let guarded = support.block_contains(block, "ansible.builtin.set_fact:") and support.block_contains(block, "workstation_boot_proof")
-    return support.note(not play_var and guarded, "boot connect keeps the inventory address", "playbooks/site.yml overrides ansible_host without the reboot proof, or the reconnect fact is not guarded")
+    let guarded = support.block_contains(block, "ansible.builtin.set_fact:") and support.block_contains(block, "workstation_boot_proof | default(false) | bool") and support.block_contains(block, "not ansible_check_mode")
+    return support.note(not play_var and guarded, "boot connect keeps the inventory address", "playbooks/site.yml overrides ansible_host without the reboot proof, or the reconnect fact is not guarded by the boot proof and check mode")
 }
 
 public function check_userns_scope(root: path) -> list<string> {

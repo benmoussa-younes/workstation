@@ -191,6 +191,27 @@ public function block_start(lines: list<string>, name: string) -> integer {
     return -1
 }
 
+public function play_vars_contains(lines: list<string>, key: string) -> boolean {
+    let mutable in_vars = false
+    for line in lines {
+        if line.starts_with("  vars:") {
+            in_vars = true
+            if line.contains(key + ":") {
+                return true
+            }
+        } else if in_vars {
+            if line.starts_with("    ") {
+                if line.trim_whitespace().starts_with(key + ":") {
+                    return true
+                }
+            } else if line.trim_whitespace().length() > 0 {
+                in_vars = false
+            }
+        }
+    }
+    return false
+}
+
 public function sha256(root: path, relative: string) -> string {
     match process.run(process.request("sha256sum", [relative]).with_working_directory(root)) {
         ok(completed) => {
