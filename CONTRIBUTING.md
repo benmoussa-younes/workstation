@@ -58,6 +58,11 @@ scripts run tools/scripts/binaries/gate.scs
 The gate takes `all` (default), `tree`, `release`, `roles` or `lint`; run a
 subcommand in the edit loop and `all` before the pull request.
 
+The gate's ansible-lint floor is 26.11.0, the version CI pins:
+`meta/runtime.yml` declares `requires_ansible: >=2.19.0`, which older linters
+report as `meta-runtime[unsupported-version]`, so the scoped
+`ansible-lint playbooks roles` is not enough to decide.
+
 The gate also builds the collection and inspects the archive, so a file that
 should not ship fails before the tag. CI additionally runs `ansible-test sanity
 --python 3.13`, a whole-repository `ansible-lint` and `scripts check` on

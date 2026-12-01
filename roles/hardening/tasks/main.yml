@@ -60,6 +60,27 @@
 - name: The kernel settings are applied now
   ansible.builtin.meta: flush_handlers
 
+- name: The kernel performance paranoia is read
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    cmd: /usr/sbin/sysctl -n kernel.perf_event_paranoid
+  register: hardening_perf_event_paranoid_state
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: The kernel performance paranoia is the one the role declares
+  ansible.builtin.assert:
+    that:
+      - >-
+        (hardening_perf_event_paranoid_state.stdout | trim)
+        == (hardening_perf_event_paranoid | string)
+    fail_msg: >-
+      {{ inventory_hostname }} runs
+      kernel.perf_event_paranoid={{ hardening_perf_event_paranoid_state.stdout | trim }},
+      not {{ hardening_perf_event_paranoid }}. A later sysctl file, including
+      `/etc/sysctl.conf`, can override the declared value.
+  when: not ansible_check_mode
+
 - name: The audit trail and post-upgrade restarts are installed
   ansible.builtin.apt:
     name:

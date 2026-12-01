@@ -73,6 +73,19 @@ public function first_version_after(text: string, marker: string) -> string {
     return ""
 }
 
+public function versions_containing(text: string, needle: string) -> list<string> {
+    let mutable result: list<string> = []
+    for line in text.lines() {
+        if line.contains(needle) {
+            let captures = line.capture_groups(r"ansible-lint==([0-9]+\.[0-9]+\.[0-9]+)").value_or([])
+            if captures.length() > 1 {
+                result.append(captures.get_at_index(1).value_or(""))
+            }
+        }
+    }
+    return result
+}
+
 public function git_search(root: path, arguments: list<string>, name: string) -> list<string> {
     match process.run(process.request("git", arguments).with_working_directory(root)) {
         ok(completed) => {
@@ -180,6 +193,15 @@ public function block_contains(block: list<string>, needle: string) -> boolean {
     return false
 }
 
+public function block_has_line(block: list<string>, text: string) -> boolean {
+    for line in block {
+        if line.trim_whitespace() == text {
+            return true
+        }
+    }
+    return false
+}
+
 public function block_start(lines: list<string>, name: string) -> integer {
     let mutable index = 0
     for line in lines {
@@ -189,6 +211,30 @@ public function block_start(lines: list<string>, name: string) -> integer {
         index = index + 1
     }
     return -1
+}
+
+public function play_vars_contains(lines: list<string>, key: string) -> boolean {
+    let mutable in_vars = false
+    let double_quoted = "\"" + key + "\":"
+    let single_quoted = "'" + key + "':"
+    for line in lines {
+        if line.starts_with("  vars:") {
+            in_vars = true
+            if line.contains(key + ":") or line.contains(double_quoted) or line.contains(single_quoted) {
+                return true
+            }
+        } else if in_vars {
+            if line.starts_with("    ") {
+                let candidate = line.trim_whitespace()
+                if candidate.starts_with(key + ":") or candidate.starts_with(double_quoted) or candidate.starts_with(single_quoted) {
+                    return true
+                }
+            } else if line.trim_whitespace().length() > 0 {
+                in_vars = false
+            }
+        }
+    }
+    return false
 }
 
 public function sha256(root: path, relative: string) -> string {

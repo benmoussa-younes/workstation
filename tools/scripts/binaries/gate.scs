@@ -108,6 +108,9 @@ if command == "all" or command == "tree" {
 }
 
 if command == "all" or command == "lint" {
+    for problem in lint.check_lint_floor(root) {
+        failures.append(problem)
+    }
     for problem in lint.check_lint(root) {
         failures.append(problem)
     }
