@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.5.2] - 2026-11-30
+## [0.5.2] - 2026-12-01
 
 ### Fixed
 
@@ -21,6 +21,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `OS="${GRUB_DISTRIBUTOR}"` and `OS=GNU/Linux`, so the old replace matched
   nothing and the boot menu kept the `GNU/Linux` suffix. The gate applies the
   role's regexp to the three shipped forms.
+- The desktop converge reboots right after the network role when the boot
+  hand-over runs, before the desktop apt roles, and then reconnects at the
+  declared address; the no-reboot path keeps the inventory address and still
+  reaches the desktop roles.
+- The unprivileged user namespace assert derives its expected value in the
+  network play, so the desktop play no longer templates a hardening role
+  default that is absent from its play.
+- `security` starts the nftables unit and reads the running state back: the
+  unit drop-in restarts the service and the post-boot check proves the table
+  after a reboot.
+
+### Changed
+
+- The current documentation and the firewall contract no longer point at the
+  `virtualization` or `container` products; the CHANGELOG keeps the release
+  history of their removal.
 
 ## [0.5.1] - 2026-11-27
 
