@@ -294,7 +294,7 @@ public function check_grub_title(root: path) -> list<string> {
     }
     let read_block = support.task_block(tasks.lines(), "The boot menu title is read back")
     let assert_block = support.task_block(tasks.lines(), "The boot menu names no distribution suffix")
-    let read_back = support.block_contains(read_block, "grep -c GNU/Linux /boot/grub/grub.cfg") and support.block_contains(read_block, "register: hardening_boot_menu")
+    let read_back = support.block_has_line(read_block, "cmd: grep -c GNU/Linux /boot/grub/grub.cfg") and support.block_contains(read_block, "register: hardening_boot_menu")
     let asserted = support.block_contains(assert_block, "hardening_boot_menu.stdout | default('') | trim | int == 0")
     for problem in support.note(read_back and asserted, "grub title read-back", "tasks/main.yml does not read grep -c GNU/Linux back, or does not assert the zero count") {
         result.append(problem)

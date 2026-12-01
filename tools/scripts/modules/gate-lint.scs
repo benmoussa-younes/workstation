@@ -19,9 +19,16 @@ public function check_lint(root: path) -> list<string> {
 public function check_lint_floor(root: path) -> list<string> {
     let workflow = support.read_text(root, ".github/workflows/ci.yml")
     let contributing = support.read_text(root, "CONTRIBUTING.md")
-    let pinned = support.first_version_after(workflow, "pipx install \"ansible-lint==")
+    let pins = support.versions_containing(workflow, "ansible-lint==")
     let documented = support.first_version_after(contributing, "The gate's ansible-lint floor is")
-    return support.note(pinned != "" and pinned == documented, "ansible-lint floor", "CONTRIBUTING.md documents `{documented}` and CI pins `{pinned}`")
+    let pinned = pins.join(", ")
+    let mutable drifted = 0
+    for pin in pins {
+        if pin != documented {
+            drifted = drifted + 1
+        }
+    }
+    return support.note(pins.length() > 0 and drifted == 0, "ansible-lint floor", "CONTRIBUTING.md documents `{documented}`; the workflow pins {pinned}")
 }
 
 public function check_syntax(root: path) -> list<string> {
