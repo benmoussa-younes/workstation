@@ -90,6 +90,12 @@
         - workstation_boot_proof | default(false) | bool
         - not ansible_check_mode
 
+    - name: The namespace value the roles declare is kept for the boot proof
+      ansible.builtin.set_fact:
+        workstation_userns_expected: >-
+          {{ (1 if (gaming_enabled | default(false) | bool)
+              else (hardening_unprivileged_userns_clone | int)) | string }}
+
     - name: The handlers queued by the converge run before the reboot
       ansible.builtin.meta: flush_handlers
 
@@ -202,13 +208,11 @@
         that:
           - >-
             (workstation_userns_clone.stdout | trim)
-            == ((1 if (gaming_enabled | default(false) | bool)
-                 else (hardening_unprivileged_userns_clone | int)) | string)
+            == (workstation_userns_expected | default('1') | string)
         fail_msg: >-
           {{ inventory_hostname }} runs
           kernel.unprivileged_userns_clone={{ workstation_userns_clone.stdout | trim }},
-          not {{ (1 if (gaming_enabled | default(false) | bool)
-                  else (hardening_unprivileged_userns_clone | int)) }}.
+          not {{ workstation_userns_expected | default('1') }}.
           `gaming_enabled` keeps it at 1 for Steam; a later file, including
           `/etc/sysctl.conf`, can also override the declared value.
       when: not ansible_check_mode

@@ -436,3 +436,12 @@ public function check_boot_connect(root: path) -> list<string> {
     let guarded = support.block_contains(block, "ansible.builtin.set_fact:") and support.block_contains(block, "workstation_boot_proof")
     return support.note(not play_var and guarded, "boot connect keeps the inventory address", "playbooks/site.yml overrides ansible_host without the reboot proof, or the reconnect fact is not guarded")
 }
+
+public function check_userns_scope(root: path) -> list<string> {
+    let site = support.read_text(root, "playbooks/site.yml")
+    let fact_block = support.task_block(site.lines(), "workstation_userns_expected")
+    let assert_block = support.task_block(site.lines(), "The unprivileged user namespace value is the one the roles declare")
+    let derived = support.block_contains(fact_block, "hardening_unprivileged_userns_clone") and support.block_contains(fact_block, "workstation_userns_expected")
+    let scoped = support.block_contains(assert_block, "workstation_userns_expected") and not support.block_contains(assert_block, "hardening_unprivileged_userns_clone")
+    return support.note(derived and scoped, "userns assert keeps its value in scope", "the namespace assert templates a role default from another play, or the expected value is not derived in the network play")
+}
