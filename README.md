@@ -309,15 +309,6 @@ from the site inventory; the configuration and cache options of 0.4.x
 role is enabled removes the two files on its first converge. The account's
 `~/.config/opencode` and `/etc/opencode/skills` are untouched.
 
-### From 0.2.x
-
-`0.3.0` removed the optional `virtualization` role (libvirt, virt-manager and
-rootless Podman). A site that set `virtualization_enabled: true` declares the
-stack with the `virtualization` and `container` products instead; the workstation
-keeps the firewall, SSH, account and desktop policy. The `virbr*` and
-`libvirt_nat` rules, the `virt-manager` favorite and `qemu-guest-agent` were
-removed with the role.
-
 ## Contributing
 
 Issues and discussions are disabled on this repository. A change is made as a

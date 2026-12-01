@@ -23,7 +23,8 @@ argument_specs:
         required: false
         description: >-
           The `forward` chain policy. `drop` unless the site declares routes;
-          a host running Docker must choose `accept` or its published ports die.
+          a host that publishes forwarded services must choose `accept` or
+          their ports are dropped.
         choices: [drop, accept]
       security_firewall_table:
         type: str
