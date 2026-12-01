@@ -42,8 +42,9 @@ whole-repository `ansible-lint`; a red check blocks the merge.
 - The roles and playbooks carry no prose comments: the task names, the variable
   names and `meta/argument_specs.yml` describe the behaviour, and the measured
   why lives in the commit body and the role catalog. The only comments left are
-  linter directives (`# noqa`) and the comments inside a generated file
-  (`content:` blocks), which are shipped configuration.
+  linter directives (`# noqa`) and the comments in a generated file, whether a
+  `content:` block or a `roles/*/templates/*.j2` header: they are shipped
+  configuration, not repository prose.
 - A role keeps its `meta/argument_specs.yml` contract and its idempotence.
 - A role reads its own change back: writing a file is not proof.
 - No site data in a role: an address, a host name, an SSID, a secret or a
