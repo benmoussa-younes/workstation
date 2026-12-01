@@ -445,3 +445,12 @@ public function check_userns_scope(root: path) -> list<string> {
     let scoped = support.block_contains(assert_block, "workstation_userns_expected") and not support.block_contains(assert_block, "hardening_unprivileged_userns_clone")
     return support.note(derived and scoped, "userns assert keeps its value in scope", "the namespace assert templates a role default from another play, or the expected value is not derived in the network play")
 }
+
+public function check_firewall(root: path) -> list<string> {
+    let tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let block = support.task_block(tasks.lines(), "name: nftables")
+    let started = support.block_contains(block, "state: started") and support.block_contains(block, "enabled: true")
+    let readback = tasks.contains("systemctl is-active nftables")
+    let boot_proof = tasks.contains("workstation-firewall-check")
+    return support.note(started and readback and boot_proof, "firewall unit is started and proved", "roles/security does not start nftables, read the running state back, or install the post-boot check")
+}

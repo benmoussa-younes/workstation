@@ -30,7 +30,7 @@ added to this table in the same change that creates it.
 | `display` | GDM: the unit, `WaylandEnable` in `daemon.conf`, the greeter's logo key, the seat read back. Never a hand-made `display-manager.service` alias. | implemented |
 | `plymouth` | The Workstation boot splash: the theme, its boot/shutdown/reboot messages, its selection and the initramfs, read back. | implemented |
 | `branding` | The wallpaper, GDM's logo and GRUB's image, from this product's own assets. | implemented |
-| `security` | nftables input policy (IPv4 and IPv6 sources for SSH, mDNS and the extra services), sshd, the system-wide SSH client drop-in, the desktop passphrase prompt (`ssh-askpass`), the password and lockout policy. mDNS 5353 is accepted from the site's sources for the printer discovery. | implemented |
+| `security` | nftables input policy (IPv4 and IPv6 sources for SSH, mDNS and the extra services), sshd, the system-wide SSH client drop-in, the desktop passphrase prompt (`ssh-askpass`), the password and lockout policy. mDNS 5353 is accepted from the site's sources for the printer discovery. The nftables unit is started and a post-boot check proves the table survived the reboot. | implemented |
 
 The `security` role also writes `/etc/ssh/ssh_config.d/99-workstation.conf`. Debian
 includes that directory before its own `Host *` block, and `ssh_config` keeps the

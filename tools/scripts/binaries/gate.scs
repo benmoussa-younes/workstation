@@ -90,6 +90,9 @@ if command == "all" or command == "roles" {
     for problem in roles.check_userns_scope(root) {
         failures.append(problem)
     }
+    for problem in roles.check_firewall(root) {
+        failures.append(problem)
+    }
 }
 
 if command == "all" or command == "release" {
