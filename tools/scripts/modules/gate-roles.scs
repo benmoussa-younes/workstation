@@ -469,7 +469,10 @@ public function check_firewall(root: path) -> list<string> {
     let tasks = support.read_text(root, "roles/security/tasks/main.yml")
     let block = support.task_block(tasks.lines(), "name: nftables")
     let started = support.block_contains(block, "state: started") and support.block_contains(block, "enabled: true")
-    let readback = tasks.contains("systemctl is-active nftables")
+    let state_block = support.task_block(tasks.lines(), "The firewall service state is read")
+    let assert_block = support.task_block(tasks.lines(), "The firewall service is running")
+    let readback = support.block_contains(state_block, "cmd: systemctl is-active nftables") and support.block_contains(state_block, "register: security_nftables_state")
+    let asserted = support.block_contains(assert_block, "security_nftables_state.stdout | trim == 'active'") and support.block_contains(assert_block, "must be started, not only enabled")
     let boot_proof = tasks.contains("workstation-firewall-check")
-    return support.note(started and readback and boot_proof, "firewall unit is started and proved", "roles/security does not start nftables, read the running state back, or install the post-boot check")
+    return support.note(started and readback and asserted and boot_proof, "firewall unit is started and proved", "roles/security does not start nftables, read the running state back and assert it active, or install the post-boot check")
 }
