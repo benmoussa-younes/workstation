@@ -164,6 +164,19 @@ public function check_audit_handler(root: path) -> list<string> {
     for problem in support.note(queued >= 1 and missing == 0, "audit clear is queued before the reload", "{missing} of {queued} rule task(s) do not notify the state read and the clear") {
         result.append(problem)
     }
+    let mutable cleared = 0
+    let mutable unread = 0
+    for block in support.named_blocks(tasks.lines()) {
+        if support.block_contains(block, clear_name) {
+            cleared = cleared + 1
+            if not support.block_contains(block, read_name) {
+                unread = unread + 1
+            }
+        }
+    }
+    for problem in support.note(cleared >= 1 and unread == 0, "audit clear is queued with the state read", "{unread} of {cleared} clear notifier(s) do not notify the state read") {
+        result.append(problem)
+    }
     for problem in support.note(not support.block_contains(reload_block, clear_name), "audit clear is not requeued", "the reload handler notifies the clear, which runs it after the reload") {
         result.append(problem)
     }
@@ -278,6 +291,13 @@ public function check_grub_title(root: path) -> list<string> {
                 result.append(problem)
             }
         }
+    }
+    let read_block = support.task_block(tasks.lines(), "The boot menu title is read back")
+    let assert_block = support.task_block(tasks.lines(), "The boot menu names no distribution suffix")
+    let read_back = support.block_contains(read_block, "grep -c GNU/Linux /boot/grub/grub.cfg") and support.block_contains(read_block, "register: hardening_boot_menu")
+    let asserted = support.block_contains(assert_block, "hardening_boot_menu.stdout | default('') | trim | int == 0")
+    for problem in support.note(read_back and asserted, "grub title read-back", "tasks/main.yml does not read grep -c GNU/Linux back, or does not assert the zero count") {
+        result.append(problem)
     }
     return result
 }
