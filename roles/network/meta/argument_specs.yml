@@ -107,8 +107,8 @@ argument_specs:
           The static address the boot-mode keyfile declares, as a CIDR
           (`192.0.2.10/24`). Empty carries the address the running link already
           has. Declaring it requires `network_boot_gateway`. The next boot
-          applies it: `playbooks/site.yml` keeps the inventory `ansible_host`
-          for the network play and sets `ansible_host` to this address for the
+          applies it: the network play runs on the inventory `ansible_host`, and
+          `playbooks/site.yml` sets `ansible_host` to this address for the
           desktop play only when the boot proof holds.
       network_boot_gateway:
         type: str
