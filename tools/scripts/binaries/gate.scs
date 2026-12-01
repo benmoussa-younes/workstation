@@ -84,6 +84,9 @@ if command == "all" or command == "roles" {
     for problem in roles.check_boot_order(root) {
         failures.append(problem)
     }
+    for problem in roles.check_boot_connect(root) {
+        failures.append(problem)
+    }
 }
 
 if command == "all" or command == "release" {

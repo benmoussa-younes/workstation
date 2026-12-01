@@ -83,6 +83,13 @@
              and ((network_boot_address_cidr | default('') | split('/') | first) | length > 0) }}
       when: network_effective_apply | default('') in ['boot', 'boot_pending']
 
+    - name: The desktop play reconnects at the declared address
+      ansible.builtin.set_fact:
+        ansible_host: "{{ workstation_boot_address }}"
+      when:
+        - workstation_boot_proof | default(false) | bool
+        - not ansible_check_mode
+
     - name: The handlers queued by the converge run before the reboot
       ansible.builtin.meta: flush_handlers
 
@@ -101,11 +108,6 @@
   hosts: "{{ target | default('all') }}"
   become: true
   gather_facts: false
-  vars:
-    ansible_host: >-
-      {{ workstation_boot_address
-         if (workstation_boot_proof | default(false) | bool and not ansible_check_mode)
-         else inventory_hostname }}
   pre_tasks:
     - name: The declared address answers again
       ansible.builtin.wait_for_connection:

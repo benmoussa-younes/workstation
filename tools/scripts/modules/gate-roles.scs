@@ -423,3 +423,16 @@ public function check_boot_order(root: path) -> list<string> {
     }
     return support.note(network_line >= 0 and reboot_line >= 0 and resolver_line >= 0 and network_line < reboot_line and reboot_line < resolver_line, "boot reboot before the desktop roles", "playbooks/site.yml does not reboot between the network role and the resolver role")
 }
+
+public function check_boot_connect(root: path) -> list<string> {
+    let site = support.read_text(root, "playbooks/site.yml")
+    let mutable play_var = false
+    for line in site.lines() {
+        if line.starts_with("    ansible_host:") {
+            play_var = true
+        }
+    }
+    let block = support.task_block(site.lines(), "ansible_host:")
+    let guarded = support.block_contains(block, "ansible.builtin.set_fact:") and support.block_contains(block, "workstation_boot_proof")
+    return support.note(not play_var and guarded, "boot connect keeps the inventory address", "playbooks/site.yml overrides ansible_host without the reboot proof, or the reconnect fact is not guarded")
+}
