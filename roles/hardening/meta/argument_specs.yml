@@ -32,6 +32,13 @@ argument_specs:
         description: >-
           The magic SysRq mask. 176 keeps sync, unmount and reboot; 0 disables
           SysRq entirely.
+      hardening_perf_event_paranoid:
+        type: int
+        required: false
+        description: >-
+          kernel.perf_event_paranoid. The product declares 3: unprivileged
+          performance sampling is refused. A site that profiles the host
+          declares 1; the read-back holds the host to the declared value.
       hardening_default_target:
         type: str
         required: false
