@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-02
+
 ### Added
 
 - GNOME Seahorse (Passwords and Keys) is part of the declared applications:
@@ -446,7 +448,8 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.4
 [0.5.3]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.3
 [0.5.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.2
 [0.5.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.1
