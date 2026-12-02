@@ -37,9 +37,9 @@
     - printing_admin_user | length > 0
     - not ansible_check_mode
 
-- name: The print scheduler is enabled and started
+- name: The print scheduler's socket is enabled and started
   ansible.builtin.systemd_service:
-    name: "{{ printing_service }}"
+    name: "{{ printing_scheduler_socket }}"
     enabled: true
     state: started
   when: not ansible_check_mode

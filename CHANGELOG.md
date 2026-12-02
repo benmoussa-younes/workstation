@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- GNOME Seahorse (Passwords and Keys) is part of the declared applications:
+  `applications_packages` installs `seahorse` next to GNOME Secrets, and the
+  password and key manager ships in the application grid. Measured on Debian 13
+  (trixie): `seahorse` is 47.0.1-2 and ships
+  `/usr/share/applications/org.gnome.seahorse.Application.desktop`.
+
+### Fixed
+
+- The `printing` role is idempotent on Debian 13: it enables and starts
+  `cups.socket`, the socket-activated unit that starts `cupsd` on demand,
+  instead of `cups.service`, whose `cupsd` exits on its own idle timeout while
+  socket-activated (`IdleExitTimeout 60` in `/etc/cups/cupsd.conf`), leaving
+  the unit inactive on a converged host. Measured on a
+  converged trixie host: `systemctl is-enabled cups.service` answers `enabled`
+  (rc 0) while `systemctl is-active cups.service` answers `inactive` (rc 3), so
+  the old task reported a change on every converge; `cups.socket` is `enabled`
+  and `active`, `cups.path` is `active` and `lpstat -r` answers
+  `scheduler is running`.
+
 ## [0.5.3] - 2026-12-01
 
 ### Added
