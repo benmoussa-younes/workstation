@@ -28,6 +28,9 @@ gateway={{ network_boot_gateway_address }}
 {% if network_boot_dns | length > 0 %}
 dns={{ network_boot_dns | join(';') }};
 {% endif %}
+{% if network_routing_domains | length > 0 %}
+dns-search={{ network_routing_domains | join(';') }};
+{% endif %}
 {% endif %}
 may-fail=false
 

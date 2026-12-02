@@ -126,6 +126,15 @@ argument_specs:
           no resolver from DHCP, so a static Wi-Fi site declares this or
           `resolver_fallback_dns`; the role fails before a reboot that would
           leave the host without a resolver.
+      network_routing_domains:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The domains the link claims, as systemd-resolved reads them: a bare
+          domain searches and routes, `~name` routes only. Empty keeps the link
+          as the catch-all; declared, a name outside the list goes to the global
+          resolver.
       network_wifi_ssid:
         type: str
         required: false

@@ -6,6 +6,8 @@ resolver_dropin: "{{ resolver_conf_dir }}/{{ resolver_conf_file }}"
 
 resolver_fallback_dns: []
 
+resolver_global_dns: []
+
 resolver_dns_over_tls: false
 resolver_dnssec: allow-downgrade
 

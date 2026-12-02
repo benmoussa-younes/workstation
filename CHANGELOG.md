@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-02
+
+### Added
+
+- `resolver`: `resolver_global_dns`, written first in the stub's `DNS=`. With a
+  link that no longer claims every name, a public resolver answers the names the
+  link does not.
+- `network`: `network_routing_domains`, the domains the link claims as
+  systemd-resolved reads them (a bare domain searches and routes, `~name` routes
+  only). The boot-mode Wi-Fi and Ethernet keyfiles carry them as `dns-search=`;
+  empty keeps the link as the catch-all.
+
 ## [0.5.4] - 2026-12-02
 
 ### Added
@@ -448,7 +460,8 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.5
 [0.5.4]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.4
 [0.5.3]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.3
 [0.5.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.2

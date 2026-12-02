@@ -25,6 +25,7 @@
       - >-
         (network_boot_dns | default([]) | length > 0)
         or (resolver_fallback_dns | length > 0)
+        or (resolver_global_dns | default([]) | length > 0)
     fail_msg: >-
       {{ inventory_hostname }} would install a resolver with no upstream: the
       boot keyfile is manual and declares no `dns=`, and
