@@ -1,6 +1,6 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.5.3-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.3)
+[![Release](https://img.shields.io/badge/release-0.5.4-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.4)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 
@@ -92,10 +92,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.5.3.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-0.5.4.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.5.3-src.tar.gz` (the source tree with the
+The release also carries `workstation-0.5.4-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -276,7 +276,7 @@ catalog.
 
 ## Project status
 
-Maintained by one author; the current release is `0.5.3` (Debian 13 trixie amd64,
+Maintained by one author; the current release is `0.5.4` (Debian 13 trixie amd64,
 GNOME 48 on Wayland). Known limits:
 
 - `coding_agents` installs OpenCode at the vendor's latest release on every
@@ -341,4 +341,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.5.3`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.5.4`.
