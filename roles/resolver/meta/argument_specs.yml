@@ -19,7 +19,10 @@ argument_specs:
         type: list
         elements: str
         required: false
-        description: Global fallback servers; empty keeps queries on this host's resolver.
+        description: >-
+          Global fallback servers. Empty leaves the fallback unset: the global
+          scope then holds only `resolver_global_dns`, and the link's servers
+          answer the domains the link claims.
       resolver_global_dns:
         type: list
         elements: str
