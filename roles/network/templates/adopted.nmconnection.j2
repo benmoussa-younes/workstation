@@ -24,6 +24,9 @@ wake-on-lan=ignore
 method=manual
 address1={{ network_adopted_address_cidr }}
 gateway={{ network_adopted_gateway }}
+{% if network_routing_domains | length > 0 %}
+dns-search={{ network_routing_domains | join(';') }};
+{% endif %}
 may-fail=false
 
 [ipv6]

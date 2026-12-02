@@ -9,7 +9,8 @@
 # The address is the one the site declares (`network_boot_address`), or the one
 # the running link carries when it declares none. `method=manual` takes no DHCP
 # lease, so the resolver comes from `dns=` when `network_boot_dns` is declared,
-# and from systemd-resolved's global fallback otherwise.
+# and from systemd-resolved's global fallback otherwise. The profile also carries
+# the domains it claims (`dns-search=`), so resolved sends those names to it.
 #
 # `boot` mode leaves the running ifupdown in place: this file is not activated
 # by the converge, it is what NetworkManager finds when the machine boots without

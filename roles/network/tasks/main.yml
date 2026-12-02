@@ -313,13 +313,15 @@
       - network_boot_method == 'auto'
         or network_boot_dns | length > 0
         or (resolver_fallback_dns | default([]) | length > 0)
+        or (resolver_global_dns | default([]) | length > 0)
     fail_msg: >-
       {{ inventory_hostname }} would reboot with no resolver: the boot keyfile
-      declares a manual address and no `dns=`, and `resolver_fallback_dns` is
-      empty. Declare `network_boot_dns` (the link's servers) or
-      `resolver_fallback_dns` (systemd-resolved's global servers) before the
-      reboot. The `resolver` role runs after the package baseline and cannot
-      repair a resolver the baseline needs.
+      declares a manual address and no `dns=`, and `resolver_fallback_dns` and
+      `resolver_global_dns` are empty. Declare `network_boot_dns` (the link's
+      servers), `resolver_fallback_dns` or `resolver_global_dns`
+      (systemd-resolved's global servers) before the reboot. The `resolver` role
+      runs after the package baseline and cannot repair a resolver the baseline
+      needs.
   when: network_effective_apply == 'boot'
 
 - name: The pending keyfile has a resolver to ask
@@ -327,13 +329,15 @@
     that:
       - network_boot_pending_dhcp | bool
         or (resolver_fallback_dns | default([]) | length > 0)
+        or (resolver_global_dns | default([]) | length > 0)
         or network_boot_pending_dns | length > 0
     fail_msg: >-
       {{ inventory_hostname }} has an older NetworkManager keyfile waiting for
-      the next boot, it declares no `dns=`, and `resolver_fallback_dns` is
-      empty. Nothing rewrites that pending file in this mode, so the machine
-      would boot without a resolver. Declare `resolver_fallback_dns`, or
-      rewrite the keyfile on the console before the reboot.
+      the next boot, it declares no `dns=`, and `resolver_fallback_dns` and
+      `resolver_global_dns` are empty. Nothing rewrites that pending file in this
+      mode, so the machine would boot without a resolver. Declare
+      `resolver_fallback_dns` or `resolver_global_dns`, or rewrite the keyfile on
+      the console before the reboot.
   when: network_effective_apply == 'boot_pending'
 
 - name: The NetworkManager boot keyfile is declared for the next boot
@@ -549,6 +553,152 @@
   when:
     - not ansible_check_mode
     - network_effective_apply not in ['boot', 'boot_pending']
+
+- name: The link's running profile carries the routing domains the site declares
+  when:
+    - not ansible_check_mode
+    - network_effective_apply in ['verify', 'live']
+    - network_routing_domains | default([]) | length > 0
+  block:
+    - name: The running connection's identity is read
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv:
+          - nmcli
+          - -g
+          - GENERAL.CON-UUID
+          - device
+          - show
+          - "{{ network_handover_devices[0] }}"
+      register: network_link_uuid
+      changed_when: false
+
+    - name: The running connection's name is read
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv:
+          - nmcli
+          - -g
+          - GENERAL.CONNECTION
+          - device
+          - show
+          - "{{ network_handover_devices[0] }}"
+      register: network_link_name
+      changed_when: false
+
+    - name: The running connection's routing domains are read
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv:
+          - nmcli
+          - -g
+          - ipv4.dns-search
+          - connection
+          - show
+          - "{{ network_link_name.stdout | trim }}"
+      register: network_link_domains_before
+      changed_when: false
+
+    - name: The site's routing domains and the profile's are compared
+      ansible.builtin.set_fact:
+        network_link_domains_declared: >-
+          {{ network_routing_domains | default([])
+             | map('regex_replace', '^\s+|\s+$', '')
+             | reject('equalto', '') | list }}
+        network_link_domains_expected: >-
+          {{ network_routing_domains | default([])
+             | map('regex_replace', '^\s+|\s+$', '')
+             | reject('equalto', '')
+             | map('regex_replace', '\.$', '') | list }}
+        network_link_domains_current: >-
+          {{ network_link_domains_before.stdout | default('')
+             | regex_findall('[^;,\s]+')
+             | map('regex_replace', '\.$', '') | list }}
+        network_link_profile_is_product: >-
+          {{ (network_link_uuid.stdout | trim)
+             in [network_boot_profile_uuid, network_handover_profile_uuid] }}
+
+    - name: The running profile's routing domains differ from the declared ones
+      ansible.builtin.set_fact:
+        network_link_domains_stale: >-
+          {{ (network_link_domains_expected | union(network_link_domains_current)
+             | length)
+             != (network_link_domains_expected
+                 | intersect(network_link_domains_current) | length) }}
+
+    - name: A site-managed profile carries the domains the site declares
+      ansible.builtin.assert:
+        that:
+          - not network_link_domains_stale | bool
+        fail_msg: >-
+          {{ inventory_hostname }}: the profile
+          `{{ network_link_name.stdout | trim }}` on
+          {{ network_handover_devices[0] }} carries
+          `{{ network_link_domains_before.stdout | default('') | trim }}` as
+          `ipv4.dns-search`, while `network_routing_domains` declares
+          {{ network_link_domains_declared | join(', ') }}. This profile is the
+          site's, not the product's: the `network` role verifies it and never
+          overwrites it. Declare those domains in the profile's `dns-search`,
+          then run the `network` role again.
+      when:
+        - not network_link_profile_is_product | bool
+
+    - name: The product's profile is given the domains the site declares
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv:
+          - nmcli
+          - connection
+          - modify
+          - "{{ network_link_name.stdout | trim }}"
+          - ipv4.dns-search
+          - "{{ network_link_domains_declared | join(',') }}"
+      register: network_link_domains_modify
+      changed_when: network_link_domains_modify.rc == 0
+      when:
+        - network_link_profile_is_product | bool
+        - network_link_domains_stale | bool
+
+    - name: The product's profile is re-applied without bouncing the link
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv:
+          - nmcli
+          - device
+          - reapply
+          - "{{ network_handover_devices[0] }}"
+      changed_when: false
+      when:
+        - network_link_profile_is_product | bool
+        - network_link_domains_stale | bool
+
+    - name: The running profile's routing domains are read back
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv:
+          - nmcli
+          - -g
+          - ipv4.dns-search
+          - connection
+          - show
+          - "{{ network_link_name.stdout | trim }}"
+      register: network_link_domains_after
+      changed_when: false
+
+    - name: The running profile carries the domains the site declares
+      ansible.builtin.assert:
+        that:
+          - >-
+            (network_link_domains_expected
+             | union(network_link_domains_after.stdout | default('')
+                     | regex_findall('[^;,\s]+')
+                     | map('regex_replace', '\.$', '') | list) | length)
+            == (network_link_domains_expected
+                | intersect(network_link_domains_after.stdout | default('')
+                            | regex_findall('[^;,\s]+')
+                            | map('regex_replace', '\.$', '') | list) | length)
+        fail_msg: >-
+          {{ inventory_hostname }}: the running profile
+          `{{ network_link_name.stdout | trim }}` on
+          {{ network_handover_devices[0] }} carries
+          `{{ network_link_domains_after.stdout | default('') | trim }}` as
+          `ipv4.dns-search`, while `network_routing_domains` declares
+          {{ network_link_domains_declared | join(', ') }}. The link's profile
+          must carry the domains it claims; run the `network` role again.
 
 - name: The active ifupdown file no longer names the device
   ansible.builtin.command:  # noqa: command-instead-of-module
