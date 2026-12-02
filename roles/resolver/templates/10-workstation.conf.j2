@@ -3,16 +3,14 @@
 #
 # The host's stub resolver: this file declares the upstreams and the behaviour.
 #
-# Three sources, one list: the global resolver (`resolver_global_dns`) first,
-# then the servers the link declares (`network_dns`, or `network_boot_dns` while
-# the link is being handed to NetworkManager) and the filtering resolver the
-# site declares as a fallback. The link's servers are named here as well as in
-# networkd's `.network` file on purpose -- under `network_apply: verify`,
-# networkd does not manage the link, so this file is the ONLY path by which the
-# link's declared DNS reaches resolved. In `boot` mode it is the only path at
-# all: NetworkManager is not running yet and pushes nothing to the stub until
-# the next boot. The global resolver is first so that a name the link does not
-# claim is asked there before the link's servers.
+# `resolver_global_dns` is the global scope: it answers every name that matches
+# no routing domain, in parallel with the default-route link's servers. The
+# link's servers (`network_boot_dns`) enter this file only in `boot` and
+# `boot_pending`: there the link has no owner pushing per-link DNS yet, so this
+# is the only path by which its servers reach resolved. In `verify` and `live`
+# the link owner (NetworkManager, or the site's link profile) pushes them per
+# link, and the link answers the domains it declares; its servers stay out of
+# the global scope.
 #
 # `resolver_fallback_dns` is written to `DNS=`, not `FallbackDNS=`:
 # `resolved.conf(5)` consults `FallbackDNS=` only when NOTHING else is
@@ -21,7 +19,7 @@
 # `FallbackDNS=` is emptied on purpose: systemd must not fall back to its
 # compiled-in public servers behind this file's back.
 [Resolve]
-{% set link_dns = (network_dns | default([])) + (network_boot_dns | default([])) %}
+{% set link_dns = (network_boot_dns | default([])) if (network_effective_apply | default('verify')) in ['boot', 'boot_pending'] else [] %}
 {% set resolver_dns_servers = (resolver_global_dns | default([])) + link_dns + (resolver_fallback_dns | default([])) %}
 {% if resolver_dns_servers | length > 0 %}
 DNS={{ resolver_dns_servers | unique | join(' ') }}

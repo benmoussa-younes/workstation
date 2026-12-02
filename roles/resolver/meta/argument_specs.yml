@@ -25,9 +25,9 @@ argument_specs:
         elements: str
         required: false
         description: >-
-          The global resolver, written first in `DNS=`. With
-          `network_routing_domains`, the link answers its own domains and this
-          list answers the rest.
+          The global scope: these servers answer every name that matches no
+          routing domain. With `network_routing_domains`, the link answers its
+          own domains and this list answers the rest.
       resolver_dns_over_tls:
         type: bool
         required: false

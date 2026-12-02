@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `resolver`: `resolver_global_dns`, written first in the stub's `DNS=`. With a
-  link that no longer claims every name, a public resolver answers the names the
-  link does not.
+- `resolver`: `resolver_global_dns`, the stub's global scope: it answers the
+  names the link does not claim. With a link that no longer claims every name, a
+  public resolver answers the rest.
 - `network`: `network_routing_domains`, the domains the link claims as
   systemd-resolved reads them (a bare domain searches and routes, `~name` routes
   only). The boot-mode Wi-Fi and Ethernet keyfiles carry them as `dns-search=`;
