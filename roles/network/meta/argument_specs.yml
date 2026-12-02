@@ -122,7 +122,8 @@ argument_specs:
         elements: str
         required: false
         description: >-
-          The DNS servers the boot-mode keyfile carries. `method=manual` learns
+          The DNS servers the boot-mode keyfile, the adopted profile and the
+          hand-over script carry. `method=manual` learns
           no resolver from DHCP, so a static Wi-Fi site declares this or
           `resolver_fallback_dns`, or relies on `resolver_global_dns` that the
           `resolver` role writes into the stub's global scope; the role fails

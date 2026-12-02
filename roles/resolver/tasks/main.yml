@@ -1,5 +1,22 @@
 ---
 
+- name: The running link ownership is read
+  ansible.builtin.command:
+    cmd: nmcli -t -f DEVICE,STATE device status
+  register: resolver_nm_status
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: The resolver reads the running link's mode
+  ansible.builtin.set_fact:
+    resolver_link_mode: >-
+      {{ 'verify'
+         if (resolver_nm_status.stdout | default('') is search(
+               ((ansible_facts['default_ipv4']['interface'] | default('ens3'))
+                | regex_escape) ~ ':connected'))
+         else (network_effective_apply | default('boot')) }}
+
 - name: The DoT and DNSSEC combination is reported
   ansible.builtin.debug:
     msg: >-
@@ -31,7 +48,7 @@
       boot keyfile is manual and declares no `dns=`, and
       `resolver_fallback_dns` and `resolver_global_dns` are empty. Declare
       `network_boot_dns`, `resolver_fallback_dns` or `resolver_global_dns`.
-  when: (network_effective_apply | default('verify')) in ['boot', 'boot_pending']
+  when: (resolver_link_mode | default('verify')) in ['boot', 'boot_pending']
 
 - name: The resolver drop-in directory exists
   ansible.builtin.file:
@@ -165,7 +182,7 @@
   when:
     - not ansible_check_mode
     - network_routing_domains | default([]) | length > 0
-    - network_effective_apply | default('') in ['verify', 'live']
+    - resolver_link_mode | default('') in ['verify', 'live']
 
 - name: The link carries no catch-all routing domain
   ansible.builtin.assert:
@@ -189,7 +206,7 @@
   when:
     - not ansible_check_mode
     - network_routing_domains | default([]) | length > 0
-    - network_effective_apply | default('') in ['verify', 'live']
+    - resolver_link_mode | default('') in ['verify', 'live']
 
 - name: The global scope the resolver reports is read
   ansible.builtin.set_fact:
@@ -200,18 +217,24 @@
          | map('regex_replace', '#.*$', '') | list }}
   when: not ansible_check_mode
 
+- name: The global scope the resolver must carry is read
+  ansible.builtin.set_fact:
+    resolver_global_declared: >-
+      {{ ((resolver_global_dns | default([]))
+          + (resolver_fallback_dns | default([])))
+         | map('regex_replace', '#.*$', '') | list }}
+  when: not ansible_check_mode
+
 - name: The global scope carries the global resolver
   ansible.builtin.assert:
     that:
-      - >-
-        (resolver_global_dns | default([])
-         | map('regex_replace', '#.*$', '') | list)
-        | difference(resolver_global_servers) | length == 0
+      - resolver_global_declared | difference(resolver_global_servers) | length == 0
     fail_msg: >-
       {{ inventory_hostname }}: the global scope of `resolvectl dns` is
       `{{ resolver_upstreams.stdout | regex_search('(?m)^Global:.*') | trim }}`,
-      which does not carry `resolver_global_dns`
-      ({{ resolver_global_dns | join(', ') }}). A declared `#name` is a
+      which does not carry every server of `resolver_global_dns`
+      ({{ resolver_global_dns | join(', ') }}) and `resolver_fallback_dns`
+      ({{ resolver_fallback_dns | join(', ') }}). A declared `#name` is a
       DNS-over-TLS server name, and both sides are compared after stripping it.
       NetworkManager makes the link that carries the kernel default route the
       DNS default route (expected), so a public name is sent to the link and the
@@ -222,8 +245,8 @@
   when:
     - not ansible_check_mode
     - network_routing_domains | default([]) | length > 0
-    - network_effective_apply | default('') in ['verify', 'live']
-    - resolver_global_dns | default([]) | length > 0
+    - resolver_link_mode | default('') in ['verify', 'live']
+    - resolver_global_declared | length > 0
 
 - name: The global scope does not carry the link's servers
   ansible.builtin.assert:
@@ -237,13 +260,13 @@
       `{{ resolver_upstreams.stdout | regex_search('(?m)^Global:.*') | trim }}`,
       which carries the link's servers {{ network_boot_dns | join(', ') }}.
       Both sides are compared after stripping a declared `#name`. In
-      `{{ network_effective_apply }}` mode the link owner pushes them per link;
+      `{{ resolver_link_mode }}` mode the link owner pushes them per link;
       `{{ resolver_dropin }}` must keep only `resolver_global_dns` and
       `resolver_fallback_dns` in `DNS=`. Correct the declaration and run the
       `resolver` role again.
   when:
     - not ansible_check_mode
-    - network_effective_apply | default('') in ['verify', 'live']
+    - resolver_link_mode | default('') in ['verify', 'live']
     - network_boot_dns | default([]) | length > 0
 
 - name: The link's servers are read
@@ -256,7 +279,19 @@
   check_mode: false
   when:
     - not ansible_check_mode
-    - network_effective_apply | default('') in ['verify', 'live']
+    - resolver_link_mode | default('') in ['verify', 'live']
+    - network_boot_dns | default([]) | length > 0
+
+- name: The link's servers the resolver reports are read
+  ansible.builtin.set_fact:
+    resolver_link_servers: >-
+      {{ (resolver_link_upstreams.stdout
+          | regex_findall('(?m)^(?!Global:).*$') | join(' '))
+         | regex_findall('\S+')
+         | map('regex_replace', '#.*$', '') | list }}
+  when:
+    - not ansible_check_mode
+    - resolver_link_mode | default('') in ['verify', 'live']
     - network_boot_dns | default([]) | length > 0
 
 - name: The link carries the servers the split declares
@@ -265,27 +300,24 @@
       - >-
         (network_boot_dns | default([])
          | map('regex_replace', '#.*$', '') | list)
-        | intersect(
-            (resolver_link_upstreams.stdout
-             | regex_findall('(?m)^(?!Global:).*$') | join(' '))
-            | regex_findall('\S+')
-            | map('regex_replace', '#.*$', '') | list)
-        | length > 0
+        | difference(resolver_link_servers) | length == 0
     fail_msg: >-
       {{ inventory_hostname }}: the link
       {{ ansible_facts['default_ipv4']['interface'] | default('ens3') }} does not
-      carry any server of `network_boot_dns`
-      ({{ network_boot_dns | join(', ') }}):
+      carry every server of `network_boot_dns`
+      ({{ network_boot_dns | join(', ') }}): it lacks
+      {{ (network_boot_dns | default([]) | map('regex_replace', '#.*$', '') | list)
+         | difference(resolver_link_servers) | join(', ') }}.
       `resolvectl dns {{ ansible_facts['default_ipv4']['interface'] | default('ens3') }}`
       shows `{{ resolver_link_upstreams.stdout | trim }}`. Under
-      `{{ network_effective_apply }}` the global scope does not carry the link's
+      `{{ resolver_link_mode }}` the global scope does not carry the link's
       servers, so the `network` role's `workstation-adopted` profile and the
       hand-over script that writes it must declare them in `dns=`. Correct
       `network_boot_dns`, run the `network` role, then the `resolver` role
       again.
   when:
     - not ansible_check_mode
-    - network_effective_apply | default('') in ['verify', 'live']
+    - resolver_link_mode | default('') in ['verify', 'live']
     - network_boot_dns | default([]) | length > 0
 
 - name: The resolver drop-in directory is known

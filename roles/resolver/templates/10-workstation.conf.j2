@@ -19,7 +19,7 @@
 # `FallbackDNS=` is emptied on purpose: systemd must not fall back to its
 # compiled-in public servers behind this file's back.
 [Resolve]
-{% set link_dns = (network_boot_dns | default([])) if (network_effective_apply | default('verify')) in ['boot', 'boot_pending'] else [] %}
+{% set link_dns = (network_boot_dns | default([])) if (resolver_link_mode | default(network_effective_apply | default('verify'))) in ['boot', 'boot_pending'] else [] %}
 {% set resolver_dns_servers = (resolver_global_dns | default([])) + link_dns + (resolver_fallback_dns | default([])) %}
 {% if resolver_dns_servers | length > 0 %}
 DNS={{ resolver_dns_servers | unique | join(' ') }}
