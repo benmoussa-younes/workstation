@@ -11,13 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `resolver`: `resolver_global_dns`, the stub's global scope: it answers the
-  names the link does not claim. With a link that no longer claims every name, a
-  public resolver answers the rest.
-- `network`: `network_routing_domains`, the domains the link claims as
-  systemd-resolved reads them (a bare domain searches and routes, `~name` routes
-  only). The boot-mode Wi-Fi and Ethernet keyfiles carry them as `dns-search=`;
-  empty keeps the link as the catch-all.
+- `resolver`: `resolver_global_dns` is the stub's global scope. The link's own
+  servers are global only while the link has no owner pushing them
+  (`boot`/`boot_pending`), never under `verify`/`live`; the role reads the split
+  back (`resolvectl domain`, the link's default-route flag, the global scope).
+- `network`: `network_routing_domains` reaches the boot keyfiles, the
+  hand-over/adopted profile and the running profile (the product's own profile
+  updated and re-applied, a site profile verified); empty keeps the link as the
+  catch-all.
 
 ## [0.5.4] - 2026-12-02
 

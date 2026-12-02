@@ -240,7 +240,7 @@ catalog.
 | `performance` | The declared VM, I/O and TCP tuning, THP, the CPU governor and the D-Bus provider. |
 | `power` | Hibernation, hybrid sleep and suspend-then-hibernate disabled by default, with their read-backs. |
 | `network` | NetworkManager owns the link; a site-managed Wi-Fi profile is verified, never overwritten. |
-| `resolver` | The stub resolver, fed by the link or by a declared filtering resolver. |
+| `resolver` | The stub resolver: a global scope (`resolver_global_dns`) for the names the link does not claim, the link's servers on the link under verify/live, and a declared filtering resolver. |
 | `time` | Exactly one time daemon and the declared zone. |
 | `gnome` | Debian's `gnome-core` and desktop task, and a Wayland session. |
 | `desktop` | The account's desktop groups (including CUPS's `lpadmin`), locale and Bluetooth daemon. |
