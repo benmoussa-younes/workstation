@@ -8,7 +8,8 @@
 # `method=auto` only when the installer's stanza was `inet dhcp`: the lease
 # carries the resolver the desktop needs. A wired static stanza (and every Wi-Fi
 # profile) stays `manual`, carries the running address, and takes its resolver
-# from `dns=` or systemd-resolved's global fallback.
+# from `dns=` or systemd-resolved's global fallback. The profile also carries the
+# domains it claims (`dns-search=`), so resolved sends those names to it.
 [connection]
 id={{ network_boot_connection_name }}
 uuid={{ network_boot_profile_uuid }}
@@ -27,6 +28,9 @@ address1={{ network_boot_address_cidr }}
 gateway={{ network_boot_gateway_address }}
 {% if network_boot_dns | length > 0 %}
 dns={{ network_boot_dns | join(';') }};
+{% endif %}
+{% if network_routing_domains | length > 0 %}
+dns-search={{ network_routing_domains | join(';') }};
 {% endif %}
 {% endif %}
 may-fail=false

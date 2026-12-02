@@ -40,6 +40,8 @@ network_boot_gateway: ""
 
 network_boot_dns: []
 
+network_routing_domains: []
+
 network_wifi_ssid: ""
 network_wifi_psk: ""
 

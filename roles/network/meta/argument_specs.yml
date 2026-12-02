@@ -122,10 +122,23 @@ argument_specs:
         elements: str
         required: false
         description: >-
-          The DNS servers the boot-mode keyfile carries. `method=manual` learns
+          The DNS servers the boot-mode keyfile, the adopted profile and the
+          hand-over script carry. `method=manual` learns
           no resolver from DHCP, so a static Wi-Fi site declares this or
-          `resolver_fallback_dns`; the role fails before a reboot that would
-          leave the host without a resolver.
+          `resolver_fallback_dns`, or relies on `resolver_global_dns` that the
+          `resolver` role writes into the stub's global scope; the role fails
+          before a reboot that would leave the host without a resolver.
+      network_routing_domains:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The domains the link claims, as systemd-resolved reads them: a bare
+          domain searches and routes, `~name` routes only. Empty keeps the link
+          as the catch-all; declared, a name outside the list goes to the global
+          resolver. They reach the boot keyfiles as `dns-search=` and the running
+          profile: the product's own profile is updated and re-applied, while a
+          site-managed profile is verified and never overwritten.
       network_wifi_ssid:
         type: str
         required: false
@@ -149,8 +162,12 @@ argument_specs:
         type: bool
         required: false
         description: >-
-          True when the `live` mode writes the adopted profile and performs the
-          hand-over. False when the site already owns the live profile.
+          The role maintains its own running profile (`true`, the default): the
+          `live` mode writes the adopted profile and performs the hand-over, and
+          the role keeps `network_routing_domains` in the `workstation-wifi` and
+          adopted profiles it owns. `false` means the site owns the running
+          profile: the role writes no live profile and only verifies the domains
+          the site declared.
       network_handover_script:
         type: str
         required: false

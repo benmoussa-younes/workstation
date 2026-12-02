@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-02
+
+### Added
+
+- `resolver`: `resolver_global_dns` is the stub's global scope. The link's own
+  servers are global only while the link has no owner pushing them
+  (`boot`/`boot_pending`), never under `verify`/`live`; the role reads the split
+  back (`resolvectl domain` carries no `~.`, the link carries the declared
+  servers with or without their DoT name, and the global scope carries
+  `resolver_global_dns`).
+- `network`: `network_routing_domains` reaches the boot keyfiles, the
+  hand-over/adopted profile and the running profile; `network_boot_dns` reaches
+  the boot keyfile and the hand-over/adopted profile. The role maintains the
+  profile it manages (`network_profile_managed: true`, the default), updates and
+  re-applies it, clears domains the site withdrew, and only verifies a site
+  profile; empty keeps the link as the catch-all.
+
 ## [0.5.4] - 2026-12-02
 
 ### Added
@@ -448,7 +465,8 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.5
 [0.5.4]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.4
 [0.5.3]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.3
 [0.5.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.2
