@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- GNOME Seahorse (Passwords and Keys) is part of the declared applications:
+  `applications_packages` installs `seahorse` next to GNOME Secrets, and the
+  password and key manager ships in the application grid. Measured on Debian 13
+  (trixie): `seahorse` is 47.0.1-2 and ships
+  `/usr/share/applications/org.gnome.seahorse.Application.desktop`.
+
 ## [0.5.3] - 2026-12-01
 
 ### Added

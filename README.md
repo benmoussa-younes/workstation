@@ -28,8 +28,9 @@ locale. GNOME on Wayland is the only desktop it ships.
   product title (`hardening_grub_title`) — and a Plymouth theme that also asks
   for the LUKS passphrase.
 - **A declared application set**: Ptyxis, Firefox from Mozilla, LibreOffice,
-  Evolution, GIMP, Inkscape, Secrets, GNOME Music, VLC as the default media
-  handler, Foliate and GNOME Logs — plus six folders in the application grid.
+  Evolution, GIMP, Inkscape, Secrets, Seahorse (Passwords and Keys), GNOME
+  Music, VLC as the default media handler, Foliate and GNOME Logs — plus six
+  folders in the application grid.
 - **No tray, no extension, by decision**: GNOME Shell 48 has no
   StatusNotifier/AppIndicator host of its own, so the product ships no extension,
   no extension switcher and no Tweaks; apt pins the switcher and Tweaks
