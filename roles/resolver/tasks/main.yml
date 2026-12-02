@@ -212,8 +212,9 @@
   ansible.builtin.set_fact:
     resolver_global_servers: >-
       {{ (resolver_upstreams.stdout
-          | regex_findall('(?m)^Global:[ \t]*(.*)$') | first | default('', true))
-         | regex_findall('\S+')
+          | regex_search('(?ms)^Global:.*?(?=^Link |\Z)') | default('', true)
+          | regex_replace('(?m)^Global:[ \t]*', '')
+          | regex_findall('\S+'))
          | map('regex_replace', '#.*$', '') | list }}
   when: not ansible_check_mode
 
@@ -231,7 +232,8 @@
       - resolver_global_declared | difference(resolver_global_servers) | length == 0
     fail_msg: >-
       {{ inventory_hostname }}: the global scope of `resolvectl dns` is
-      `{{ resolver_upstreams.stdout | regex_search('(?m)^Global:.*') | trim }}`,
+      `{{ resolver_upstreams.stdout
+          | regex_search('(?ms)^Global:.*?(?=^Link |\Z)') | default('', true) | trim }}`,
       which does not carry every server of `resolver_global_dns`
       ({{ resolver_global_dns | join(', ') }}) and `resolver_fallback_dns`
       ({{ resolver_fallback_dns | join(', ') }}). A declared `#name` is a
@@ -257,7 +259,8 @@
         | intersect(resolver_global_servers) | length == 0
     fail_msg: >-
       {{ inventory_hostname }}: the global scope of `resolvectl dns` is
-      `{{ resolver_upstreams.stdout | regex_search('(?m)^Global:.*') | trim }}`,
+      `{{ resolver_upstreams.stdout
+          | regex_search('(?ms)^Global:.*?(?=^Link |\Z)') | default('', true) | trim }}`,
       which carries the link's servers {{ network_boot_dns | join(', ') }}.
       Both sides are compared after stripping a declared `#name`. In
       `{{ resolver_link_mode }}` mode the link owner pushes them per link;
