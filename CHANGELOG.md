@@ -14,11 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `resolver`: `resolver_global_dns` is the stub's global scope. The link's own
   servers are global only while the link has no owner pushing them
   (`boot`/`boot_pending`), never under `verify`/`live`; the role reads the split
-  back (`resolvectl domain`, the link's default-route flag, the global scope).
+  back (`resolvectl domain` carries no `~.`, the global scope carries
+  `resolver_global_dns`).
 - `network`: `network_routing_domains` reaches the boot keyfiles, the
-  hand-over/adopted profile and the running profile (the product's own profile
-  updated and re-applied, a site profile verified); empty keeps the link as the
-  catch-all.
+  hand-over/adopted profile and the running profile; the role maintains the
+  profile it manages (`network_profile_managed: true`, the default), updates and
+  re-applies it, clears domains the site withdrew, and only verifies a site
+  profile; empty keeps the link as the catch-all.
 
 ## [0.5.4] - 2026-12-02
 
