@@ -26,7 +26,7 @@ added to this table in the same change that creates it.
 | `gaming` | The opt-in gaming stack: Debian's Steam installer, controller rules, `gamemode`, `mangohud` and the 32-bit mesa/vulkan stack. Keeps unprivileged user namespaces at 1 for Steam's pressure-vessel sandbox, even when a site sets `hardening_unprivileged_userns_clone: 0`. Requires Debian `contrib` and i386; inert unless `gaming_enabled` is true. Steam is proprietary, isolated and opt-in. | implemented |
 | `fonts` | The declared font families and the fontconfig proof. | implemented |
 | `audio` | The PipeWire package set, `alsa-ucm-conf` and the GStreamer codecs; the session proof is after login. The `alsa-utils` restore workaround is opt-in (`audio_fix_alsa_restore`, default false), available for hosts that show the udev warnings. | implemented |
-| `printing` | CUPS, the virtual PDF queue and the network printer discovery (Avahi/mDNS; the human account in `lpadmin`; `cups-browsed` stays purged). | implemented |
+| `printing` | CUPS, the virtual PDF queue and the network printer discovery (the scheduler is socket-activated: `cups.socket` is enabled and started and `cupsd` starts on demand; Avahi/mDNS; the human account in `lpadmin`; `cups-browsed` stays purged). | implemented |
 | `display` | GDM: the unit, `WaylandEnable` in `daemon.conf`, the greeter's logo key, the seat read back. Never a hand-made `display-manager.service` alias. | implemented |
 | `plymouth` | The Workstation boot splash: the theme, its boot/shutdown/reboot messages, its selection and the initramfs, read back. | implemented |
 | `branding` | The wallpaper, GDM's logo and GRUB's image, from this product's own assets. | implemented |

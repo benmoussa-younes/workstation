@@ -6,7 +6,8 @@ argument_specs:
       - >-
         Installs CUPS, `avahi-daemon` and `printer-driver-cups-pdf` (Debian's
         binary package name; `cups-pdf` is only the source package in the
-        current Debian release), enables and starts the scheduler, creates the
+        current Debian release), enables and starts the scheduler's socket
+        (`cups.socket`, which starts `cupsd` on demand), creates the
         declared PDF queue with the declared PPD and options when it is absent,
         and reads the scheduler, the queue's state and its device URI back. The
         human account is added to CUPS's `lpadmin` group. The network printers
@@ -24,7 +25,17 @@ argument_specs:
       printing_service:
         type: str
         required: false
-        description: The print scheduler's systemd unit.
+        description: >-
+          The CUPS daemon unit (`cups.service`): the restart target of the
+          handler and the unit named in the failure messages. The role does not
+          keep it started.
+      printing_scheduler_socket:
+        type: str
+        required: false
+        description: >-
+          The socket-activated unit (`cups.socket`) that Debian keeps enabled
+          and active and that starts `cupsd` on demand; the role enables and
+          starts this unit instead of the daemon.
       printing_admin_user:
         type: str
         required: false

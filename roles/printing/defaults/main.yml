@@ -6,6 +6,7 @@ printing_packages:
   - printer-driver-cups-pdf
 
 printing_service: cups
+printing_scheduler_socket: cups.socket
 
 printing_admin_user: "{{ workstation_user | default('') }}"
 printing_admin_group: lpadmin
