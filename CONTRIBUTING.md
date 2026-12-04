@@ -59,8 +59,9 @@ The gate takes `all` (default), `tree`, `release`, `roles` or `lint`; run a
 subcommand in the edit loop and `all` before the pull request.
 
 The gate's ansible-lint floor is 26.11.0, the version CI pins:
-`meta/runtime.yml` declares `requires_ansible: >=2.19.0`, which older linters
-report as `meta-runtime[unsupported-version]`, so the scoped
+`meta/runtime.yml` declares `requires_ansible: >=2.19.0,<2.23.0`, the range CI
+tests (2.19–2.22); older linters report an unknown version as
+`meta-runtime[unsupported-version]`, so the scoped
 `ansible-lint playbooks roles` is not enough to decide.
 
 The gate also builds the collection and inspects the archive, so a file that

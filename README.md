@@ -41,10 +41,11 @@ locale. GNOME on Wayland is the only desktop it ships.
   release. The account owns its configuration and its PATH; the role writes
   only the installer's own `~/.opencode/bin` (the binary and its shim).
 - **A security baseline**: nftables input default-deny with SSH restricted to
-  your sources, a hardened sshd and SSH client — with the desktop passphrase
-  prompt (`ssh-askpass`), an opt-in bounded agent cache and the site's own
-  client drop-ins kept — a password and lockout policy, kernel and audit
-  hardening. Avahi runs only for the mDNS printer discovery; the location
+  your sources, a hardened sshd (no compression) and SSH client — with the
+  desktop passphrase prompt (`ssh-askpass`), an opt-in bounded agent cache and
+  the site's own client drop-ins kept — a password and lockout policy, kernel
+  and audit hardening. Avahi runs only for the mDNS printer discovery; the
+  location
   service's GPS-over-mDNS source stays off. Unprivileged user namespaces stay
   enabled so GNOME's default applications work (Loupe's glycin loaders,
   Flatpak-based applications); a site closes them with
@@ -72,8 +73,8 @@ locale. GNOME on Wayland is the only desktop it ships.
 
 - a target running **Debian 13 (trixie) amd64**; the identity role maps the
   major release to its codename and refuses an unknown one;
-- `ansible-core` **2.19 or later** on the controller, with SSH access to the
-  target;
+- `ansible-core` **2.19 or later, before 2.23** on the controller, with SSH
+  access to the target;
 - an existing human account, named by `workstation_user`;
 - a privilege-escalation password the controller can use
   (`--ask-become-pass`); no account created by the product holds `NOPASSWD`;

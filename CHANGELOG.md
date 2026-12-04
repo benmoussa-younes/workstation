@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `meta/runtime.yml` bounds `requires_ansible` to `>=2.19.0,<2.23.0`, the range
+  CI tests (2.19–2.22); an unlisted newer core is refused instead of assumed.
+
+### Fixed
+
+- `security` declares `Compression no` in the sshd drop-in, so the desktop
+  matches the servers: compression is a per-session oracle on
+  attacker-influenced plaintext and a CPU cost on a LAN.
+
 ## [0.5.5] - 2026-12-02
 
 ### Added
