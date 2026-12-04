@@ -155,7 +155,7 @@
   when:
     - power_hibernation == 'disabled'
     - not ansible_check_mode
-    - "'SPDX-License-Identifier: AGPL-3.0-or-later' in (power_resume_read.content | default('') | b64decode)"
+    - "('SPDX-License-Identifier' ~ ': AGPL-3.0-or-later') in (power_resume_read.content | default('') | b64decode)"
 
 - name: The initramfs is rebuilt before the policy is read back
   ansible.builtin.meta: flush_handlers
