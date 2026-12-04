@@ -36,6 +36,9 @@ LoginGraceTime 60
 # The algorithm lists are declared, not inherited: Debian's defaults still
 # admit hmac-sha1 and umac-64, and a 1024-bit RSA client key.
 RequiredRSASize 2048
+# Compression is off because it is a per-session oracle on attacker-influenced
+# plaintext and a CPU cost on a LAN.
+Compression no
 MACs hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,umac-128-etm@openssh.com
 Ciphers chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com
 KexAlgorithms mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,sntrup761x25519-sha512
