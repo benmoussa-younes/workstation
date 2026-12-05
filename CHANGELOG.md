@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.5.6] - 2026-12-04
+## [0.5.7] - 2026-12-04
+
+The `v0.5.6` tag names the pre-bump commit and produced no release: its
+content shipped in `0.5.7`.
 
 ### Changed
 
@@ -478,8 +481,8 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.6...HEAD
-[0.5.6]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.6
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.7
 [0.5.5]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.5
 [0.5.4]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.4
 [0.5.3]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.3
