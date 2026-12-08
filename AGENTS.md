@@ -5,6 +5,8 @@ into a GNOME desktop on Wayland, shipped as the collection
 `benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
 the role contracts true and passes the gate.
 
+Gate profile: ansible. The `gate` skill names the profile's mandatory checks.
+
 ## Build and test
 
 ```sh
