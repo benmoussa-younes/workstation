@@ -134,9 +134,7 @@ public function check_archive(root: path) -> list<string> {
             }
             match filesystem.remove_directory_tree(directory) {
                 ok(_) => {}
-                error(failure) => {
-                    io.write_standard_error_line("gate: cannot remove {directory.to_string()}: {failure.kind}")
-                }
+                error(_) => {}
             }
         }
         error(failure) => {
