@@ -8,7 +8,7 @@ public function line(success: boolean) -> string {
 }
 
 public function failure_line(first: string, log: string) -> string {
-    return "VERDICT: FAIL " + first + " (log: " + log + ")"
+    return "VERDICT: FAIL " + one_line(first) + " (log: " + one_line(log) + ")"
 }
 
 public function code(success: boolean) -> integer {

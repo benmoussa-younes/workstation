@@ -161,7 +161,7 @@ if log_problem == "" {
     }
 }
 if log_problem != "" {
-    io.write_standard_error_line("gate: " + log_problem)
+    io.write_standard_error_line("gate: " + verdict.one_line(log_problem))
 }
 
 let success = verdict.all_passed(results) and log_problem == ""
