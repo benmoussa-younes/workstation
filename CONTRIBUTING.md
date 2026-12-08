@@ -55,8 +55,11 @@ scripts check tools/scripts/binaries/gate.scs
 scripts run tools/scripts/binaries/gate.scs
 ```
 
-The gate takes `all` (default), `tree`, `release`, `roles` or `lint`; run a
-subcommand in the edit loop and `all` before the pull request.
+The gate takes `all` (default), one of the contract's check names, or `self`;
+`--list` prints the check names and `--help` the usage. It writes the PASS and
+FAIL lines to `$TMPDIR/opencode/workstation/logs/gate.log` (`--log <path>`
+overrides it) and prints one verdict line. `self` proves that every mandatory
+check ran and that the executed count matches the contract.
 
 The gate's ansible-lint floor is 26.11.0, the version CI pins:
 `meta/runtime.yml` declares `requires_ansible: >=2.19.0,<2.23.0`, the range CI
@@ -66,9 +69,9 @@ tests (2.19–2.22); older linters report an unknown version as
 
 The gate also builds the collection and inspects the archive, so a file that
 should not ship fails before the tag. CI additionally runs `ansible-test sanity
---python 3.13`, a whole-repository `ansible-lint` and `scripts check` on
-`gate.scs`, `release.scs` and `verify-release.scs`; the pull request is green
-only when that job passes.
+--python 3.13`, a whole-repository `ansible-lint`, `scripts check` on the three
+binaries and `--module` on every module, and uploads the gate log; the pull
+request is green only when that job passes.
 
 A change that touches the link, GDM, GRUB, Plymouth or the account groups is
 **not** proven by `--check`. Say what was measured, on which machine, and keep a
