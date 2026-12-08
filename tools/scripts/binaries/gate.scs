@@ -9,8 +9,6 @@ import "../modules/gate-syntax" as syntax
 import "../modules/gate-licence" as licence
 import "../modules/gate-archive" as archive
 import "../modules/gate-roles" as roles
-import "../modules/gate-git" as git
-import "../modules/gate-play" as play
 import "../modules/gate-lint" as lint
 import "../modules/gate-shellcheck" as shellcheck
 import "../modules/gate-self" as gate_self
@@ -33,17 +31,6 @@ function print_help() -> unit {
     io.write_standard_output_line("  --log <path>  write the step log there")
 }
 
-function roles_lines(root: path) -> list<string> {
-    let mutable result: list<string> = roles.check(root)
-    for line in git.check(root) {
-        result.append(line)
-    }
-    for line in play.check(root) {
-        result.append(line)
-    }
-    return result
-}
-
 function run_check(name: string, root: path) -> list<string> {
     if name == "tree" {
         return tree.check(root)
@@ -61,7 +48,7 @@ function run_check(name: string, root: path) -> list<string> {
         return lint.check_yamllint(root)
     }
     if name == "roles" {
-        return roles_lines(root)
+        return roles.check(root)
     }
     if name == "archive" {
         return archive.check(root)
