@@ -7,6 +7,10 @@ public function line(success: boolean) -> string {
     return "VERDICT: FAIL"
 }
 
+public function failure_line(first: string, log: string) -> string {
+    return "VERDICT: FAIL " + first + " (log: " + log + ")"
+}
+
 public function code(success: boolean) -> integer {
     if success {
         return 0
