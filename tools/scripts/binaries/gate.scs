@@ -131,6 +131,10 @@ for name in selected_names {
         for line in lines {
             results.append(line)
         }
+    } else {
+        for line in verdict.finding(false, name, "no verdict") {
+            results.append(line)
+        }
     }
 }
 
