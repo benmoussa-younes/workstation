@@ -1,6 +1,6 @@
 #!/usr/bin/scripts run
 
-import "gate-support" as support
+import "report" as support
 
 public function check_version(root: path) -> list<string> {
     let version = support.read_text(root, "VERSION").trim_whitespace()
@@ -46,50 +46,6 @@ public function check_identity(root: path) -> list<string> {
     }
     for problem in support.note(readme.contains("benmoussa.workstation"), "README FQCN", "README.md does not name `benmoussa.workstation`") {
         result.append(problem)
-    }
-    return result
-}
-
-public function check_licences(root: path, with_gpl: boolean) -> list<string> {
-    let agpl_hash = "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
-    let cc_hash = "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
-    let gpl_hash = "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
-    let mutable result: list<string> = []
-    for problem in support.note(support.sha256(root, "LICENSE") == agpl_hash, "LICENSE text", "LICENSE is not the AGPL-3.0 text") {
-        result.append(problem)
-    }
-    for problem in support.note(support.sha256(root, "LICENSES/AGPL-3.0-or-later.txt") == agpl_hash, "AGPL text", "LICENSES/AGPL-3.0-or-later.txt is not the AGPL-3.0 text") {
-        result.append(problem)
-    }
-    for problem in support.note(support.sha256(root, "LICENSES/CC-BY-SA-4.0.txt") == cc_hash, "CC-BY-SA text", "LICENSES/CC-BY-SA-4.0.txt is not the CC-BY-SA-4.0 text") {
-        result.append(problem)
-    }
-    if with_gpl {
-        for problem in support.note(support.sha256(root, "LICENSES/GPL-2.0-or-later.txt") == gpl_hash, "GPL-2 text", "LICENSES/GPL-2.0-or-later.txt is not the GPL-2.0 text") {
-            result.append(problem)
-        }
-    }
-    let galaxy = support.read_text(root, "galaxy.yml")
-    for problem in support.note(galaxy.contains("AGPL-3.0-or-later"), "galaxy AGPL", "galaxy.yml does not declare AGPL-3.0-or-later") {
-        result.append(problem)
-    }
-    for problem in support.note(galaxy.contains("CC-BY-SA-4.0"), "galaxy CC-BY-SA", "galaxy.yml does not declare CC-BY-SA-4.0") {
-        result.append(problem)
-    }
-    let notice = support.read_text(root, "NOTICE")
-    for problem in support.note(notice.contains("AGPL-3.0-or-later"), "NOTICE AGPL", "NOTICE does not name AGPL-3.0-or-later") {
-        result.append(problem)
-    }
-    for problem in support.note(notice.contains("CC-BY-SA-4.0"), "NOTICE CC-BY-SA", "NOTICE does not name CC-BY-SA-4.0") {
-        result.append(problem)
-    }
-    if with_gpl {
-        for problem in support.note(galaxy.contains("GPL-2.0-or-later"), "galaxy GPL", "galaxy.yml does not declare GPL-2.0-or-later") {
-            result.append(problem)
-        }
-        for problem in support.note(notice.contains("GPL-2.0-or-later"), "NOTICE GPL", "NOTICE does not name GPL-2.0-or-later") {
-            result.append(problem)
-        }
     }
     return result
 }
@@ -188,6 +144,17 @@ public function check_archive(root: path) -> list<string> {
                 result.append(problem)
             }
         }
+    }
+    return result
+}
+
+public function check(root: path) -> list<string> {
+    let mutable result: list<string> = check_version(root)
+    for problem in check_identity(root) {
+        result.append(problem)
+    }
+    for problem in check_archive(root) {
+        result.append(problem)
     }
     return result
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/scripts run
 
-import "gate-support" as support
+import "ansible" as ansible
+import "report" as support
 
 public function check_askpass(root: path) -> list<string> {
     let defaults = support.read_text(root, "roles/security/defaults/main.yml")
@@ -11,7 +12,7 @@ public function check_askpass(root: path) -> list<string> {
     let mutable missing: list<string> = []
     for package in packages {
         let mutable found = false
-        for line in support.option_block(defaults.lines(), "security_ssh_client_askpass_packages", "") {
+        for line in ansible.option_block(defaults.lines(), "security_ssh_client_askpass_packages", "") {
             if line.trim_whitespace() == "- " + package {
                 found = true
             }
@@ -26,7 +27,7 @@ public function check_askpass(root: path) -> list<string> {
     let mutable spec_missing: list<string> = []
     for package in packages {
         let mutable found = false
-        for line in support.option_block(specs.lines(), "security_ssh_client_askpass_packages", "      ") {
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_askpass_packages", "      ") {
             if line.trim_whitespace() == "- " + package {
                 found = true
             }
@@ -41,7 +42,7 @@ public function check_askpass(root: path) -> list<string> {
     let name_line = "name: \"\{\{ security_ssh_client_askpass_packages \}\}\""
     let mutable apt = false
     let mutable present = false
-    for line in support.task_block(tasks.lines(), name_line) {
+    for line in ansible.task_block(tasks.lines(), name_line) {
         if line.trim_whitespace() == "ansible.builtin.apt:" {
             apt = true
         }
@@ -62,7 +63,7 @@ public function check_ssh_agent_cache(root: path) -> list<string> {
     let tasks = support.read_text(root, "roles/security/tasks/main.yml")
     let mutable result: list<string> = []
     let mutable spec_default = false
-    for line in support.option_block(specs.lines(), "security_ssh_client_add_keys_to_agent", "      ") {
+    for line in ansible.option_block(specs.lines(), "security_ssh_client_add_keys_to_agent", "      ") {
         if line.trim_whitespace() == "default: \"\"" {
             spec_default = true
         }
@@ -80,13 +81,13 @@ public function check_ssh_agent_cache(root: path) -> list<string> {
         result.append(problem)
     }
     let mutable read_back = false
-    for line in support.task_block(tasks.lines(), "addkeystoagent no") {
+    for line in ansible.task_block(tasks.lines(), "addkeystoagent no") {
         if line.contains("addkeystoagent false") {
             read_back = true
         }
     }
     let mutable root_scoped = false
-    for line in support.task_block(tasks.lines(), "security_ssh_client_agent_cache_root") {
+    for line in ansible.task_block(tasks.lines(), "security_ssh_client_agent_cache_root") {
         if line.trim_whitespace() == "become_user: root" {
             root_scoped = true
         }
@@ -118,7 +119,7 @@ public function check_ssh_client_kept(root: path) -> list<string> {
         result.append(problem)
     }
     let mutable union = false
-    for line in support.task_block(tasks.lines(), "security_ssh_client_declared") {
+    for line in ansible.task_block(tasks.lines(), "security_ssh_client_declared") {
         if line.trim_whitespace() == "\{\{ [security_ssh_client_config_file] + security_ssh_client_kept \}\}" {
             union = true
         }
@@ -135,17 +136,17 @@ public function check_audit_handler(root: path) -> list<string> {
     let read_name = "The audit state is read before the clear"
     let clear_name = "The loaded ruleset is cleared before the declaration is applied"
     let reload_name = "Reload the audit rules"
-    let read_block = support.task_block(handlers.lines(), read_name)
-    let clear_block = support.task_block(handlers.lines(), clear_name)
-    let reload_block = support.task_block(handlers.lines(), reload_name)
-    let read_index = support.block_start(handlers.lines(), read_name)
-    let clear_index = support.block_start(handlers.lines(), clear_name)
-    let reload_index = support.block_start(handlers.lines(), reload_name)
+    let read_block = ansible.task_block(handlers.lines(), read_name)
+    let clear_block = ansible.task_block(handlers.lines(), clear_name)
+    let reload_block = ansible.task_block(handlers.lines(), reload_name)
+    let read_index = ansible.block_start(handlers.lines(), read_name)
+    let clear_index = ansible.block_start(handlers.lines(), clear_name)
+    let reload_index = ansible.block_start(handlers.lines(), reload_name)
     let mutable result: list<string> = []
-    for problem in support.note(support.block_contains(read_block, "cmd: /usr/sbin/auditctl -s") and support.block_contains(read_block, "register: hardening_audit_state_before"), "audit state read", "the read handler does not run auditctl -s into hardening_audit_state_before") {
+    for problem in support.note(ansible.block_contains(read_block, "cmd: /usr/sbin/auditctl -s") and ansible.block_contains(read_block, "register: hardening_audit_state_before"), "audit state read", "the read handler does not run auditctl -s into hardening_audit_state_before") {
         result.append(problem)
     }
-    for problem in support.note(support.block_contains(clear_block, "cmd: /usr/sbin/auditctl -D") and support.block_contains(clear_block, "'enabled 2' not in (hardening_audit_state_before.stdout | default(''))"), "audit clear guard", "the clear is not guarded by the state read") {
+    for problem in support.note(ansible.block_contains(clear_block, "cmd: /usr/sbin/auditctl -D") and ansible.block_contains(clear_block, "'enabled 2' not in (hardening_audit_state_before.stdout | default(''))"), "audit clear guard", "the clear is not guarded by the state read") {
         result.append(problem)
     }
     for problem in support.note(read_index >= 0 and clear_index >= 0 and reload_index >= 0 and read_index < clear_index and clear_index < reload_index, "audit handler order", "the handlers are not ordered read, clear, reload") {
@@ -153,10 +154,10 @@ public function check_audit_handler(root: path) -> list<string> {
     }
     let mutable queued = 0
     let mutable missing = 0
-    for block in support.named_blocks(tasks.lines()) {
-        if support.block_contains(block, reload_name) {
+    for block in ansible.named_blocks(tasks.lines()) {
+        if ansible.block_contains(block, reload_name) {
             queued = queued + 1
-            if not support.block_contains(block, read_name) or not support.block_contains(block, clear_name) {
+            if not ansible.block_contains(block, read_name) or not ansible.block_contains(block, clear_name) {
                 missing = missing + 1
             }
         }
@@ -166,10 +167,10 @@ public function check_audit_handler(root: path) -> list<string> {
     }
     let mutable cleared = 0
     let mutable unread = 0
-    for block in support.named_blocks(tasks.lines()) {
-        if support.block_contains(block, clear_name) {
+    for block in ansible.named_blocks(tasks.lines()) {
+        if ansible.block_contains(block, clear_name) {
             cleared = cleared + 1
-            if not support.block_contains(block, read_name) {
+            if not ansible.block_contains(block, read_name) {
                 unread = unread + 1
             }
         }
@@ -177,7 +178,7 @@ public function check_audit_handler(root: path) -> list<string> {
     for problem in support.note(cleared >= 1 and unread == 0, "audit clear is queued with the state read", "{unread} of {cleared} clear notifier(s) do not notify the state read") {
         result.append(problem)
     }
-    for problem in support.note(not support.block_contains(reload_block, clear_name), "audit clear is not requeued", "the reload handler notifies the clear, which runs it after the reload") {
+    for problem in support.note(not ansible.block_contains(reload_block, clear_name), "audit clear is not requeued", "the reload handler notifies the clear, which runs it after the reload") {
         result.append(problem)
     }
     return result
@@ -209,7 +210,7 @@ public function check_grub_title(root: path) -> list<string> {
     for problem in support.note(specs_title, "grub title contract", "the argument specs do not declare hardening_grub_title") {
         result.append(problem)
     }
-    let block = support.task_block(tasks.lines(), "The boot menu does not append GNU/Linux")
+    let block = ansible.task_block(tasks.lines(), "The boot menu does not append GNU/Linux")
     let mutable regexp = ""
     let mutable replacement = ""
     for line in block {
@@ -292,187 +293,47 @@ public function check_grub_title(root: path) -> list<string> {
             }
         }
     }
-    let read_block = support.task_block(tasks.lines(), "The boot menu title is read back")
-    let assert_block = support.task_block(tasks.lines(), "The boot menu names no distribution suffix")
-    let read_back = support.block_has_line(read_block, "cmd: grep -c GNU/Linux /boot/grub/grub.cfg") and support.block_contains(read_block, "register: hardening_boot_menu")
-    let asserted = support.block_contains(assert_block, "hardening_boot_menu.stdout | default('') | trim | int == 0")
+    let read_block = ansible.task_block(tasks.lines(), "The boot menu title is read back")
+    let assert_block = ansible.task_block(tasks.lines(), "The boot menu names no distribution suffix")
+    let read_back = ansible.block_has_line(read_block, "cmd: grep -c GNU/Linux /boot/grub/grub.cfg") and ansible.block_contains(read_block, "register: hardening_boot_menu")
+    let asserted = ansible.block_contains(assert_block, "hardening_boot_menu.stdout | default('') | trim | int == 0")
     for problem in support.note(read_back and asserted, "grub title read-back", "tasks/main.yml does not read grep -c GNU/Linux back, or does not assert the zero count") {
         result.append(problem)
     }
     return result
 }
 
-public function check_git(root: path) -> list<string> {
-    let defaults = support.read_text(root, "roles/git/defaults/main.yml")
-    let specs = support.read_text(root, "roles/git/meta/argument_specs.yml")
-    let tasks = support.read_text(root, "roles/git/tasks/main.yml")
-    let site = support.read_text(root, "playbooks/site.yml")
-    let catalog = support.read_text(root, "roles/README.md")
-    let settings = [
-        "init.defaultBranch: main",
-        "user.useConfigOnly: \"true\"",
-        "fetch.prune: \"true\"",
-        "pull.rebase: \"true\"",
-        "push.autoSetupRemote: \"true\"",
-        "color.ui: auto"
-    ]
+public function check_firewall(root: path) -> list<string> {
+    let tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let block = ansible.task_block(tasks.lines(), "name: nftables")
+    let started = ansible.block_contains(block, "state: started") and ansible.block_contains(block, "enabled: true")
+    let state_block = ansible.task_block(tasks.lines(), "The firewall service state is read")
+    let assert_block = ansible.task_block(tasks.lines(), "The firewall service is running")
+    let readback = ansible.block_contains(state_block, "cmd: systemctl is-active nftables") and ansible.block_contains(state_block, "register: security_nftables_state")
+    let asserted = ansible.block_contains(assert_block, "security_nftables_state.stdout | trim == 'active'") and ansible.block_contains(assert_block, "must be started, not only enabled")
+    let boot_proof = tasks.contains("workstation-firewall-check")
+    return support.note(started and readback and asserted and boot_proof, "firewall unit is started and proved", "roles/security does not start nftables, read the running state back and assert it active, or install the post-boot check")
+}
+
+public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
-    let defaults_block = support.option_block(defaults.lines(), "git_system_settings", "")
-    let mutable missing: list<string> = []
-    for setting in settings {
-        let mutable found = false
-        for line in defaults_block {
-            if support.setting_line(line, setting) {
-                found = true
-            }
-        }
-        if not found {
-            missing.append(setting)
-        }
-    }
-    for problem in support.note(missing.length() == 0, "git role defaults", missing.join(", ")) {
+    for problem in check_askpass(root) {
         result.append(problem)
     }
-    let specs_block = support.option_block(specs.lines(), "git_system_settings", "      ")
-    let mutable spec_missing: list<string> = []
-    for setting in settings {
-        let mutable found = false
-        for line in specs_block {
-            if support.setting_line(line, setting) {
-                found = true
-            }
-        }
-        if not found {
-            spec_missing.append(setting)
-        }
-    }
-    for problem in support.note(spec_missing.length() == 0, "git role contract", spec_missing.join(", ")) {
+    for problem in check_ssh_agent_cache(root) {
         result.append(problem)
     }
-    let mutable defaults_name = false
-    let mutable defaults_email = false
-    for line in defaults.lines() {
-        if line.trim_whitespace() == "git_user_name: \"\"" {
-            defaults_name = true
-        }
-        if line.trim_whitespace() == "git_user_email: \"\"" {
-            defaults_email = true
-        }
-    }
-    let mutable specs_name = false
-    let mutable specs_email = false
-    for line in specs.lines() {
-        if line == "      git_user_name:" {
-            specs_name = true
-        }
-        if line == "      git_user_email:" {
-            specs_email = true
-        }
-    }
-    let identity_contract = defaults_name and defaults_email and specs_name and specs_email
-    let mutable name_key = false
-    let mutable email_key = false
-    for line in support.option_block(defaults.lines(), "git_identity", "") {
-        if line.trim_whitespace().starts_with("user.name:") {
-            name_key = true
-        }
-        if line.trim_whitespace().starts_with("user.email:") {
-            email_key = true
-        }
-    }
-    for problem in support.note(identity_contract and name_key and email_key, "git role identity contract", "the Git identity variables or git_identity keys are missing") {
+    for problem in check_ssh_client_kept(root) {
         result.append(problem)
     }
-    let mutable developer_line = -1
-    let mutable git_line = -1
-    let mutable index = 0
-    for line in site.lines() {
-        if line.trim_whitespace() == "- role: developer" {
-            developer_line = index
-        }
-        if line.trim_whitespace() == "- role: git" {
-            git_line = index
-        }
-        index = index + 1
-    }
-    for problem in support.note(git_line >= 0 and developer_line >= 0 and git_line > developer_line, "git role in the play", "playbooks/site.yml does not run the git role after developer") {
+    for problem in check_audit_handler(root) {
         result.append(problem)
     }
-    let mutable catalog_ok = false
-    for line in catalog.lines() {
-        if line.starts_with("| `git` |") and line.contains("| implemented |") {
-            catalog_ok = true
-        }
-    }
-    for problem in support.note(catalog_ok, "git role catalog", "roles/README.md has no implemented git row") {
+    for problem in check_grub_title(root) {
         result.append(problem)
     }
-    let mutable system_write = false
-    let mutable global_write = false
-    for line in tasks.lines() {
-        if line.contains("--system") and line.contains("--replace-all") {
-            system_write = true
-        }
-        if line.contains("--global") and line.contains("--replace-all") {
-            global_write = true
-        }
-    }
-    for problem in support.note(system_write and global_write, "git role scopes", "roles/git/tasks/main.yml has no --system and --global write") {
+    for problem in check_firewall(root) {
         result.append(problem)
     }
     return result
-}
-
-public function check_boot_order(root: path) -> list<string> {
-    let site = support.read_text(root, "playbooks/site.yml")
-    let mutable network_line = -1
-    let mutable reboot_line = -1
-    let mutable resolver_line = -1
-    let mutable index = 0
-    for line in site.lines() {
-        if line.trim_whitespace() == "- role: network" {
-            network_line = index
-        }
-        if line.trim_whitespace() == "- name: The machine reboots into the declared network" {
-            reboot_line = index
-        }
-        if line.trim_whitespace() == "- role: resolver" {
-            resolver_line = index
-        }
-        index = index + 1
-    }
-    return support.note(network_line >= 0 and reboot_line >= 0 and resolver_line >= 0 and network_line < reboot_line and reboot_line < resolver_line, "boot reboot before the desktop roles", "playbooks/site.yml does not reboot between the network role and the resolver role")
-}
-
-public function check_boot_connect(root: path) -> list<string> {
-    let site = support.read_text(root, "playbooks/site.yml")
-    let play_var = support.play_vars_contains(site.lines(), "ansible_host")
-    let block = support.task_block(site.lines(), "ansible_host:")
-    let guarded = support.block_contains(block, "ansible.builtin.set_fact:") and support.block_contains(block, "workstation_boot_proof | default(false) | bool") and support.block_contains(block, "not ansible_check_mode")
-    return support.note(not play_var and guarded, "boot connect keeps the inventory address", "playbooks/site.yml overrides ansible_host without the reboot proof, or the reconnect fact is not guarded by the boot proof and check mode")
-}
-
-public function check_userns_scope(root: path) -> list<string> {
-    let site = support.read_text(root, "playbooks/site.yml")
-    let fact_block = support.task_block(site.lines(), "workstation_userns_expected")
-    let assert_block = support.task_block(site.lines(), "The unprivileged user namespace value is the one the roles declare")
-    let derived = support.block_contains(fact_block, "hardening_unprivileged_userns_clone") and support.block_contains(fact_block, "workstation_userns_expected")
-    let scoped = support.block_contains(assert_block, "workstation_userns_expected") and not support.block_contains(assert_block, "hardening_unprivileged_userns_clone")
-    let fact_line = support.block_start(site.lines(), "The namespace value the roles declare is kept for the boot proof")
-    let desktop_line = support.block_start(site.lines(), "Workstation desktop")
-    let assert_line = support.block_start(site.lines(), "The unprivileged user namespace value is the one the roles declare")
-    let placed = fact_line >= 0 and desktop_line >= 0 and assert_line >= 0 and fact_line < desktop_line and desktop_line < assert_line
-    return support.note(derived and scoped and placed, "userns assert keeps its value in scope", "the namespace assert templates a role default from another play, or the expected value is not derived before the desktop play")
-}
-
-public function check_firewall(root: path) -> list<string> {
-    let tasks = support.read_text(root, "roles/security/tasks/main.yml")
-    let block = support.task_block(tasks.lines(), "name: nftables")
-    let started = support.block_contains(block, "state: started") and support.block_contains(block, "enabled: true")
-    let state_block = support.task_block(tasks.lines(), "The firewall service state is read")
-    let assert_block = support.task_block(tasks.lines(), "The firewall service is running")
-    let readback = support.block_contains(state_block, "cmd: systemctl is-active nftables") and support.block_contains(state_block, "register: security_nftables_state")
-    let asserted = support.block_contains(assert_block, "security_nftables_state.stdout | trim == 'active'") and support.block_contains(assert_block, "must be started, not only enabled")
-    let boot_proof = tasks.contains("workstation-firewall-check")
-    return support.note(started and readback and asserted and boot_proof, "firewall unit is started and proved", "roles/security does not start nftables, read the running state back and assert it active, or install the post-boot check")
 }

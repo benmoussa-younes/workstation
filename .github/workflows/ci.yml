@@ -65,14 +65,9 @@ jobs:
           scripts check tools/scripts/binaries/gate.scs
           scripts check tools/scripts/binaries/release.scs
           scripts check tools/scripts/binaries/verify-release.scs
-          scripts check --module tools/scripts/modules/repo.scs
-          scripts check --module tools/scripts/modules/secrets.scs
-          scripts check --module tools/scripts/modules/verdict.scs
-          scripts check --module tools/scripts/modules/gate-support.scs
-          scripts check --module tools/scripts/modules/gate-tree.scs
-          scripts check --module tools/scripts/modules/gate-release.scs
-          scripts check --module tools/scripts/modules/gate-roles.scs
-          scripts check --module tools/scripts/modules/gate-lint.scs
+          for module in tools/scripts/modules/*.scs; do
+            scripts check --module "$module"
+          done
 
       - name: Gate
         run: scripts run tools/scripts/binaries/gate.scs

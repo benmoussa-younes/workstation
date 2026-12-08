@@ -1,19 +1,17 @@
 #!/usr/bin/scripts run
 
-import "gate-support" as support
+import "report" as support
 
-public function check_lint(root: path) -> list<string> {
-    let mutable result: list<string> = []
+public function check_ansible_lint(root: path) -> list<string> {
+    let mutable result: list<string> = check_lint_floor(root)
     for problem in support.execute(root, process.request("ansible-lint", ["playbooks", "roles"]), "ansible-lint") {
         result.append(problem)
     }
-    for problem in support.execute(root, process.request("yamllint", ["-c", ".yamllint", "roles", "playbooks", "inventories"]), "yamllint") {
-        result.append(problem)
-    }
-    for problem in support.execute(root, process.request("reuse", ["lint"]), "reuse lint") {
-        result.append(problem)
-    }
     return result
+}
+
+public function check_yamllint(root: path) -> list<string> {
+    return support.execute(root, process.request("yamllint", ["-c", ".yamllint", "roles", "playbooks", "inventories"]), "yamllint")
 }
 
 public function check_lint_floor(root: path) -> list<string> {
@@ -29,14 +27,4 @@ public function check_lint_floor(root: path) -> list<string> {
         }
     }
     return support.note(pins.length() > 0 and drifted == 0, "ansible-lint floor", "CONTRIBUTING.md documents `{documented}`; the workflow pins {pinned}")
-}
-
-public function check_syntax(root: path) -> list<string> {
-    let mutable result: list<string> = []
-    for playbook in ["playbooks/site.yml"] {
-        for problem in support.execute(root, process.request("ansible-playbook", ["--syntax-check", playbook]), "syntax " + playbook) {
-            result.append(problem)
-        }
-    }
-    return result
 }
