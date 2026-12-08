@@ -88,17 +88,20 @@ jobs:
           scripts check tools/scripts/binaries/gate.scs
           scripts check tools/scripts/binaries/release.scs
           scripts check tools/scripts/binaries/verify-release.scs
-          scripts check --module tools/scripts/modules/repo.scs
-          scripts check --module tools/scripts/modules/secrets.scs
-          scripts check --module tools/scripts/modules/verdict.scs
-          scripts check --module tools/scripts/modules/gate-support.scs
-          scripts check --module tools/scripts/modules/gate-tree.scs
-          scripts check --module tools/scripts/modules/gate-release.scs
-          scripts check --module tools/scripts/modules/gate-roles.scs
-          scripts check --module tools/scripts/modules/gate-lint.scs
+          for module in tools/scripts/modules/*.scs; do
+            scripts check --module "$module"
+          done
 
       - name: Gate
-        run: scripts run tools/scripts/binaries/gate.scs
+        run: scripts run tools/scripts/binaries/gate.scs --log "$RUNNER_TEMP/gate.log"
+
+      - name: Upload the gate log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-log
+          path: ${{ runner.temp }}/gate.log
+          retention-days: 7
 
       - name: Verify tag matches VERSION
         run: test "$(cat VERSION)" = "${TAG#v}"

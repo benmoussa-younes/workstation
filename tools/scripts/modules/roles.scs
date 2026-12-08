@@ -1,0 +1,339 @@
+#!/usr/bin/scripts run
+
+import "ansible" as ansible
+import "report" as support
+
+public function check_askpass(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/security/defaults/main.yml")
+    let specs = support.read_text(root, "roles/security/meta/argument_specs.yml")
+    let tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let packages = ["ssh-askpass", "ssh-askpass-gnome", "ssh-askpass-fullscreen"]
+    let mutable result: list<string> = []
+    let mutable missing: list<string> = []
+    for package in packages {
+        let mutable found = false
+        for line in ansible.option_block(defaults.lines(), "security_ssh_client_askpass_packages", "") {
+            if line.trim_whitespace() == "- " + package {
+                found = true
+            }
+        }
+        if not found {
+            missing.append(package)
+        }
+    }
+    for problem in support.note(missing.length() == 0, "security askpass packages", missing.join(", ")) {
+        result.append(problem)
+    }
+    let mutable spec_missing: list<string> = []
+    for package in packages {
+        let mutable found = false
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_askpass_packages", "      ") {
+            if line.trim_whitespace() == "- " + package {
+                found = true
+            }
+        }
+        if not found {
+            spec_missing.append(package)
+        }
+    }
+    for problem in support.note(spec_missing.length() == 0, "security askpass contract", spec_missing.join(", ")) {
+        result.append(problem)
+    }
+    let name_line = "name: \"\{\{ security_ssh_client_askpass_packages \}\}\""
+    let mutable apt = false
+    let mutable present = false
+    for line in ansible.task_block(tasks.lines(), name_line) {
+        if line.trim_whitespace() == "ansible.builtin.apt:" {
+            apt = true
+        }
+        if line.trim_whitespace() == "state: present" {
+            present = true
+        }
+    }
+    for problem in support.note(apt and present, "security askpass install", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_packages with state present") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_ssh_agent_cache(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/security/defaults/main.yml")
+    let specs = support.read_text(root, "roles/security/meta/argument_specs.yml")
+    let template = support.read_text(root, "roles/security/templates/ssh-client-security.conf.j2")
+    let tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let mutable result: list<string> = []
+    let mutable spec_default = false
+    for line in ansible.option_block(specs.lines(), "security_ssh_client_add_keys_to_agent", "      ") {
+        if line.trim_whitespace() == "default: \"\"" {
+            spec_default = true
+        }
+    }
+    for problem in support.note(defaults.contains("security_ssh_client_add_keys_to_agent: \"\"") and spec_default, "ssh agent cache contract", "the client defaults and argument specs do not declare an empty security_ssh_client_add_keys_to_agent") {
+        result.append(problem)
+    }
+    let mutable match_user = false
+    for line in template.lines() {
+        if line.trim_whitespace().starts_with("Match user ") {
+            match_user = true
+        }
+    }
+    for problem in support.note(template.contains("security_ssh_client_add_keys_to_agent | string | length") and template.contains("Match localuser") and template.contains("AddKeysToAgent") and not match_user, "ssh agent cache template", "the client template has no conditional Match localuser AddKeysToAgent block, or it uses Match user") {
+        result.append(problem)
+    }
+    let mutable read_back = false
+    for line in ansible.task_block(tasks.lines(), "addkeystoagent no") {
+        if line.contains("addkeystoagent false") {
+            read_back = true
+        }
+    }
+    let mutable root_scoped = false
+    for line in ansible.task_block(tasks.lines(), "security_ssh_client_agent_cache_root") {
+        if line.trim_whitespace() == "become_user: root" {
+            root_scoped = true
+        }
+    }
+    for problem in support.note(read_back and root_scoped, "ssh agent cache read-back", "the role does not read addkeystoagent no and false back as a second account") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_ssh_client_kept(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/security/defaults/main.yml")
+    let specs = support.read_text(root, "roles/security/meta/argument_specs.yml")
+    let tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let mutable result: list<string> = []
+    let mutable defaults_kept = false
+    for line in defaults.lines() {
+        if line == "security_ssh_client_kept: []" {
+            defaults_kept = true
+        }
+    }
+    let mutable specs_kept = false
+    for line in specs.lines() {
+        if line == "      security_ssh_client_kept:" {
+            specs_kept = true
+        }
+    }
+    for problem in support.note(defaults_kept and specs_kept, "security kept drop-ins", "the kept list is not declared in the defaults and the argument specs") {
+        result.append(problem)
+    }
+    let mutable union = false
+    for line in ansible.task_block(tasks.lines(), "security_ssh_client_declared") {
+        if line.trim_whitespace() == "\{\{ [security_ssh_client_config_file] + security_ssh_client_kept \}\}" {
+            union = true
+        }
+    }
+    for problem in support.note(union, "security kept union", "the declared list does not union the kept paths") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_audit_handler(root: path) -> list<string> {
+    let handlers = support.read_text(root, "roles/hardening/handlers/main.yml")
+    let tasks = support.read_text(root, "roles/hardening/tasks/main.yml")
+    let read_name = "The audit state is read before the clear"
+    let clear_name = "The loaded ruleset is cleared before the declaration is applied"
+    let reload_name = "Reload the audit rules"
+    let read_block = ansible.task_block(handlers.lines(), read_name)
+    let clear_block = ansible.task_block(handlers.lines(), clear_name)
+    let reload_block = ansible.task_block(handlers.lines(), reload_name)
+    let read_index = ansible.block_start(handlers.lines(), read_name)
+    let clear_index = ansible.block_start(handlers.lines(), clear_name)
+    let reload_index = ansible.block_start(handlers.lines(), reload_name)
+    let mutable result: list<string> = []
+    for problem in support.note(ansible.block_contains(read_block, "cmd: /usr/sbin/auditctl -s") and ansible.block_contains(read_block, "register: hardening_audit_state_before"), "audit state read", "the read handler does not run auditctl -s into hardening_audit_state_before") {
+        result.append(problem)
+    }
+    for problem in support.note(ansible.block_contains(clear_block, "cmd: /usr/sbin/auditctl -D") and ansible.block_contains(clear_block, "'enabled 2' not in (hardening_audit_state_before.stdout | default(''))"), "audit clear guard", "the clear is not guarded by the state read") {
+        result.append(problem)
+    }
+    for problem in support.note(read_index >= 0 and clear_index >= 0 and reload_index >= 0 and read_index < clear_index and clear_index < reload_index, "audit handler order", "the handlers are not ordered read, clear, reload") {
+        result.append(problem)
+    }
+    let mutable queued = 0
+    let mutable missing = 0
+    for block in ansible.named_blocks(tasks.lines()) {
+        if ansible.block_contains(block, reload_name) {
+            queued = queued + 1
+            if not ansible.block_contains(block, read_name) or not ansible.block_contains(block, clear_name) {
+                missing = missing + 1
+            }
+        }
+    }
+    for problem in support.note(queued >= 1 and missing == 0, "audit clear is queued before the reload", "{missing} of {queued} rule task(s) do not notify the state read and the clear") {
+        result.append(problem)
+    }
+    let mutable cleared = 0
+    let mutable unread = 0
+    for block in ansible.named_blocks(tasks.lines()) {
+        if ansible.block_contains(block, clear_name) {
+            cleared = cleared + 1
+            if not ansible.block_contains(block, read_name) {
+                unread = unread + 1
+            }
+        }
+    }
+    for problem in support.note(cleared >= 1 and unread == 0, "audit clear is queued with the state read", "{unread} of {cleared} clear notifier(s) do not notify the state read") {
+        result.append(problem)
+    }
+    for problem in support.note(not ansible.block_contains(reload_block, clear_name), "audit clear is not requeued", "the reload handler notifies the clear, which runs it after the reload") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_grub_title(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/hardening/defaults/main.yml")
+    let tasks = support.read_text(root, "roles/hardening/tasks/main.yml")
+    let specs = support.read_text(root, "roles/hardening/meta/argument_specs.yml")
+    let mutable result: list<string> = []
+    let mutable title = ""
+    for line in defaults.lines() {
+        if line.trim_whitespace().starts_with("hardening_grub_title:") {
+            let captures = line.capture_groups("\"([^\"]+)\"").value_or([])
+            if captures.length() > 0 {
+                title = captures.get_at_index(1).value_or("")
+            }
+        }
+    }
+    for problem in support.note(title == "Workstation Edition", "grub title default", "hardening_grub_title is not the product title") {
+        result.append(problem)
+    }
+    let mutable specs_title = false
+    for line in specs.lines() {
+        if line.trim_whitespace().starts_with("hardening_grub_title:") {
+            specs_title = true
+        }
+    }
+    for problem in support.note(specs_title, "grub title contract", "the argument specs do not declare hardening_grub_title") {
+        result.append(problem)
+    }
+    let block = ansible.task_block(tasks.lines(), "The boot menu does not append GNU/Linux")
+    let mutable regexp = ""
+    let mutable replacement = ""
+    for line in block {
+        if line.trim_whitespace().starts_with("regexp:") {
+            let captures = line.capture_groups(r"'(.+)'").value_or([])
+            if captures.length() > 0 {
+                regexp = captures.get_at_index(1).value_or("")
+            }
+        }
+        if line.trim_whitespace().starts_with("replace:") {
+            let captures = line.capture_groups(r"'(.+)'").value_or([])
+            if captures.length() > 0 {
+                replacement = captures.get_at_index(1).value_or("")
+            }
+        }
+    }
+    for problem in support.note(regexp != "" and replacement == "OS=\"\{\{ hardening_grub_title \}\}\"", "grub title replace", "the title task does not replace with hardening_grub_title") {
+        result.append(problem)
+    }
+    let rendered = "OS=\"" + title + "\""
+    match filesystem.make_temporary_directory("workstation-gate-") {
+        ok(directory) => {
+            let fixture = directory / "10_linux"
+            let forms = "OS=\"$\{GRUB_DISTRIBUTOR\} GNU/Linux\"\nOS=\"$\{GRUB_DISTRIBUTOR\}\"\nOS=GNU/Linux\n"
+            match filesystem.write_file_overwrite(forms, fixture) {
+                ok(_) => {
+                    let expression = "s#" + regexp + "#" + rendered + "#g"
+                    match process.run(process.request("sed", ["-E", "-i", expression, fixture.to_string()])) {
+                        ok(completed) => {
+                            if completed.exit_code != 0 {
+                                for problem in support.note(false, "grub title sandbox", "sed exit {completed.exit_code}: {completed.standard_error.trim_whitespace()}") {
+                                    result.append(problem)
+                                }
+                            } else {
+                                match filesystem.read_file(fixture) {
+                                    ok(text) => {
+                                        let mutable replaced = 0
+                                        let mutable leftover = 0
+                                        for line in text.lines() {
+                                            if line.contains("Workstation Edition") {
+                                                replaced = replaced + 1
+                                            }
+                                            if line.contains("GNU/Linux") {
+                                                leftover = leftover + 1
+                                            }
+                                        }
+                                        for problem in support.note(replaced == 3 and leftover == 0, "grub title sandbox", "{replaced}/3 shipped forms replaced; {leftover} still carry GNU/Linux") {
+                                            result.append(problem)
+                                        }
+                                    }
+                                    error(failure) => {
+                                        for problem in support.note(false, "grub title sandbox", "cannot read the fixture: {failure.kind}") {
+                                            result.append(problem)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        error(failure) => {
+                            for problem in support.note(false, "grub title sandbox", "cannot run sed: {failure.kind}") {
+                                result.append(problem)
+                            }
+                        }
+                    }
+                }
+                error(failure) => {
+                    for problem in support.note(false, "grub title sandbox", "cannot write the fixture: {failure.kind}") {
+                        result.append(problem)
+                    }
+                }
+            }
+            match filesystem.remove_directory_tree(directory) {
+                ok(_) => {}
+                error(_) => {}
+            }
+        }
+        error(failure) => {
+            for problem in support.note(false, "grub title sandbox", "cannot create a temporary directory: {failure.kind}") {
+                result.append(problem)
+            }
+        }
+    }
+    let read_block = ansible.task_block(tasks.lines(), "The boot menu title is read back")
+    let assert_block = ansible.task_block(tasks.lines(), "The boot menu names no distribution suffix")
+    let read_back = ansible.block_has_line(read_block, "cmd: grep -c GNU/Linux /boot/grub/grub.cfg") and ansible.block_contains(read_block, "register: hardening_boot_menu")
+    let asserted = ansible.block_contains(assert_block, "hardening_boot_menu.stdout | default('') | trim | int == 0")
+    for problem in support.note(read_back and asserted, "grub title read-back", "tasks/main.yml does not read grep -c GNU/Linux back, or does not assert the zero count") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_firewall(root: path) -> list<string> {
+    let tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let block = ansible.task_block(tasks.lines(), "name: nftables")
+    let started = ansible.block_contains(block, "state: started") and ansible.block_contains(block, "enabled: true")
+    let state_block = ansible.task_block(tasks.lines(), "The firewall service state is read")
+    let assert_block = ansible.task_block(tasks.lines(), "The firewall service is running")
+    let readback = ansible.block_contains(state_block, "cmd: systemctl is-active nftables") and ansible.block_contains(state_block, "register: security_nftables_state")
+    let asserted = ansible.block_contains(assert_block, "security_nftables_state.stdout | trim == 'active'") and ansible.block_contains(assert_block, "must be started, not only enabled")
+    let boot_proof = tasks.contains("workstation-firewall-check")
+    return support.note(started and readback and asserted and boot_proof, "firewall unit is started and proved", "roles/security does not start nftables, read the running state back and assert it active, or install the post-boot check")
+}
+
+public function check(root: path) -> list<string> {
+    let mutable result: list<string> = []
+    for problem in check_askpass(root) {
+        result.append(problem)
+    }
+    for problem in check_ssh_agent_cache(root) {
+        result.append(problem)
+    }
+    for problem in check_ssh_client_kept(root) {
+        result.append(problem)
+    }
+    for problem in check_audit_handler(root) {
+        result.append(problem)
+    }
+    for problem in check_grub_title(root) {
+        result.append(problem)
+    }
+    for problem in check_firewall(root) {
+        result.append(problem)
+    }
+    return result
+}

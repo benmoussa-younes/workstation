@@ -2,129 +2,166 @@
 
 import "../modules/verdict" as verdict
 import "../modules/repo" as repo
+import "../modules/contract" as contract
 import "../modules/gate-tree" as tree
-import "../modules/gate-release" as release
+import "../modules/gate-secrets" as secrets
+import "../modules/gate-syntax" as syntax
+import "../modules/gate-licence" as licence
+import "../modules/gate-archive" as archive
 import "../modules/gate-roles" as roles
 import "../modules/gate-lint" as lint
+import "../modules/gate-shellcheck" as shellcheck
+import "../modules/gate-self" as gate_self
+
+function usage() -> string {
+    return "usage: gate.scs [all|" + contract.mandatory().join("|") + "] [--log <path>]"
+}
+
+function refuse(message: string, argument: string) -> unit {
+    io.write_standard_error_line("gate: " + message + " " + json.encode(argument).value_or("\"?\""))
+    io.write_standard_error_line(usage())
+    process.exit_with_code(2)
+}
+
+function print_help() -> unit {
+    io.write_standard_output_line(usage())
+    io.write_standard_output_line("  all   every check (default)")
+    io.write_standard_output_line("  self  every check, then prove the contract")
+    io.write_standard_output_line("  --list  print the mandatory checks")
+    io.write_standard_output_line("  --log <path>  write the step log there")
+}
+
+function run_check(name: string, root: path) -> list<string> {
+    if name == "tree" {
+        return tree.check(root)
+    }
+    if name == "secrets" {
+        return secrets.check(root)
+    }
+    if name == "syntax" {
+        return syntax.check(root)
+    }
+    if name == "ansible-lint" {
+        return lint.check_ansible_lint(root)
+    }
+    if name == "yamllint" {
+        return lint.check_yamllint(root)
+    }
+    if name == "roles" {
+        return roles.check(root)
+    }
+    if name == "archive" {
+        return archive.check(root)
+    }
+    if name == "reuse" {
+        return licence.check(root)
+    }
+    if name == "shellcheck" {
+        return shellcheck.check(root)
+    }
+    return []
+}
 
 let root: path = repo.root_path_from(process.script_path())
-let commands = ["all", "tree", "release", "roles", "lint"]
+let mandatory = contract.mandatory()
 let mutable command = "all"
 let mutable selected = false
+let mutable log_file = ""
+let mutable log_expected = false
 
 for argument in process.arguments() {
-    if argument == "--help" or argument == "-h" {
-        io.write_standard_output_line("usage: gate.scs [all|tree|release|roles|lint]")
-        io.write_standard_output_line("  all      every check (default)")
-        io.write_standard_output_line("  tree     paths, required files, secret shapes")
-        io.write_standard_output_line("  release  version, identity, licences, archive")
-        io.write_standard_output_line("  roles    role contracts")
-        io.write_standard_output_line("  lint     ansible-lint, yamllint, reuse, syntax")
-        io.write_standard_output_line("  --list   print the subcommands")
+    if log_expected {
+        log_file = argument
+        log_expected = false
+    } else if argument == "--log" {
+        log_expected = true
+    } else if argument == "--help" or argument == "-h" or argument == "help" {
+        print_help()
         process.exit_with_code(0)
     } else if argument == "--list" {
-        io.write_standard_output_line(commands.join(" "))
+        io.write_standard_output_line(mandatory.join(" "))
         process.exit_with_code(0)
     } else if argument.starts_with("-") {
-        io.write_standard_error_line("gate: unknown option {argument}")
-        process.exit_with_code(2)
+        refuse("unknown option", argument)
     } else if selected {
-        io.write_standard_error_line("gate: one subcommand only")
-        process.exit_with_code(2)
+        refuse("one subcommand only", argument)
+    } else if argument != "all" and not mandatory.contains(argument) {
+        refuse("unknown subcommand", argument)
     } else {
         command = argument
         selected = true
     }
 }
 
-if not commands.contains(command) {
-    io.write_standard_error_line("gate: unknown subcommand {command}")
-    process.exit_with_code(2)
+if log_expected {
+    refuse("option --log needs a path", "--log")
 }
 
-let mutable failures: list<string> = []
-
-if command == "all" or command == "tree" {
-    for problem in tree.check_paths(root) {
-        failures.append(problem)
+let full_run = command == "all" or command == "self"
+let mutable selected_names: list<string> = []
+if full_run {
+    for name in mandatory {
+        if name != "self" {
+            selected_names.append(name)
+        }
     }
-    for problem in tree.check_required(root) {
-        failures.append(problem)
-    }
+} else {
+    selected_names.append(command)
 }
 
-if command == "all" or command == "release" {
-    for problem in release.check_version(root) {
-        failures.append(problem)
-    }
-    for problem in release.check_identity(root) {
-        failures.append(problem)
-    }
-}
-
-if command == "all" or command == "roles" {
-    for problem in roles.check_askpass(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_ssh_agent_cache(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_ssh_client_kept(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_audit_handler(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_grub_title(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_git(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_boot_order(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_boot_connect(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_userns_scope(root) {
-        failures.append(problem)
-    }
-    for problem in roles.check_firewall(root) {
-        failures.append(problem)
+let mutable results: list<string> = []
+let mutable executed: list<string> = []
+for name in selected_names {
+    let lines = run_check(name, root)
+    if lines.length() > 0 {
+        executed.append(name)
+        for line in lines {
+            results.append(line)
+        }
+    } else {
+        for line in verdict.finding(false, name, "no verdict") {
+            results.append(line)
+        }
     }
 }
 
-if command == "all" or command == "release" {
-    for problem in release.check_licences(root, true) {
-        failures.append(problem)
+if full_run {
+    for line in gate_self.check(root, executed) {
+        results.append(line)
     }
 }
 
-if command == "all" or command == "tree" {
-    for problem in tree.check_secrets(root) {
-        failures.append(problem)
+let log = repo.log_path(root, log_file)
+let mutable log_problem = ""
+match filesystem.make_directory_tree(log.parent()) {
+    ok(_) => {}
+    error(failure) => {
+        log_problem = "log: cannot create " + log.parent().to_string() + ": " + failure.kind
     }
 }
-
-if command == "all" or command == "lint" {
-    for problem in lint.check_lint_floor(root) {
-        failures.append(problem)
-    }
-    for problem in lint.check_lint(root) {
-        failures.append(problem)
-    }
-    for problem in lint.check_syntax(root) {
-        failures.append(problem)
+if log_problem == "" {
+    match filesystem.write_file_overwrite(results.join("\n") + "\n", log) {
+        ok(_) => {}
+        error(failure) => {
+            log_problem = "log: cannot write " + log.to_string() + ": " + failure.kind
+        }
     }
 }
-
-if command == "all" or command == "release" {
-    for problem in release.check_archive(root) {
-        failures.append(problem)
-    }
+if log_problem != "" {
+    io.write_standard_error_line("gate: " + verdict.one_line(log_problem))
 }
 
-let success = failures.length() == 0
-io.write_standard_output_line(verdict.line(success))
+let success = verdict.all_passed(results) and log_problem == ""
+if success {
+    io.write_standard_output_line(verdict.line(true))
+} else {
+    let mutable first = verdict.first_failure(results)
+    if first == "" {
+        first = log_problem
+    }
+    if first == "" {
+        first = "unknown"
+    }
+    io.write_standard_output_line(verdict.failure_line(first, log.to_string()))
+}
 process.exit_with_code(verdict.code(success))

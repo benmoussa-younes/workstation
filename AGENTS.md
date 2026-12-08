@@ -5,6 +5,8 @@ into a GNOME desktop on Wayland, shipped as the collection
 `benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
 the role contracts true and passes the gate.
 
+Gate profile: ansible. The `gate` skill names the profile's mandatory checks.
+
 ## Build and test
 
 ```sh
@@ -15,16 +17,21 @@ scripts check tools/scripts/binaries/gate.scs
 scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
 ```
 
-The gate takes `all` (default), `tree`, `release`, `roles` or `lint`; `--help`
-prints the subcommands.
+The gate takes `all` (default), one of the contract's check names, or `self`;
+`--list` prints the check names and `--help` the usage. It writes the PASS and
+FAIL lines to `$TMPDIR/opencode/workstation/logs/gate.log` (`--log <path>`
+overrides it) and prints one verdict line. `self` proves that every mandatory
+check ran and that the executed count matches the contract.
 
-The gate is the repository's single local entry point: the tree, the version,
-the licences, the collection archive, the secret shapes, the ansible-lint floor
-and the role contracts (the SSH askpass packages, the agent cache, the kept
-client drop-ins, the audit handler order, the GRUB title, the Git role), then
-`ansible-lint`, `yamllint`, `reuse lint` and the playbooks' syntax. It does not
-change tracked files. CI adds `ansible-test sanity --python 3.13` and a
-whole-repository `ansible-lint`; a red check blocks the merge.
+The gate is the repository's single local entry point: the tree, the secret
+shapes, the playbook and inventory syntax, `ansible-lint` with its pinned
+floor, `yamllint`, the role contracts (the SSH askpass packages, the agent
+cache, the kept client drop-ins, the audit handler order, the GRUB title, the
+Git role, the play wiring), the galaxy archive with the release version and
+identity, `reuse` with the licence texts, and shellcheck when the tree ships a
+shell file. It does not change tracked files. CI adds `ansible-test sanity
+--python 3.13` and a whole-repository `ansible-lint`; a red check blocks the
+merge.
 
 ## Layout
 

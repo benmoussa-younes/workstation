@@ -1,7 +1,6 @@
 #!/usr/bin/scripts run
 
-import "gate-support" as support
-import "secrets" as secrets
+import "report" as support
 
 public function check_paths(root: path) -> list<string> {
     let files = support.tracked_files(root)
@@ -57,6 +56,10 @@ public function check_required(root: path) -> list<string> {
     return support.note(missing.length() == 0, "required files", missing.join(", "))
 }
 
-public function check_secrets(root: path) -> list<string> {
-    return support.git_search(root, ["grep", "--cached", "-IniE", "-e", secrets.joined(), "--", ".", ":(exclude)tools", ":(exclude)LICENSES"], "no secret shape")
+public function check(root: path) -> list<string> {
+    let mutable result: list<string> = check_paths(root)
+    for problem in check_required(root) {
+        result.append(problem)
+    }
+    return result
 }
