@@ -1,5 +1,14 @@
 ---
 
+- name: The .NET group is the product boolean
+  ansible.builtin.assert:
+    that:
+      - "'dotnet' not in developer_tools"
+    fail_msg: >-
+      {{ inventory_hostname }} declares the `dotnet` tool group. .NET is the
+      `developer_dotnet_enabled` boolean now: Microsoft publishes no Debian 14
+      repository, so the group would fail on a 404 instead of a sentence.
+
 - name: The declared developer tools are known
   ansible.builtin.assert:
     that:
@@ -26,15 +35,6 @@
     cache_valid_time: "{{ developer_package_cache_valid_time }}"
   when: developer_packages | length > 0
 
-
-- name: The .NET group is the product boolean
-  ansible.builtin.assert:
-    that:
-      - "'dotnet' not in developer_tools"
-    fail_msg: >-
-      {{ inventory_hostname }} declares the `dotnet` tool group. .NET is the
-      `developer_dotnet_enabled` boolean now: Microsoft publishes no Debian 14
-      repository, so the group would fail on a 404 instead of a sentence.
 
 - name: The Debian identity is available for the .NET install
   ansible.builtin.assert:

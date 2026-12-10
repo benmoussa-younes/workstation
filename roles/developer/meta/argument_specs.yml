@@ -131,7 +131,10 @@ argument_specs:
       developer_dotnet_install_checksum:
         type: str
         required: false
-        description: The SHA-256 pin of `dotnet-install.sh`.
+        description: >-
+          The SHA-256 pin of `dotnet-install.sh`. Microsoft republishes that one
+          URL in place; when it rotates, the download fails the converge on the
+          checksum, and the pin is refreshed deliberately, never skipped.
       developer_dotnet_install_script:
         type: str
         required: false
