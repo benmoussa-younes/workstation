@@ -6,6 +6,7 @@ display_manager_alias: display-manager.service
 display_manager_config_dir: /etc/gdm3
 display_manager_config: /etc/gdm3/daemon.conf
 display_manager_greeter_defaults: /etc/gdm3/greeter.dconf-defaults
+display_manager_greeter_profile: Debian-gdm
 display_manager_autologin: false
 display_manager_autologin_user: ""
 

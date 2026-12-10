@@ -83,25 +83,7 @@
     owner: root
     group: root
     mode: "0644"
-  notify: Restart GDM
-
-- name: The GDM logo is read back
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: grep -F "logo='{{ display_manager_logo }}'" {{ display_manager_greeter_defaults }}
-  register: display_logo_declared
-  changed_when: false
-  failed_when: false
-  when: not ansible_check_mode
-
-- name: The login screen names the product's mark
-  ansible.builtin.assert:
-    that:
-      - display_logo_declared.rc == 0
-    fail_msg: >-
-      {{ inventory_hostname }}: `{{ display_manager_greeter_defaults }}` does
-      not name `{{ display_manager_logo }}`; the greeter would show its own
-      default. The file the key points at is installed by the `branding` role.
-  when: not ansible_check_mode
+  register: display_greeter_logo
 
 - name: GDM's background is declared
   ansible.builtin.blockinfile:
@@ -119,7 +101,49 @@
     group: root
     mode: "0644"
     create: true
-  notify: Restart GDM
+  register: display_greeter_background
+
+- name: The greeter database is compiled when a setting changed
+  ansible.builtin.systemd_service:
+    name: "{{ display_manager_service }}"
+    state: reloaded
+  when:
+    - not ansible_check_mode
+    - display_greeter_logo is changed or display_greeter_background is changed
+
+- name: The greeter's compiled settings are read
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    cmd: dconf read {{ item }}
+  environment:
+    DCONF_PROFILE: "{{ display_manager_greeter_profile }}"
+  loop:
+    - /org/gnome/login-screen/logo
+    - /org/gnome/desktop/background/picture-uri
+  register: display_greeter_compiled
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The greeter shows the product's mark and wallpaper
+  ansible.builtin.assert:
+    that:
+      - >-
+        (display_greeter_compiled.results[0].stdout | trim)
+        == "'" ~ display_manager_logo ~ "'"
+      - >-
+        (display_greeter_compiled.results[1].stdout | trim)
+        == "'file://" ~ display_manager_wallpaper ~ "'"
+    fail_msg: >-
+      {{ inventory_hostname }}: the greeter profile
+      `{{ display_manager_greeter_profile }}` answers
+      `{{ display_greeter_compiled.results[0].stdout | trim }}` and
+      `{{ display_greeter_compiled.results[1].stdout | trim }}`, not the
+      product's logo and wallpaper. The profile reads
+      /var/lib/gdm3/greeter-dconf-defaults, which GDM compiles from
+      /usr/share/gdm/dconf when it reloads; check that the packaged
+      `90-debian-settings` symlink still points at
+      {{ display_manager_greeter_defaults }}.
+  when: not ansible_check_mode
 
 - name: The autologin is declared in the file GDM reads
   ansible.builtin.lineinfile:
