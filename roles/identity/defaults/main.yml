@@ -4,7 +4,7 @@ identity_names:
   workstation-gnome: Workstation Edition
 identity_name: "{{ identity_names[identity_product] }}"
 
-identity_version: "0.5.7"
+identity_version: "0.6.0"
 
 identity_hostname: ""
 

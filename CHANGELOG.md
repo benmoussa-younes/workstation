@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+### Added
+
+- Debian 14 (forky) is a supported base beside Debian 13 (trixie). The play
+  reads `/etc/debian_version` once, accepts the numeric major (`13.8`, `14.0`)
+  and the codename marker (`forky/sid`), and sets `identity_debian_major` and
+  `identity_debian_release_name` for every role. `identity_debian_suite`
+  (`stable` or `testing`, default `stable`) is the site's declaration; a
+  machine whose marker names another suite, `12.4`, `sid` and `bookworm/sid`
+  are refused with a sentence naming both values.
+- `developer_dotnet_enabled` installs the .NET 10 SDK outside the developer
+  groups: Microsoft's official repository where the major is published (13),
+  and the vendor `dotnet-install.sh` with a pinned SHA-256 on 14, then
+  `dotnet --list-sdks` is read back.
+- `common_unattended_upgrades_enabled` (default true) writes
+  `APT::Periodic::Unattended-Upgrade "0"` when false: Debian 14 has no
+  `-security` suite, so the security-only origin list installs nothing.
+
+### Changed
+
+- `audio` withdraws `gstreamer1.0-vaapi` and `security` withdraws
+  `ssh-askpass-fullscreen` on Debian 14, where Debian no longer ships them; each
+  role installs its declared list minus a per-major map.
+- The `dotnet` developer tool group is gone: a site that still declares it is
+  refused with a sentence instead of installing nothing silently.
+- `display` reads the greeter's logo and wallpaper back from GDM's compiled
+  dconf database through the `Debian-gdm` profile, and reloads GDM to compile a
+  changed setting instead of restarting the display manager and ending the
+  autologin session. The keyfile grep proved only the input.
+- The play refuses ansible-core older than 2.20 on Debian 14, whose target
+  Python is 3.14; 2.19 targets Python 3.8 to 3.13. The collection's
+  `meta/runtime.yml` floor stays `>=2.19.0` for trixie.
+
+### Migration
+
+- Declare `identity_debian_suite` on every host, remove `dotnet` from
+  `developer_tools`, and set `developer_dotnet_enabled` where the SDK is wanted.
+
 ## [0.5.7] - 2026-12-04
 
 The `v0.5.6` tag names the pre-bump commit and produced no release: its
@@ -481,7 +520,8 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.5.7...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.0
 [0.5.7]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.7
 [0.5.5]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.5
 [0.5.4]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.4

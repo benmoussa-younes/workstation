@@ -1,7 +1,7 @@
 # AGENTS.md — Workstation
 
-Ansible roles that turn a freshly installed Debian 13 (trixie) amd64 machine
-into a GNOME desktop on Wayland, shipped as the collection
+Ansible roles that turn a freshly installed Debian 13 (trixie) or Debian 14
+(forky) amd64 machine into a GNOME desktop on Wayland, shipped as the collection
 `benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
 the role contracts true and passes the gate.
 
@@ -61,7 +61,7 @@ merge.
 
 ## Repository facts
 
-- The collection is `benmoussa.workstation`, version `0.5.7`.
+- The collection is `benmoussa.workstation`, version `0.6.0`.
 - The product code is `AGPL-3.0-or-later`; the documentation is
   `CC-BY-SA-4.0`; the Plymouth theme is `GPL-2.0-or-later`.
 - A release is a signed tag `v<version>` and three assets: the collection
