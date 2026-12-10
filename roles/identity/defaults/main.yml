@@ -8,6 +8,8 @@ identity_version: "0.5.7"
 
 identity_hostname: ""
 
+identity_debian_suite: stable
+
 
 identity_update_motd_scripts: /etc/update-motd.d
 

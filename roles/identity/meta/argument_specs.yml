@@ -83,11 +83,23 @@ argument_specs:
         type: str
         required: false
         description: >-
-          The Debian codename written to `VERSION_CODENAME`. Derived from
-          `/etc/debian_version` by the role, not a site value.
+          The Debian codename written to `VERSION_CODENAME`. The play resolves
+          it from `/etc/debian_version`, not the role.
       identity_debian_major:
         type: str
         required: false
         description: >-
-          The Debian major release derived from `/etc/debian_version`; exposed
-          for the roles that build a Debian repository URL.
+          The Debian major release the play resolves from `/etc/debian_version`;
+          exposed for the roles that build a Debian repository URL.
+      identity_debian_suite:
+        type: str
+        required: false
+        choices:
+          - stable
+          - testing
+        default: stable
+        description: >-
+          The Debian suite the machine runs, a guard against its release
+          marker: `stable` is Debian 13 trixie, `testing` is Debian 14 forky.
+          The play refuses a machine whose marker names another suite, and no
+          role upgrades a suite.

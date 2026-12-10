@@ -315,6 +315,46 @@ public function check_firewall(root: path) -> list<string> {
     return support.note(started and readback and asserted and boot_proof, "firewall unit is started and proved", "roles/security does not start nftables, read the running state back and assert it active, or install the post-boot check")
 }
 
+public function check_debian_suite(root: path) -> list<string> {
+    let site = support.read_text(root, "playbooks/site.yml")
+    let identity = support.read_text(root, "roles/identity/tasks/main.yml")
+    let identity_defaults = support.read_text(root, "roles/identity/defaults/main.yml")
+    let specs = support.read_text(root, "roles/identity/meta/argument_specs.yml")
+    let inventory = support.read_text(root, "inventories/example/hosts.yml")
+    let mutable result: list<string> = []
+    let numeric = site.contains("^[0-9]+")
+    let codename = site.contains("^[a-z]+/sid$")
+    for problem in support.note(numeric and codename, "debian release marker forms", "playbooks/site.yml does not read both the numeric marker and the codename marker") {
+        result.append(problem)
+    }
+    let stable = ansible.block_has_line(site.lines(), "codename: trixie") and ansible.block_has_line(site.lines(), "major: \"13\"")
+    let testing = ansible.block_has_line(site.lines(), "codename: forky") and ansible.block_has_line(site.lines(), "major: \"14\"")
+    for problem in support.note(stable and testing, "debian suite map", "the play's suite map does not carry stable 13 trixie and testing 14 forky") {
+        result.append(problem)
+    }
+    let asserted = site.contains("workstation_debian_suite_actual == workstation_debian_suite_declared") and site.contains("ansible_facts['architecture'] == 'x86_64'")
+    for problem in support.note(asserted, "debian suite assertion", "the play does not assert the declared suite and the amd64 architecture") {
+        result.append(problem)
+    }
+    let guard = site.contains("ansible_version.full is version('2.20.0', '>=')")
+    for problem in support.note(guard, "forky controller floor", "the play does not refuse a controller older than 2.20 for forky") {
+        result.append(problem)
+    }
+    let table = identity.contains("\{'13': 'trixie'\}")
+    let facts = identity.contains("identity_debian_major | default('')") and identity.contains("identity_debian_release_name | default('')")
+    for problem in support.note(not table and facts, "identity reads the play's facts", "roles/identity still maps the major to a codename, or does not assert the facts the play sets") {
+        result.append(problem)
+    }
+    let declared = identity_defaults.contains("identity_debian_suite: stable") and specs.contains("identity_debian_suite:")
+    for problem in support.note(declared, "debian suite is declared", "the identity role does not default identity_debian_suite or does not declare it in the argument specs") {
+        result.append(problem)
+    }
+    for problem in support.note(inventory.contains("identity_debian_suite:"), "debian suite is documented", "inventories/example/hosts.yml does not document identity_debian_suite") {
+        result.append(problem)
+    }
+    return result
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
     for problem in check_askpass(root) {
@@ -333,6 +373,9 @@ public function check(root: path) -> list<string> {
         result.append(problem)
     }
     for problem in check_firewall(root) {
+        result.append(problem)
+    }
+    for problem in check_debian_suite(root) {
         result.append(problem)
     }
     return result

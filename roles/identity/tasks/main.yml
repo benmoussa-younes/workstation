@@ -1,25 +1,15 @@
 ---
-- name: The Debian base release is read
-  ansible.builtin.slurp:
-    src: /etc/debian_version
-  register: identity_debian_release
-
-- name: The Debian release is read from the marker this role never writes
-  ansible.builtin.set_fact:
-    identity_debian_major: >-
-      {{ identity_debian_release.content | b64decode | trim | split('.') | first }}
-    identity_debian_release_name: >-
-      {{ {'13': 'trixie'}
-         [identity_debian_release.content | b64decode | trim | split('.') | first]
-         | default('unknown') }}
-
-- name: The Debian release is known to this product
+- name: The Debian base the play resolved is known
   ansible.builtin.assert:
     that:
+      - identity_debian_major | default('') | length > 0
+      - identity_debian_release_name | default('') | length > 0
+      - identity_debian_major != 'unknown'
       - identity_debian_release_name != 'unknown'
     fail_msg: >-
-      {{ inventory_hostname }}: the Debian release is not in the product's
-      distribution table; add it before use.
+      {{ inventory_hostname }}: the play resolves identity_debian_major and
+      identity_debian_release_name from `/etc/debian_version` before the roles.
+      A run that skips the base gate is refused here.
 
 - name: The host name is declared
   ansible.builtin.hostname:
