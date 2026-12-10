@@ -72,6 +72,7 @@ common_absent_packages:
 common_directories:
   - /etc/workstation
 
+common_unattended_upgrades_enabled: true
 common_unattended_origins:
   - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
   - "origin=Debian,codename=${distro_codename},label=Debian-Security"

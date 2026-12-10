@@ -12,6 +12,14 @@ audio_packages:
   - gstreamer1.0-vaapi
   - gstreamer1.0-tools
 
+audio_withdrawn_packages:
+  "14":
+    - gstreamer1.0-vaapi
+
+audio_effective_packages: >-
+  {{ audio_packages
+     | difference(audio_withdrawn_packages[identity_debian_major] | default([])) }}
+
 audio_user_services:
   - pipewire
   - pipewire-pulse

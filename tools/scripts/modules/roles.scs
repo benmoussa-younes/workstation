@@ -39,7 +39,7 @@ public function check_askpass(root: path) -> list<string> {
     for problem in support.note(spec_missing.length() == 0, "security askpass contract", spec_missing.join(", ")) {
         result.append(problem)
     }
-    let name_line = "name: \"\{\{ security_ssh_client_askpass_packages \}\}\""
+    let name_line = "name: \"\{\{ security_ssh_client_askpass_effective \}\}\""
     let mutable apt = false
     let mutable present = false
     for line in ansible.task_block(tasks.lines(), name_line) {
@@ -50,7 +50,7 @@ public function check_askpass(root: path) -> list<string> {
             present = true
         }
     }
-    for problem in support.note(apt and present, "security askpass install", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_packages with state present") {
+    for problem in support.note(apt and present, "security askpass install", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_effective with state present") {
         result.append(problem)
     }
     return result
@@ -355,6 +355,35 @@ public function check_debian_suite(root: path) -> list<string> {
     return result
 }
 
+public function check_package_deltas(root: path) -> list<string> {
+    let audio = support.read_text(root, "roles/audio/defaults/main.yml")
+    let audio_tasks = support.read_text(root, "roles/audio/tasks/main.yml")
+    let security = support.read_text(root, "roles/security/defaults/main.yml")
+    let security_tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let developer = support.read_text(root, "roles/developer/defaults/main.yml")
+    let developer_specs = support.read_text(root, "roles/developer/meta/argument_specs.yml")
+    let common = support.read_text(root, "roles/common/defaults/main.yml")
+    let common_template = support.read_text(root, "roles/common/templates/20auto-upgrades.j2")
+    let mutable result: list<string> = []
+    let audio_delta = audio.contains("audio_withdrawn_packages:") and audio.contains("\"14\":") and audio.contains("gstreamer1.0-vaapi") and audio_tasks.contains("audio_effective_packages")
+    for problem in support.note(audio_delta, "audio withdrawal per base", "roles/audio does not withdraw gstreamer1.0-vaapi on major 14, or its tasks do not install the effective list") {
+        result.append(problem)
+    }
+    let security_delta = security.contains("security_ssh_client_askpass_withdrawn:") and security.contains("\"14\":") and security_tasks.contains("security_ssh_client_askpass_effective")
+    for problem in support.note(security_delta, "askpass withdrawal per base", "roles/security does not withdraw ssh-askpass-fullscreen on major 14, or its tasks do not install the effective list") {
+        result.append(problem)
+    }
+    let dotnet = developer.contains("developer_dotnet_enabled: false") and not ansible.block_has_line(developer.lines(), "dotnet:") and developer.contains("developer_dotnet_install_checksum: \"sha256:") and developer_specs.contains("developer_dotnet_enabled:")
+    for problem in support.note(dotnet, "dotnet is a boolean with a pinned vendor script", "the dotnet tool group is still in the catalogue, or the boolean and its pinned script are not declared") {
+        result.append(problem)
+    }
+    let period = common.contains("common_unattended_upgrades_enabled: true") and common_template.contains("common_unattended_upgrades_enabled | bool")
+    for problem in support.note(period, "unattended upgrades switch", "roles/common does not default common_unattended_upgrades_enabled, or the template ignores it") {
+        result.append(problem)
+    }
+    return result
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
     for problem in check_askpass(root) {
@@ -376,6 +405,9 @@ public function check(root: path) -> list<string> {
         result.append(problem)
     }
     for problem in check_debian_suite(root) {
+        result.append(problem)
+    }
+    for problem in check_package_deltas(root) {
         result.append(problem)
     }
     return result

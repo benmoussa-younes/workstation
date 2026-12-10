@@ -2,7 +2,7 @@
 
 - name: The declared audio stack is installed
   ansible.builtin.apt:
-    name: "{{ audio_packages }}"
+    name: "{{ audio_effective_packages }}"
     state: present
     cache_valid_time: 3600
 
@@ -15,11 +15,11 @@
   ansible.builtin.assert:
     that:
       - >-
-        audio_packages | difference(ansible_facts.packages.keys() | list)
+        audio_effective_packages | difference(ansible_facts.packages.keys() | list)
         | length == 0
     fail_msg: >-
       {{ inventory_hostname }} is missing
-      {{ audio_packages | difference(ansible_facts.packages.keys() | list) }}.
+      {{ audio_effective_packages | difference(ansible_facts.packages.keys() | list) }}.
       `pipewire-audio` is what `gnome-core` pulls; a host missing it has no sound
       server at all.
   when: not ansible_check_mode
@@ -62,7 +62,7 @@
       {{ ([audio_config_dir] if not audio_config.stat.exists else [])
          + (audio_units.results | rejectattr('stat.exists') | map(attribute='item') | list) }}.
       The packages are installed but the session has nothing to start; read
-      `dpkg -L {{ audio_packages | join(' ') }}`.
+      `dpkg -L {{ audio_effective_packages | join(' ') }}`.
   when: not ansible_check_mode
 
 - name: The audio proof is a session proof, made after login

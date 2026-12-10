@@ -5,11 +5,12 @@ argument_specs:
     description:
       - >-
         Installs the Debian packages of the selected developer tool groups and
-        reads each one back. The catalogue covers build, debug, clang, dotnet,
+        reads each one back. The catalogue covers build, debug, clang,
         search, lint, ansible, database, python, network, packaging, bench,
-        test, shell, docs, jre, vscodium and scripts. The `dotnet` group adds
-        Microsoft's official Debian repository for `dotnet-sdk-10.0`; the
-        `vscodium` group adds VSCodium's official repository and installs
+        test, shell, docs, jre, vscodium and scripts. The
+        `developer_dotnet_enabled` boolean installs the .NET 10 SDK, separate
+        from the groups because Microsoft publishes no Debian 14 repository;
+        the `vscodium` group adds VSCodium's official repository and installs
         `codium`; the `scripts` group installs the latest release of the
         Scripts interpreter from its public GitHub release, after verifying the
         release's SHA256SUMS. No editor is installed by default; `nano` remains
@@ -92,6 +93,61 @@ argument_specs:
         type: str
         required: false
         description: The key file extracted from the Microsoft package.
+      developer_dotnet_enabled:
+        type: bool
+        required: false
+        default: false
+        description: >-
+          Install the .NET 10 SDK and the `zlib1g-dev` it needs. False installs
+          nothing. Microsoft publishes `debian/13` and no `debian/14`, so the
+          role takes the official repository when the identity major is in
+          `developer_dotnet_repository_majors` and the vendor
+          `dotnet-install.sh` with a pinned SHA-256 otherwise.
+      developer_dotnet_repository_majors:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The Debian majors Microsoft publishes a repository for (`13` today).
+          A major outside it takes the vendor path.
+      developer_dotnet_apt_packages:
+        type: list
+        elements: str
+        required: false
+        description: The Debian packages the repository path installs.
+      developer_dotnet_vendor_packages:
+        type: list
+        elements: str
+        required: false
+        description: The Debian packages the vendor path installs.
+      developer_dotnet_channel:
+        type: str
+        required: false
+        description: The .NET channel the vendor script installs (`10.0`).
+      developer_dotnet_install_url:
+        type: str
+        required: false
+        description: The vendor `dotnet-install.sh` URL.
+      developer_dotnet_install_checksum:
+        type: str
+        required: false
+        description: The SHA-256 pin of `dotnet-install.sh`.
+      developer_dotnet_install_script:
+        type: str
+        required: false
+        description: Where the pinned vendor script is written.
+      developer_dotnet_install_dir:
+        type: str
+        required: false
+        description: The `.NET` root the vendor script installs into.
+      developer_dotnet_binary:
+        type: str
+        required: false
+        description: The `dotnet` binary both paths expose.
+      developer_dotnet_profile_file:
+        type: str
+        required: false
+        description: The profile script that exports `DOTNET_ROOT`.
 
       developer_vscodium_package:
         type: str

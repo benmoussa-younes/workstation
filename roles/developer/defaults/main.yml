@@ -1,6 +1,8 @@
 ---
 developer_tools: []
 
+developer_dotnet_enabled: false
+
 developer_dotnet_package: dotnet-sdk-10.0
 
 developer_tool_groups:
@@ -29,10 +31,6 @@ developer_tool_groups:
     - lldb
     - clang-format
     - clang-tidy
-  dotnet:
-    - "{{ developer_dotnet_package }}"
-    - clang
-    - zlib1g-dev
   search:
     - ripgrep
     - fd-find
@@ -106,6 +104,21 @@ developer_dotnet_cache_dir: /var/cache/workstation
 developer_dotnet_deb: "{{ developer_dotnet_cache_dir }}/packages-microsoft-prod.deb"
 developer_dotnet_key_source: >-
   {{ developer_dotnet_cache_dir }}/microsoft-prod/usr/share/keyrings/microsoft-prod.gpg
+
+developer_dotnet_repository_majors:
+  - "13"
+developer_dotnet_apt_packages:
+  - dotnet-sdk-10.0
+  - zlib1g-dev
+developer_dotnet_vendor_packages:
+  - zlib1g-dev
+developer_dotnet_channel: "10.0"
+developer_dotnet_install_url: https://dot.net/v1/dotnet-install.sh
+developer_dotnet_install_checksum: "sha256:082f7685e156738a1b2e2ed8381a621870d4ce8e8c59278034556f05c186eb2e"
+developer_dotnet_install_script: "{{ developer_dotnet_cache_dir }}/dotnet-install.sh"
+developer_dotnet_install_dir: /usr/share/dotnet
+developer_dotnet_binary: /usr/bin/dotnet
+developer_dotnet_profile_file: /etc/profile.d/dotnet.sh
 
 developer_vscodium_package: codium
 developer_vscodium_key_url: https://gitlab.com/paulcarroty/vscodium-deb-rpm-repo/raw/master/pub.gpg

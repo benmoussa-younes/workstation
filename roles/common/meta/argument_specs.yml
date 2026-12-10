@@ -21,6 +21,16 @@ argument_specs:
         required: false
         description: The configuration directories to create.
           - /etc/workstation
+      common_unattended_upgrades_enabled:
+        type: bool
+        required: false
+        default: true
+        description: >-
+          Turn the periodic install on. False writes
+          `APT::Periodic::Unattended-Upgrade "0"` and keeps the package and the
+          service untouched: Debian 14 forky has no `-security` suite, so the
+          security-only origin list installs nothing and the site updates that
+          machine by hand.
       common_unattended_origins:
         type: list
         elements: str
