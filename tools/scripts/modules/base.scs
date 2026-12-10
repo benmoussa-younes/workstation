@@ -1,0 +1,108 @@
+#!/usr/bin/scripts run
+
+import "ansible" as ansible
+import "report" as support
+
+public function check_debian_suite(root: path) -> list<string> {
+    let site = support.read_text(root, "playbooks/site.yml")
+    let identity = support.read_text(root, "roles/identity/tasks/main.yml")
+    let identity_defaults = support.read_text(root, "roles/identity/defaults/main.yml")
+    let specs = support.read_text(root, "roles/identity/meta/argument_specs.yml")
+    let inventory = support.read_text(root, "inventories/example/hosts.yml")
+    let mutable result: list<string> = []
+    let numeric = site.contains("^[0-9]+")
+    let codename = site.contains("^[a-z]+/sid$")
+    for problem in support.note(numeric and codename, "debian release marker forms", "playbooks/site.yml does not read both the numeric marker and the codename marker") {
+        result.append(problem)
+    }
+    let stable = ansible.block_has_line(site.lines(), "codename: trixie") and ansible.block_has_line(site.lines(), "major: \"13\"")
+    let testing = ansible.block_has_line(site.lines(), "codename: forky") and ansible.block_has_line(site.lines(), "major: \"14\"")
+    for problem in support.note(stable and testing, "debian suite map", "the play's suite map does not carry stable 13 trixie and testing 14 forky") {
+        result.append(problem)
+    }
+    let asserted = site.contains("workstation_debian_suite_actual == workstation_debian_suite_declared") and site.contains("ansible_facts['architecture'] == 'x86_64'")
+    for problem in support.note(asserted, "debian suite assertion", "the play does not assert the declared suite and the amd64 architecture") {
+        result.append(problem)
+    }
+    let guard = site.contains("ansible_version.full is version('2.20.0', '>=')")
+    for problem in support.note(guard, "forky controller floor", "the play does not refuse a controller older than 2.20 for forky") {
+        result.append(problem)
+    }
+    let table = identity.contains("\{'13': 'trixie'\}")
+    let facts = identity.contains("identity_debian_major | default('')") and identity.contains("identity_debian_release_name | default('')")
+    for problem in support.note(not table and facts, "identity reads the play's facts", "roles/identity still maps the major to a codename, or does not assert the facts the play sets") {
+        result.append(problem)
+    }
+    let declared = identity_defaults.contains("identity_debian_suite: stable") and specs.contains("identity_debian_suite:")
+    for problem in support.note(declared, "debian suite is declared", "the identity role does not default identity_debian_suite or does not declare it in the argument specs") {
+        result.append(problem)
+    }
+    for problem in support.note(inventory.contains("identity_debian_suite:"), "debian suite is documented", "inventories/example/hosts.yml does not document identity_debian_suite") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_package_deltas(root: path) -> list<string> {
+    let audio = support.read_text(root, "roles/audio/defaults/main.yml")
+    let audio_tasks = support.read_text(root, "roles/audio/tasks/main.yml")
+    let security = support.read_text(root, "roles/security/defaults/main.yml")
+    let security_tasks = support.read_text(root, "roles/security/tasks/main.yml")
+    let developer = support.read_text(root, "roles/developer/defaults/main.yml")
+    let developer_specs = support.read_text(root, "roles/developer/meta/argument_specs.yml")
+    let common = support.read_text(root, "roles/common/defaults/main.yml")
+    let common_template = support.read_text(root, "roles/common/templates/20auto-upgrades.j2")
+    let mutable result: list<string> = []
+    let audio_delta = audio.contains("audio_withdrawn_packages:") and audio.contains("\"14\":") and audio.contains("gstreamer1.0-vaapi") and audio_tasks.contains("audio_effective_packages")
+    for problem in support.note(audio_delta, "audio withdrawal per base", "roles/audio does not withdraw gstreamer1.0-vaapi on major 14, or its tasks do not install the effective list") {
+        result.append(problem)
+    }
+    let security_delta = security.contains("security_ssh_client_askpass_withdrawn:") and security.contains("\"14\":") and security_tasks.contains("security_ssh_client_askpass_effective")
+    for problem in support.note(security_delta, "askpass withdrawal per base", "roles/security does not withdraw ssh-askpass-fullscreen on major 14, or its tasks do not install the effective list") {
+        result.append(problem)
+    }
+    let dotnet = developer.contains("developer_dotnet_enabled: false") and not ansible.block_has_line(developer.lines(), "dotnet:") and developer.contains("developer_dotnet_install_checksum: \"sha256:") and developer_specs.contains("developer_dotnet_enabled:")
+    for problem in support.note(dotnet, "dotnet is a boolean with a pinned vendor script", "the dotnet tool group is still in the catalogue, or the boolean and its pinned script are not declared") {
+        result.append(problem)
+    }
+    let period = common.contains("common_unattended_upgrades_enabled: true") and common_template.contains("common_unattended_upgrades_enabled | bool")
+    for problem in support.note(period, "unattended upgrades switch", "roles/common does not default common_unattended_upgrades_enabled, or the template ignores it") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check_greeter_readback(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/display/defaults/main.yml")
+    let specs = support.read_text(root, "roles/display/meta/argument_specs.yml")
+    let tasks = support.read_text(root, "roles/display/tasks/main.yml")
+    let mutable result: list<string> = []
+    let profile = defaults.contains("display_manager_greeter_profile: Debian-gdm") and specs.contains("display_manager_greeter_profile:")
+    for problem in support.note(profile, "greeter dconf profile", "the display role does not declare the greeter's dconf profile, Debian-gdm") {
+        result.append(problem)
+    }
+    let read_back = tasks.contains("DCONF_PROFILE:") and tasks.contains("dconf read \{\{ item \}\}") and tasks.contains("/org/gnome/login-screen/logo") and tasks.contains("/org/gnome/desktop/background/picture-uri")
+    for problem in support.note(read_back, "greeter compiled read-back", "the display role does not read the greeter's compiled dconf keys back") {
+        result.append(problem)
+    }
+    let keyfile = tasks.contains("grep -F \"logo=")
+    for problem in support.note(not keyfile, "greeter keyfile is not the proof", "the display role greps the keyfile instead of reading the compiled database") {
+        result.append(problem)
+    }
+    let reloaded = tasks.contains("state: reloaded")
+    for problem in support.note(reloaded, "greeter database is compiled", "the display role does not reload GDM to compile the greeter database") {
+        result.append(problem)
+    }
+    return result
+}
+
+public function check(root: path) -> list<string> {
+    let mutable result: list<string> = check_debian_suite(root)
+    for problem in check_package_deltas(root) {
+        result.append(problem)
+    }
+    for problem in check_greeter_readback(root) {
+        result.append(problem)
+    }
+    return result
+}

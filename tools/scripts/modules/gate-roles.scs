@@ -1,11 +1,15 @@
 #!/usr/bin/scripts run
 
+import "base" as base
 import "git" as git
 import "play" as play
 import "roles" as roles
 
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = roles.check(root)
+    for line in base.check(root) {
+        result.append(line)
+    }
     for line in git.check(root) {
         result.append(line)
     }
