@@ -73,6 +73,41 @@
       actually reads.
   when: not ansible_check_mode
 
+- name: The autologin is declared in the file GDM reads
+  ansible.builtin.lineinfile:
+    path: "{{ display_manager_config }}"
+    regexp: "^#?\\s*{{ item.key }}"
+    line: "{{ item.key }}={{ item.value }}"
+  loop:
+    - { key: AutomaticLoginEnable, value: "true" }
+    - { key: AutomaticLogin, value: "{{ display_manager_autologin_user }}" }
+  when: display_manager_autologin | bool
+  notify: Restart GDM
+
+- name: An autologin the site no longer wants is withdrawn from daemon.conf
+  ansible.builtin.lineinfile:
+    path: "{{ display_manager_config }}"
+    regexp: "^#?\\s*{{ item.key }}"
+    line: "{{ item.key }}="
+  loop:
+    - { key: AutomaticLoginEnable }
+    - { key: AutomaticLogin }
+  when: not display_manager_autologin | bool
+  notify: Restart GDM
+
+- name: The inert autologin drop-in is absent
+  ansible.builtin.file:
+    path: "{{ display_manager_config_dir }}/90-workstation-autologin.conf"
+    state: absent
+  notify: Restart GDM
+
+- name: GDM is enabled and started through its own unit
+  ansible.builtin.systemd_service:
+    name: "{{ display_manager_service }}"
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
 - name: GDM's own logo is declared
   ansible.builtin.lineinfile:
     path: "{{ display_manager_greeter_defaults }}"
@@ -143,41 +178,6 @@
       /usr/share/gdm/dconf when it reloads; check that the packaged
       `90-debian-settings` symlink still points at
       {{ display_manager_greeter_defaults }}.
-  when: not ansible_check_mode
-
-- name: The autologin is declared in the file GDM reads
-  ansible.builtin.lineinfile:
-    path: "{{ display_manager_config }}"
-    regexp: "^#?\\s*{{ item.key }}"
-    line: "{{ item.key }}={{ item.value }}"
-  loop:
-    - { key: AutomaticLoginEnable, value: "true" }
-    - { key: AutomaticLogin, value: "{{ display_manager_autologin_user }}" }
-  when: display_manager_autologin | bool
-  notify: Restart GDM
-
-- name: An autologin the site no longer wants is withdrawn from daemon.conf
-  ansible.builtin.lineinfile:
-    path: "{{ display_manager_config }}"
-    regexp: "^#?\\s*{{ item.key }}"
-    line: "{{ item.key }}="
-  loop:
-    - { key: AutomaticLoginEnable }
-    - { key: AutomaticLogin }
-  when: not display_manager_autologin | bool
-  notify: Restart GDM
-
-- name: The inert autologin drop-in is absent
-  ansible.builtin.file:
-    path: "{{ display_manager_config_dir }}/90-workstation-autologin.conf"
-    state: absent
-  notify: Restart GDM
-
-- name: GDM is enabled and started through its own unit
-  ansible.builtin.systemd_service:
-    name: "{{ display_manager_service }}"
-    enabled: true
-    state: started
   when: not ansible_check_mode
 
 - name: The display seat is read back
