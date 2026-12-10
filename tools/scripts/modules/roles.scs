@@ -39,7 +39,7 @@ public function check_askpass(root: path) -> list<string> {
     for problem in support.note(spec_missing.length() == 0, "security askpass contract", spec_missing.join(", ")) {
         result.append(problem)
     }
-    let name_line = "name: \"\{\{ security_ssh_client_askpass_packages \}\}\""
+    let name_line = "name: \"\{\{ security_ssh_client_askpass_effective \}\}\""
     let mutable apt = false
     let mutable present = false
     for line in ansible.task_block(tasks.lines(), name_line) {
@@ -50,7 +50,7 @@ public function check_askpass(root: path) -> list<string> {
             present = true
         }
     }
-    for problem in support.note(apt and present, "security askpass install", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_packages with state present") {
+    for problem in support.note(apt and present, "security askpass install", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_effective with state present") {
         result.append(problem)
     }
     return result

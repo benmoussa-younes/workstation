@@ -208,6 +208,14 @@ argument_specs:
           default, so an ssh or git call with no terminal cannot ask for a
           passphrase. All three register the `ssh-askpass` alternative; the
           GNOME one is the desktop choice. An empty list disables the prompt.
+      security_ssh_client_askpass_withdrawn:
+        type: dict
+        required: false
+        description: >-
+          The askpass packages withdrawn per Debian major, keyed by
+          `identity_debian_major`. Debian 14 forky no longer ships
+          `ssh-askpass-fullscreen`; the effective list is the declared list
+          minus the entry for the machine's major.
       security_ssh_client_add_keys_to_agent:
         type: str
         required: false

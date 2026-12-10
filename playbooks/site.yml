@@ -3,21 +3,113 @@
   hosts: "{{ target | default('all') }}"
   become: true
   gather_facts: true
+  vars:
+    workstation_debian_suites:
+      stable:
+        major: "13"
+        codename: trixie
+      testing:
+        major: "14"
+        codename: forky
   pre_tasks:
     - name: The Debian release marker is read
       ansible.builtin.slurp:
         src: /etc/debian_version
       register: workstation_debian_release
+      tags: [always]
+
+    - name: The Debian release marker is normalised
+      ansible.builtin.set_fact:
+        workstation_debian_marker: >-
+          {{ workstation_debian_release.content | b64decode | trim }}
+        workstation_debian_suite_declared: >-
+          {{ identity_debian_suite | default('stable') }}
+        identity_debian_major: "unknown"
+        identity_debian_release_name: "unknown"
+        workstation_debian_suite_actual: "unknown"
+      tags: [always]
+
+    - name: The Debian release marker has a form this product reads
+      ansible.builtin.assert:
+        that:
+          - workstation_debian_marker is match('^[0-9]+(\.[0-9]+)?$')
+            or workstation_debian_marker is match('^[a-z]+/sid$')
+        fail_msg: >-
+          {{ inventory_hostname }} reads `/etc/debian_version` =
+          `{{ workstation_debian_marker }}`. The product reads the numeric
+          release (`13.8`, `14.0`) or the codename marker (`forky/sid`).
+      tags: [always]
+
+    - name: The declared suite is one this product knows
+      ansible.builtin.assert:
+        that:
+          - workstation_debian_suite_declared in workstation_debian_suites
+        fail_msg: >-
+          {{ inventory_hostname }}: identity_debian_suite is
+          `{{ workstation_debian_suite_declared }}`. This product supports
+          {{ workstation_debian_suites.keys() | sort | join(' and ') }}.
+      tags: [always]
+
+    - name: The base the marker names is matched to the product's suites
+      ansible.builtin.set_fact:
+        identity_debian_major: "{{ item.value.major }}"
+        identity_debian_release_name: "{{ item.value.codename }}"
+        workstation_debian_suite_actual: "{{ item.key }}"
+      loop: "{{ workstation_debian_suites | dict2items }}"
+      when: >-
+        (workstation_debian_marker.split('/') | first) == item.value.codename
+        or (workstation_debian_marker.split('.') | first) == item.value.major
+      tags: [always]
 
     - name: The host is the Debian base this product supports
       ansible.builtin.assert:
         that:
-          - (workstation_debian_release.content | b64decode | trim).split('.')[0] is match('^[0-9]+$')
+          - workstation_debian_suite_actual != 'unknown'
+        fail_msg: >-
+          {{ inventory_hostname }} reads `/etc/debian_version` =
+          `{{ workstation_debian_marker }}`, which names a base this product
+          does not support; the site declares
+          `{{ workstation_debian_suite_declared }}`. The product reads 13
+          (trixie) and 14 (forky); `12.4`, `sid` and `bookworm/sid` are
+          refused.
+      tags: [always]
+
+    - name: The host is an amd64 machine
+      ansible.builtin.assert:
+        that:
           - ansible_facts['architecture'] == 'x86_64'
         fail_msg: >-
-          This product needs Debian amd64. Another release or architecture is
-          refused, not guessed.
-        success_msg: The Debian base and the architecture hold.
+          {{ inventory_hostname }} is {{ ansible_facts['architecture'] }}. This
+          product needs Debian amd64.
+      tags: [always]
+
+    - name: The host is the suite the site declares
+      ansible.builtin.assert:
+        that:
+          - workstation_debian_suite_actual == workstation_debian_suite_declared
+        fail_msg: >-
+          {{ inventory_hostname }} reads `/etc/debian_version` =
+          `{{ workstation_debian_marker }}` and is
+          `{{ workstation_debian_suite_actual }}` (Debian
+          {{ identity_debian_major }} {{ identity_debian_release_name }}); the
+          site declares `{{ workstation_debian_suite_declared }}` (Debian
+          {{ workstation_debian_suites[workstation_debian_suite_declared].major }}
+          {{ workstation_debian_suites[workstation_debian_suite_declared].codename }}).
+          Set identity_debian_suite to the machine's suite; the product refuses
+          a mismatch and never upgrades a suite.
+      tags: [always]
+
+    - name: The controller supports the target Python of the base
+      ansible.builtin.assert:
+        that:
+          - ansible_version.full is version('2.20.0', '>=')
+        fail_msg: >-
+          {{ inventory_hostname }} runs Debian {{ identity_debian_major }}
+          {{ identity_debian_release_name }} with Python 3.14 on the target, and
+          ansible-core {{ ansible_version.full }} targets Python 3.8-3.13.
+          Converge this machine from a controller running 2.20 or later.
+      when: identity_debian_release_name == 'forky'
+      tags: [always]
 
     - name: The declared account is named
       ansible.builtin.assert:

@@ -1,7 +1,7 @@
 # Contributing
 
 Workstation Edition is a set of Ansible roles that turn a Debian 13 (trixie)
-amd64 machine into a GNOME desktop on Wayland. A change is accepted when it
+or Debian 14 (forky) amd64 machine into a GNOME desktop on Wayland. A change is accepted when it
 keeps that promise and passes the gate.
 
 ## Before you write

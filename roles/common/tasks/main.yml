@@ -1,24 +1,15 @@
 ---
-- name: The Debian base is present
-  ansible.builtin.stat:
-    path: /etc/debian_version
-  register: common_debian_release
-
-- name: The Debian release marker is read
-  ansible.builtin.slurp:
-    src: /etc/debian_version
-  register: common_debian_release_content
-
-- name: The host is a supported platform
+- name: The host is the platform this product supports
   ansible.builtin.assert:
     that:
-      - common_debian_release.stat.exists
-      - (common_debian_release_content.content | b64decode | trim).split('.')[0] is match('^[0-9]+$')
+      - identity_debian_major | default('') | length > 0
+      - identity_debian_release_name | default('') | length > 0
       - ansible_facts.architecture == 'x86_64'
       - ansible_facts.python.version.major | int >= 3
     fail_msg: >-
-      {{ inventory_hostname }} is not the Debian amd64 base this
-      product supports.
+      {{ inventory_hostname }} is not the Debian amd64 base this product
+      supports; the play resolves the release marker and the architecture
+      before the roles.
 
 - name: The baseline packages are present
   ansible.builtin.apt:
@@ -234,7 +225,7 @@
   loop: "{{ common_directories }}"
 
 
-- name: The periodic upgrade is enabled
+- name: The periodic upgrade switch is declared
   ansible.builtin.template:
     src: 20auto-upgrades.j2
     dest: "{{ common_auto_upgrades_file }}"

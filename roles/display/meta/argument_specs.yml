@@ -8,8 +8,10 @@ argument_specs:
         through itself (never a hand-written `display-manager.service` alias,
         which `gdm.service` owns), the session type is written where GDM reads
         it, and the result is read back. A second display manager on the host
-        is refused. The handler restarts GDM, which ends every graphical
-        session that is running.
+        is refused. The greeter's logo and wallpaper are compiled into GDM's
+        own dconf database by a reload and read back through the greeter
+        profile, Debian-gdm. A change to the daemon configuration restarts GDM,
+        which ends every graphical session that is running.
     author: Younes BENMOUSSA
     options:
       display_manager_package:
@@ -40,8 +42,17 @@ argument_specs:
         type: str
         required: false
         description: >-
-          The greeter's dconf defaults. The role writes the logo key here; the
-          image itself belongs to the `branding` role.
+          The greeter's dconf defaults. The role writes the logo and background
+          keys here; the image itself belongs to the `branding` role.
+      display_manager_greeter_profile:
+        type: str
+        required: false
+        description: >-
+          The dconf profile GDM's greeter reads (`Debian-gdm` on Debian). The
+          role reads the compiled keys back through it, after GDM's own
+          `generate-config` has compiled the keyfile into
+          `/var/lib/gdm3/greeter-dconf-defaults`; reading the keyfile is not
+          the proof.
       display_manager_autologin:
         type: bool
         required: false

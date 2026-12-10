@@ -1,10 +1,11 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.5.7-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.7)
+[![Release](https://img.shields.io/badge/release-0.6.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.0)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 
-Ansible roles that turn a **Debian 13 (trixie) amd64** machine into a GNOME
+Ansible roles that turn a **Debian 13 (trixie) or Debian 14 (forky) amd64**
+machine into a GNOME
 desktop on Wayland — the session, the link, the identity, the boot splash and the
 declared applications — shipped as the collection `benmoussa.workstation`.
 
@@ -71,16 +72,26 @@ locale. GNOME on Wayland is the only desktop it ships.
 
 ## Requirements
 
-- a target running **Debian 13 (trixie) amd64**; the identity role maps the
-  major release to its codename and refuses an unknown one;
+- a target running **Debian 13 (trixie, the `stable` suite) or Debian 14
+  (forky, the `testing` suite) amd64**; the play resolves `/etc/debian_version`
+  and refuses a machine whose suite is not the one the site declares in
+  `identity_debian_suite`;
 - `ansible-core` **2.19 or later, before 2.23** on the controller, with SSH
-  access to the target;
+  access to the target; a forky target runs Python 3.14 and needs **2.20 or
+  later** (`2.19` targets Python 3.8 to 3.13);
 - an existing human account, named by `workstation_user`;
 - a privilege-escalation password the controller can use
   (`--ask-become-pass`); no account created by the product holds `NOPASSWD`;
 - the target's host key in the controller's `known_hosts`;
+- the human account's public key already in its `authorized_keys`. The
+  product's SSH client drop-in is key-only, so `ssh-copy-id` offers no password
+  and ends in `Permission denied (publickey,password)`: append the key at the
+  console, or pass `-o PreferredAuthentications=password -o
+  PasswordAuthentication=yes` for that one copy;
 - network access to `packages.mozilla.org`; `packages.microsoft.com` when
-  `developer_tools` selects `dotnet`; `download.vscodium.com` when it selects
+  `developer_dotnet_enabled` is true on Debian 13; `builds.dotnet.microsoft.com`
+  when it is true on Debian 14, which Microsoft publishes no repository for;
+  `download.vscodium.com` when `developer_tools` selects
   `vscodium`; `github.com` and `api.github.com` when it selects `scripts`;
   `opencode.ai` and `registry.npmjs.org` only when
   `coding_agents_opencode_enabled` is true.
@@ -93,10 +104,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.5.7.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-0.6.0.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.5.7-src.tar.gz` (the source tree with the
+The release also carries `workstation-0.6.0-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -123,10 +134,12 @@ all:
       workstation_user: operator
   vars:
     identity_product: workstation-gnome
+    identity_debian_suite: stable
     workstation_desktop_groups: [audio, video, render, input, netdev, bluetooth, cdrom, plugdev, systemd-journal, lpadmin]
     workstation_locale: fr_FR.UTF-8
     workstation_locale_language: fr_FR:fr
-    developer_tools: [build, debug, clang, dotnet, lint, ansible, python, shell]
+    developer_tools: [build, debug, clang, lint, ansible, python, shell]
+    developer_dotnet_enabled: false
     gaming_enabled: false
     keyboard_layout: fr
     time_timezone: Etc/UTC
@@ -247,14 +260,14 @@ catalog.
 | `desktop` | The account's desktop groups (including CUPS's `lpadmin`), locale and Bluetooth daemon. |
 | `dconf` | The GNOME policy as data: appearance, screen lock, privacy, an empty and locked extension set, favorites, the grid folders and the screen blank delay. |
 | `applications` | The declared applications, Mozilla Firefox's pinned repository and VLC as the default media handler. |
-| `developer` | The `developer_tools` groups, the .NET 10 SDK, the opt-in VSCodium and the Scripts interpreter. |
+| `developer` | The `developer_tools` groups, the `developer_dotnet_enabled` .NET 10 SDK (Microsoft's repository on 13, the pinned vendor script on 14), the opt-in VSCodium and the Scripts interpreter. |
 | `git` | The system Git defaults and the human account's identity, written key by key and read back. |
 | `coding_agents` | Opt-in OpenCode at the vendor's latest release, installed by its own script for the human account; no configuration file, no model, provider or credential. |
 | `gaming` | The opt-in Steam stack: Steam, controller rules, `gamemode`, `mangohud` and the 32-bit mesa/vulkan stack. |
 | `fonts` | The declared families, Noto Extra/CJK and the fontconfig proof. |
-| `audio` | The PipeWire package set; the session proof is after login. |
+| `audio` | The PipeWire package set, minus `gstreamer1.0-vaapi` on Debian 14; the session proof is after login. |
 | `printing` | CUPS, the virtual PDF queue and the network printer discovery. |
-| `display` | GDM, `WaylandEnable`, the greeter's logo and the seat read back. |
+| `display` | GDM, `WaylandEnable`, the greeter's logo and background read back from GDM's compiled dconf database, and the seat. |
 | `plymouth` | The boot splash, compiled into the initramfs and read back. |
 | `branding` | The wallpaper, GDM's logo and GRUB's image, from the product's own assets. |
 | `security` | The nftables input policy (IPv4 and IPv6 sources), sshd, the SSH client drop-in with the desktop passphrase prompt and the opt-in agent cache, the kept site drop-ins, the password and lockout policy. |
@@ -277,8 +290,9 @@ catalog.
 
 ## Project status
 
-Maintained by one author; the current release is `0.5.7` (Debian 13 trixie amd64,
-GNOME 48 on Wayland). Known limits:
+Maintained by one author; the current release is `0.6.0` (Debian 13 trixie or
+Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland). Known
+limits:
 
 - `coding_agents` installs OpenCode at the vendor's latest release on every
   converge, without a version pin or a checksum: the owner accepts that
@@ -295,6 +309,21 @@ GNOME 48 on Wayland). Known limits:
   tagged: a `--tags` converge skips them.
 
 ## Migration
+
+### From 0.5.x
+
+`0.6.0` supports Debian 14 forky beside Debian 13 trixie, and moves .NET out of
+the developer groups:
+
+- declare `identity_debian_suite: stable` or `testing` on every host; the play
+  resolves `/etc/debian_version` and refuses a machine whose suite is not the
+  declared one;
+- remove `dotnet` from `developer_tools` (the run refuses the name) and set
+  `developer_dotnet_enabled: true` where the SDK is wanted;
+- on forky, `gstreamer1.0-vaapi` and `ssh-askpass-fullscreen` leave the
+  effective package lists, and `common_unattended_upgrades_enabled: false`
+  writes `APT::Periodic::Unattended-Upgrade "0"` because forky has no
+  `-security` suite.
 
 ### From 0.4.x
 
@@ -342,4 +371,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.5.7`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.6.0`.

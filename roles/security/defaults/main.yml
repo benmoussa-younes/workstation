@@ -83,6 +83,14 @@ security_ssh_client_askpass_packages:
   - ssh-askpass-gnome
   - ssh-askpass-fullscreen
 
+security_ssh_client_askpass_withdrawn:
+  "14":
+    - ssh-askpass-fullscreen
+
+security_ssh_client_askpass_effective: >-
+  {{ security_ssh_client_askpass_packages
+     | difference(security_ssh_client_askpass_withdrawn[identity_debian_major] | default([])) }}
+
 security_ssh_client_add_keys_to_agent: ""
 
 security_ssh_client_kept: []

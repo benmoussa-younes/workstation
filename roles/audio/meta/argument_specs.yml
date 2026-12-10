@@ -18,6 +18,14 @@ argument_specs:
         elements: str
         required: false
         description: The audio stack packages; the full list is in `defaults/main.yml`.
+      audio_withdrawn_packages:
+        type: dict
+        required: false
+        description: >-
+          The packages withdrawn per Debian major, keyed by
+          `identity_debian_major`. Debian 14 forky has no
+          `gstreamer1.0-vaapi`; the effective list is the declared list minus
+          the entry for the machine's major.
       audio_fix_alsa_restore:
         type: bool
         required: false

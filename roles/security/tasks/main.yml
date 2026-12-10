@@ -391,15 +391,15 @@
 
 - name: The SSH askpass packages are installed
   ansible.builtin.apt:
-    name: "{{ security_ssh_client_askpass_packages }}"
+    name: "{{ security_ssh_client_askpass_effective }}"
     state: present
     cache_valid_time: 3600
-  when: security_ssh_client_askpass_packages | length > 0
+  when: security_ssh_client_askpass_effective | length > 0
 
 - name: The installed SSH askpass packages are read
   ansible.builtin.command:
     cmd: dpkg-query -W -f='${db:Status-Status}' {{ item }}
-  loop: "{{ security_ssh_client_askpass_packages }}"
+  loop: "{{ security_ssh_client_askpass_effective }}"
   loop_control:
     label: "{{ item }}"
   register: security_ssh_client_askpass_installed
@@ -407,7 +407,7 @@
   failed_when: false
   when:
     - not ansible_check_mode
-    - security_ssh_client_askpass_packages | length > 0
+    - security_ssh_client_askpass_effective | length > 0
 
 - name: The SSH askpass packages are present
   ansible.builtin.assert:
@@ -423,7 +423,7 @@
     label: "{{ item.item }}"
   when:
     - not ansible_check_mode
-    - security_ssh_client_askpass_packages | length > 0
+    - security_ssh_client_askpass_effective | length > 0
 
 - name: The SSH askpass alternative is read
   ansible.builtin.command:
@@ -433,7 +433,7 @@
   failed_when: false
   when:
     - not ansible_check_mode
-    - security_ssh_client_askpass_packages | length > 0
+    - security_ssh_client_askpass_effective | length > 0
 
 - name: The SSH askpass binary is read
   ansible.builtin.stat:
@@ -442,7 +442,7 @@
   register: security_ssh_client_askpass_binary
   when:
     - not ansible_check_mode
-    - security_ssh_client_askpass_packages | length > 0
+    - security_ssh_client_askpass_effective | length > 0
 
 - name: The SSH askpass alternative resolves to a binary
   ansible.builtin.assert:
@@ -458,7 +458,7 @@
       security_ssh_client_askpass_alternative.rc }}).
   when:
     - not ansible_check_mode
-    - security_ssh_client_askpass_packages | length > 0
+    - security_ssh_client_askpass_effective | length > 0
 
 - name: The SSH client drop-in directory exists
   ansible.builtin.file:

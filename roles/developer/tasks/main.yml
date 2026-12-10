@@ -1,5 +1,14 @@
 ---
 
+- name: The .NET group is the product boolean
+  ansible.builtin.assert:
+    that:
+      - "'dotnet' not in developer_tools"
+    fail_msg: >-
+      {{ inventory_hostname }} declares the `dotnet` tool group. .NET is the
+      `developer_dotnet_enabled` boolean now: Microsoft publishes no Debian 14
+      repository, so the group would fail on a 404 instead of a sentence.
+
 - name: The declared developer tools are known
   ansible.builtin.assert:
     that:
@@ -18,30 +27,30 @@
     developer_packages: >-
       {{ developer_tools | map('extract', developer_tool_groups)
          | flatten | unique | list }}
-    developer_debian_packages: >-
-      {{ developer_tools | map('extract', developer_tool_groups)
-         | flatten | unique
-         | reject('equalto', developer_dotnet_package) | list }}
-    developer_dotnet_packages: >-
-      {{ [developer_dotnet_package] if 'dotnet' in developer_tools else [] }}
 
 - name: The declared Debian developer packages are installed
   ansible.builtin.apt:
-    name: "{{ developer_debian_packages }}"
+    name: "{{ developer_packages }}"
     state: present
     cache_valid_time: "{{ developer_package_cache_valid_time }}"
-  when: developer_debian_packages | length > 0
+  when: developer_packages | length > 0
 
 
-- name: The Debian identity is available for the .NET repository
+- name: The Debian identity is available for the .NET install
   ansible.builtin.assert:
     that:
       - identity_debian_major | default('') | length > 0
       - identity_debian_release_name | default('') | length > 0
     fail_msg: >-
-      The developer role needs the identity role for the .NET repository. Run
-      the identity tag before developer when developer_tools includes dotnet.
-  when: "'dotnet' in developer_tools"
+      The developer role needs the identity facts for the .NET install. Run the
+      identity tag before developer when developer_dotnet_enabled is true.
+  when: developer_dotnet_enabled | bool
+
+- name: The .NET install path is decided
+  ansible.builtin.set_fact:
+    developer_dotnet_use_repository: >-
+      {{ developer_dotnet_enabled | bool
+         and identity_debian_major in developer_dotnet_repository_majors }}
 
 - name: The developer cache directory exists
   ansible.builtin.file:
@@ -50,7 +59,7 @@
     owner: root
     group: root
     mode: "0755"
-  when: developer_dotnet_packages | length > 0
+  when: developer_dotnet_enabled | bool
 
 - name: The apt keyring directory exists
   ansible.builtin.file:
@@ -59,7 +68,7 @@
     owner: root
     group: root
     mode: "0755"
-  when: developer_dotnet_packages | length > 0
+  when: developer_dotnet_use_repository | bool
 
 - name: The Microsoft key package is downloaded
   ansible.builtin.get_url:
@@ -71,7 +80,7 @@
     mode: "0644"
   register: developer_dotnet_deb_file
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - not ansible_check_mode
 
 - name: The Microsoft key package is unpacked
@@ -81,7 +90,7 @@
       {{ developer_dotnet_cache_dir }}/microsoft-prod
   changed_when: false
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - not ansible_check_mode
 
 - name: The Microsoft repository key is installed
@@ -93,7 +102,7 @@
     group: root
     mode: "0644"
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - not ansible_check_mode
 
 - name: The Microsoft repository key fingerprint is read
@@ -102,7 +111,7 @@
   register: developer_dotnet_key_read
   changed_when: false
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - not ansible_check_mode
 
 - name: The Microsoft repository key is the pinned one
@@ -114,7 +123,7 @@
       does not carry the pinned Microsoft fingerprint
       {{ developer_dotnet_key_fingerprint }}.
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - not ansible_check_mode
 
 - name: The .NET repository is declared
@@ -125,13 +134,13 @@
     group: root
     mode: "0644"
   register: developer_dotnet_repo
-  when: developer_dotnet_packages | length > 0
+  when: developer_dotnet_use_repository | bool
 
 - name: The .NET repository is refreshed
   ansible.builtin.apt:
     update_cache: true
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - not ansible_check_mode
     - developer_dotnet_repo.changed
       or (developer_dotnet_deb_file is defined
@@ -146,11 +155,13 @@
   changed_when: false
   failed_when: false
   check_mode: false
+  when: developer_dotnet_use_repository | bool
 
 - name: The .NET SDK candidate is decided
   ansible.builtin.set_fact:
     developer_dotnet_available: >-
       {{ developer_dotnet_candidate.stdout | default('') | trim | length > 0 }}
+  when: developer_dotnet_use_repository | bool
 
 - name: The .NET SDK is not simulated before its repository exists
   ansible.builtin.debug:
@@ -158,18 +169,100 @@
       {{ inventory_hostname }} has no dotnet-sdk-10.0 candidate yet; check mode
       reports the Microsoft repository change and cannot simulate the SDK.
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - ansible_check_mode
     - not developer_dotnet_available | bool
 
 - name: The declared .NET SDK is installed
   ansible.builtin.apt:
-    name: "{{ developer_dotnet_packages }}"
+    name: "{{ developer_dotnet_apt_packages }}"
     state: present
     cache_valid_time: "{{ developer_package_cache_valid_time }}"
   when:
-    - developer_dotnet_packages | length > 0
+    - developer_dotnet_use_repository | bool
     - not ansible_check_mode or developer_dotnet_available | bool
+
+- name: The vendor .NET toolchain packages are installed
+  ansible.builtin.apt:
+    name: "{{ developer_dotnet_vendor_packages }}"
+    state: present
+    cache_valid_time: "{{ developer_package_cache_valid_time }}"
+  when:
+    - developer_dotnet_enabled | bool
+    - not developer_dotnet_use_repository | bool
+
+- name: The pinned .NET install script is downloaded
+  ansible.builtin.get_url:
+    url: "{{ developer_dotnet_install_url }}"
+    dest: "{{ developer_dotnet_install_script }}"
+    checksum: "{{ developer_dotnet_install_checksum }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when:
+    - developer_dotnet_enabled | bool
+    - not developer_dotnet_use_repository | bool
+
+- name: The .NET SDK is installed by the vendor script
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    cmd: >-
+      /bin/bash {{ developer_dotnet_install_script }}
+      --channel {{ developer_dotnet_channel }}
+      --install-dir {{ developer_dotnet_install_dir }} --no-path
+    creates: "{{ developer_dotnet_install_dir }}/dotnet"
+  when:
+    - developer_dotnet_enabled | bool
+    - not developer_dotnet_use_repository | bool
+    - not ansible_check_mode
+
+- name: The .NET binary is on the system path
+  ansible.builtin.file:
+    src: "{{ developer_dotnet_install_dir }}/dotnet"
+    dest: "{{ developer_dotnet_binary }}"
+    state: link
+    force: true
+  when:
+    - developer_dotnet_enabled | bool
+    - not developer_dotnet_use_repository | bool
+
+- name: The .NET root is exported to every session
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible; do not edit.
+      # SPDX-License-Identifier: AGPL-3.0-or-later
+      DOTNET_ROOT={{ developer_dotnet_install_dir }}
+      PATH="$PATH:{{ developer_dotnet_install_dir }}"
+    dest: "{{ developer_dotnet_profile_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - developer_dotnet_enabled | bool
+    - not developer_dotnet_use_repository | bool
+
+- name: The installed .NET SDKs are read
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    cmd: "{{ developer_dotnet_binary }} --list-sdks"
+  register: developer_dotnet_sdks
+  changed_when: false
+  failed_when: false
+  when:
+    - developer_dotnet_enabled | bool
+    - not ansible_check_mode
+
+- name: The installed .NET SDK is the declared channel
+  ansible.builtin.assert:
+    that:
+      - developer_dotnet_sdks.rc == 0
+      - developer_dotnet_channel in developer_dotnet_sdks.stdout
+    fail_msg: >-
+      {{ inventory_hostname }}: `{{ developer_dotnet_binary }} --list-sdks`
+      answered rc={{ developer_dotnet_sdks.rc }} with
+      `{{ developer_dotnet_sdks.stdout | default('') | trim }}`; the product
+      installs the {{ developer_dotnet_channel }} SDK.
+  when:
+    - developer_dotnet_enabled | bool
+    - not ansible_check_mode
 
 - name: The .NET telemetry is refused in every session
   ansible.builtin.copy:
@@ -182,7 +275,7 @@
     owner: root
     group: root
     mode: "0644"
-  when: developer_dotnet_packages | length > 0
+  when: developer_dotnet_enabled | bool
 
 - name: The VSCodium keyring directory exists
   ansible.builtin.file:
@@ -431,8 +524,8 @@
       {{ developer_package_states.results
          | rejectattr('stdout', 'equalto', 'installed')
          | map(attribute='item') | list }}. The selected groups are
-      {{ developer_tools }}; check the Debian archive and the dotnet
-      repository before the next converge.
+      {{ developer_tools }}; check the Debian archive for the selected groups
+      before the next converge.
   when:
     - developer_packages | length > 0
     - not ansible_check_mode

@@ -4,14 +4,15 @@
 
 | Version | Supported |
 |---|---|
-| 0.5.x | yes |
+| 0.6.x | yes |
 | older | no |
 
-Only the current `0.5.x` release is supported; a later release replaces it.
-Debian 13 (trixie) amd64 is the supported base; a future Debian release is
-added when the product declares it.
+Only the current `0.6.x` release is supported; a later release replaces it.
+Debian 13 (trixie) and Debian 14 (forky) amd64 are the supported bases; the
+site declares which suite each machine runs in `identity_debian_suite`, and the
+play refuses a machine whose release marker names another suite.
 
-Security fixes are considered on a **best-effort** basis for the current 0.5.x
+Security fixes are considered on a **best-effort** basis for the current 0.6.x
 tree. There is no long-term support branch, support contract, response-time
 guarantee or warranty, express or implied. The product is distributed under
 **AGPL-3.0-or-later**, the documentation under **CC-BY-SA-4.0** and the Plymouth

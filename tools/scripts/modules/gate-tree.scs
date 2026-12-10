@@ -56,9 +56,41 @@ public function check_required(root: path) -> list<string> {
     return support.note(missing.length() == 0, "required files", missing.join(", "))
 }
 
+public function check_sanity_ignores(root: path) -> list<string> {
+    let names = [
+        "tests/sanity/ignore-2.19.txt",
+        "tests/sanity/ignore-2.20.txt",
+        "tests/sanity/ignore-2.21.txt",
+        "tests/sanity/ignore-2.22.txt"
+    ]
+    let mutable missing: list<string> = []
+    let files = support.tracked_files(root)
+    for name in names {
+        let ignore = support.read_text(root, name)
+        for file in files {
+            if file.starts_with("tools/scripts/") and file.ends_with(".scs") {
+                let entry = file + " shebang"
+                let mutable found = false
+                for line in ignore.lines() {
+                    if line.trim_whitespace() == entry {
+                        found = true
+                    }
+                }
+                if not found {
+                    missing.append(name + ": " + file)
+                }
+            }
+        }
+    }
+    return support.note(missing.length() == 0, "sanity ignores every gate script", missing.join(", "))
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = check_paths(root)
     for problem in check_required(root) {
+        result.append(problem)
+    }
+    for problem in check_sanity_ignores(root) {
         result.append(problem)
     }
     return result
