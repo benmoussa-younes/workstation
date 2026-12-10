@@ -6,6 +6,7 @@ tools/scripts/binaries/gate.scs shebang
 tools/scripts/binaries/release.scs shebang
 tools/scripts/binaries/verify-release.scs shebang
 tools/scripts/modules/ansible.scs shebang
+tools/scripts/modules/base.scs shebang
 tools/scripts/modules/contract.scs shebang
 tools/scripts/modules/gate-archive.scs shebang
 tools/scripts/modules/gate-licence.scs shebang
