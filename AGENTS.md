@@ -46,12 +46,11 @@ merge.
 ## Conventions
 
 - Only `ansible.builtin` is used; `requirements.yml` declares no collection.
-- The roles and playbooks carry no prose comments: the task names, the variable
-  names and `meta/argument_specs.yml` describe the behaviour, and the measured
-  why lives in the commit body and the role catalog. The only comments left are
-  linter directives (`# noqa`) and the comments in a generated file, whether a
-  `content:` block or a `roles/*/templates/*.j2` header: they are shipped
-  configuration, not repository prose.
+- The roles, the playbooks and the templates carry no comment: the task names,
+  the variable names and `meta/argument_specs.yml` describe the behaviour, and
+  the measured why lives in the commit body and the role catalog. A `# noqa`
+  becomes a rule ignore in `.ansible-lint`; a template header or a `content:`
+  comment is removed, and the rendered file is not tracked.
 - A role keeps its `meta/argument_specs.yml` contract and its idempotence.
 - A role reads its own change back: writing a file is not proof.
 - No site data in a role: an address, a host name, an SSID, a secret or a
