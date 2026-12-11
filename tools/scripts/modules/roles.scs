@@ -54,13 +54,18 @@ public function check_ssh_keyring(root: path) -> list<string> {
     for problem in support.note(programs_missing.length() == 0, "security keyring programs", programs_missing.join(", ")) {
         result.append(problem)
     }
-    let mutable spec_agents = false
-    for line in ansible.option_block(specs.lines(), "security_ssh_client_agent_packages", "      ") {
-        if line.trim_whitespace() == "- gcr4" {
-            spec_agents = true
+    let mutable spec_missing: list<string> = []
+    for package in ["gcr", "gcr4"] {
+        let mutable found = false
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_agent_packages", "      ") {
+            if line.trim_whitespace() == "- " + package {
+                found = true
+            }
+        }
+        if not found {
+            spec_missing.append(package)
         }
     }
-    let mutable spec_programs_missing: list<string> = []
     for program in ["/usr/libexec/gcr-prompter", "/usr/libexec/gcr-ssh-agent"] {
         let mutable found = false
         for line in ansible.option_block(specs.lines(), "security_ssh_client_agent_programs", "      ") {
@@ -69,16 +74,21 @@ public function check_ssh_keyring(root: path) -> list<string> {
             }
         }
         if not found {
-            spec_programs_missing.append(program)
+            spec_missing.append(program)
         }
     }
-    let mutable spec_absent = false
-    for line in ansible.option_block(specs.lines(), "security_ssh_client_askpass_absent", "      ") {
-        if line.trim_whitespace() == "- ssh-askpass-fullscreen" {
-            spec_absent = true
+    for package in ["ssh-askpass", "ssh-askpass-gnome", "ssh-askpass-fullscreen"] {
+        let mutable found = false
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_askpass_absent", "      ") {
+            if line.trim_whitespace() == "- " + package {
+                found = true
+            }
+        }
+        if not found {
+            spec_missing.append(package)
         }
     }
-    for problem in support.note(spec_agents and spec_programs_missing.length() == 0 and spec_absent, "security keyring contract", "the argument specs do not declare the keyring packages, their programs and the askpass removal; missing " + spec_programs_missing.join(", ")) {
+    for problem in support.note(spec_missing.length() == 0, "security keyring contract", "the argument specs do not declare " + spec_missing.join(", ")) {
         result.append(problem)
     }
     let mutable installs = false
