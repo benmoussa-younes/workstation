@@ -68,12 +68,6 @@ Out of scope:
 - It does not store a secret outside the site vault and the root-only files the
   roles create.
 - It does not install a Flatpak by default.
-- It does not pin the OpenCode installer: when
-  `coding_agents_opencode_enabled` is set, the role runs the vendor's installer
-  (`https://opencode.ai/v2/install`) as the account, at the vendor's latest
-  release and without a checksum. This is an owner-accepted trade-off. The role
-  writes only `$HOME/.opencode/bin`; the account owns `~/.config/opencode`, its
-  shell files and its PATH, and the role never touches `/etc/opencode/skills`.
 
 ## Hardening baseline
 

@@ -1,6 +1,6 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.6.2-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.2)
+[![Release](https://img.shields.io/badge/release-0.7.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.7.0)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 
@@ -37,10 +37,8 @@ locale. GNOME on Wayland is the only desktop it ships.
   no extension switcher and no Tweaks; apt pins the switcher and Tweaks
   uninstallable. An application must work without a tray: closing it quits.
 - **Developer tools on demand**: the `scripts` interpreter from its public
-  release, the .NET 10 SDK, VSCodium and the rest through `developer_tools`;
-  OpenCode when `coding_agents_opencode_enabled` is set, at the vendor's latest
-  release. The account owns its configuration and its PATH; the role writes
-  only the installer's own `~/.opencode/bin` (the binary and its shim).
+  release, the .NET 10 SDK, VSCodium and the rest through `developer_tools`.
+  A coding agent is the user's: install the OpenCode CLI and desktop yourself.
 - **A security baseline**: nftables input default-deny with SSH restricted to
   your sources, a hardened sshd (no compression) and SSH client — with the GCR
   session agent and its unlock dialog, an opt-in bounded agent cache and
@@ -92,9 +90,7 @@ locale. GNOME on Wayland is the only desktop it ships.
   `developer_dotnet_enabled` is true on Debian 13; `builds.dotnet.microsoft.com`
   when it is true on Debian 14, which Microsoft publishes no repository for;
   `download.vscodium.com` when `developer_tools` selects
-  `vscodium`; `github.com` and `api.github.com` when it selects `scripts`;
-  `opencode.ai` and `registry.npmjs.org` only when
-  `coding_agents_opencode_enabled` is true.
+  `vscodium`; `github.com` and `api.github.com` when it selects `scripts`.
 
 Only `ansible.builtin` is used. `requirements.yml` declares no external
 collection.
@@ -104,10 +100,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.6.2.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-0.7.0.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.6.2-src.tar.gz` (the source tree with the
+The release also carries `workstation-0.7.0-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -262,7 +258,6 @@ catalog.
 | `applications` | The declared applications, Mozilla Firefox's pinned repository and VLC as the default media handler. |
 | `developer` | The `developer_tools` groups, the `developer_dotnet_enabled` .NET 10 SDK (Microsoft's repository on 13, the pinned vendor script on 14), the opt-in VSCodium and the Scripts interpreter. |
 | `git` | The system Git defaults and the human account's identity, written key by key and read back. |
-| `coding_agents` | Opt-in OpenCode at the vendor's latest release, installed by its own script for the human account; no configuration file, no model, provider or credential. |
 | `gaming` | The opt-in Steam stack: Steam, controller rules, `gamemode`, `mangohud` and the 32-bit mesa/vulkan stack. |
 | `fonts` | The declared families, Noto Extra/CJK and the fontconfig proof. |
 | `audio` | The PipeWire package set, minus `gstreamer1.0-vaapi` on Debian 14; the session proof is after login. |
@@ -290,15 +285,10 @@ catalog.
 
 ## Project status
 
-Maintained by one author; the current release is `0.6.2` (Debian 13 trixie or
+Maintained by one author; the current release is `0.7.0` (Debian 13 trixie or
 Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland). Known
 limits:
 
-- `coding_agents` installs OpenCode at the vendor's latest release on every
-  converge, without a version pin or a checksum: the owner accepts that
-  trade-off, and the install step reports a change only when the installed
-  version moves. A host that enables the role removes the two 0.4.x files on its
-  first converge, once.
 - GNOME's About panel reports "Disk capacity: unknown" on an NVMe host whose
   `UDisksDrive` size is 0 while the block device carries it; `lsblk` and `df -h`
   show the truth (upstream GNOME/udisks).
@@ -342,6 +332,15 @@ thread and `13569.55` on eight (`3.64x`), memory `86401.85` MiB/s, `stress-ng`
 
 ## Migration
 
+### From 0.6.x
+
+`0.7.0` removes the opt-in coding-agent role: no site installs a coding agent.
+Users install the OpenCode CLI and desktop themselves and own
+`$HOME/.opencode` and `~/.config/opencode`; the Studio collection owns
+`/etc/opencode`. Remove the role's enable variable and its tag from the site
+inventory and any `--tags` run. The role's `/etc/opencode/opencode.json` and
+`/etc/profile.d/10-opencode.sh` cleanups go with it.
+
 ### From 0.6.1
 
 `0.6.2` replaces the client askpass with the GCR session agent:
@@ -370,21 +369,6 @@ the developer groups:
   writes `APT::Periodic::Update-Package-Lists "0"` and
   `APT::Periodic::Unattended-Upgrade "0"` and disables the two `apt-daily`
   timers, because forky has no `-security` suite.
-
-### From 0.4.x
-
-`0.5.0` retires the OpenCode pin and the machine-wide configuration:
-`coding_agents` no longer declares a version, a SHA-256 or a reinstall switch,
-and it writes no `/etc/opencode/opencode.json` or
-`/etc/profile.d/10-opencode.sh`. Remove `coding_agents_opencode_version`,
-`coding_agents_opencode_install_sha256` and `coding_agents_opencode_reinstall`
-from the site inventory; the configuration and cache options of 0.4.x
-(`coding_agents_opencode_config`, `coding_agents_system_config_dir`,
-`coding_agents_opencode_config_file`, `coding_agents_profile_file`,
-`coding_agents_opencode_installer_cache_dir`,
-`coding_agents_opencode_installer_path`) are gone with them. A host where the
-role is enabled removes the two files on its first converge. The account's
-`~/.config/opencode` and `/etc/opencode/skills` are untouched.
 
 ## Contributing
 
@@ -417,4 +401,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.6.2`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.7.0`.

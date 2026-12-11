@@ -74,6 +74,12 @@ jobs:
         run: |
           mkdir -p dist
           ansible-galaxy collection build --output-path dist
+          tarball="dist/benmoussa-workstation-$(cat VERSION).tar.gz"
+          tar -tzf "$tarball" >/dev/null
+          if tar -tzf "$tarball" | grep -q '^roles/coding_agents/'; then
+            echo "roles/coding_agents is still in the archive" >&2
+            exit 1
+          fi
 
       - name: Upload the gate log
         if: always()

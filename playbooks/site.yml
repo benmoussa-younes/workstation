@@ -244,9 +244,6 @@
     - role: git
       tags: [git]
 
-    - role: coding_agents
-      tags: [coding_agents]
-
     - role: gaming
       tags: [gaming]
 
