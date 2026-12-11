@@ -14,6 +14,12 @@
 # are deprecated upstream in 10.1 (ignored there).
 IPQoS none
 
+# The client uses the GCR session agent: it advertises every ~/.ssh/*.pub and
+# unlocks the private key in its own dialog, which can save the passphrase in
+# the login keyring. `%i` is the local user's id, so each account reaches its
+# own socket; naming the agent here overrides SSH_AUTH_SOCK.
+IdentityAgent /run/user/%i/gcr/ssh
+
 # Key exchange: the post-quantum hybrid first, then the Curve25519 forms, then
 # NIST ECDH for older peers; SHA-1 and DH group exchange are gone.
 KexAlgorithms {{ security_ssh_client_kex_algorithms | join(',') }}

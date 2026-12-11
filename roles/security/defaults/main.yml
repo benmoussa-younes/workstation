@@ -78,18 +78,18 @@ security_ssh_client_pubkey_accepted_algorithms:
 
 security_ssh_client_password_authentication: false
 
-security_ssh_client_askpass_packages:
+security_ssh_client_agent_packages:
+  - gcr
+  - gcr4
+
+security_ssh_client_agent_programs:
+  - /usr/libexec/gcr-prompter
+  - /usr/libexec/gcr-ssh-agent
+
+security_ssh_client_askpass_absent:
   - ssh-askpass
   - ssh-askpass-gnome
   - ssh-askpass-fullscreen
-
-security_ssh_client_askpass_withdrawn:
-  "14":
-    - ssh-askpass-fullscreen
-
-security_ssh_client_askpass_effective: >-
-  {{ security_ssh_client_askpass_packages
-     | difference(security_ssh_client_askpass_withdrawn[identity_debian_major] | default([])) }}
 
 security_ssh_client_add_keys_to_agent: ""
 

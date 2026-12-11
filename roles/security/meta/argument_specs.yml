@@ -195,7 +195,30 @@ argument_specs:
           `/etc/ssh/ssh_config.d/*.conf` before its own `Host *` block, so this
           file applies to every account without a file in a home; a user's
           `~/.ssh/config` can still override it.
-      security_ssh_client_askpass_packages:
+      security_ssh_client_agent_packages:
+        type: list
+        elements: str
+        required: false
+        default:
+          - gcr
+          - gcr4
+        description: >-
+          The keyring packages. `gcr4` ships `gcr-ssh-agent`, the session agent
+          that advertises every `~/.ssh/*.pub`, and `gcr` ships `gcr-prompter`,
+          the dialog that unlocks the private key and can save the passphrase in
+          the login keyring. The agent's socket unit is enabled by the package.
+      security_ssh_client_agent_programs:
+        type: list
+        elements: str
+        required: false
+        default:
+          - /usr/libexec/gcr-prompter
+          - /usr/libexec/gcr-ssh-agent
+        description: >-
+          The two programs the keyring packages must ship, read back after the
+          install. They are the dialog and the agent the client drop-in points
+          at.
+      security_ssh_client_askpass_absent:
         type: list
         elements: str
         required: false
@@ -204,18 +227,10 @@ argument_specs:
           - ssh-askpass-gnome
           - ssh-askpass-fullscreen
         description: >-
-          The passphrase-prompt packages. Debian installs no askpass binary by
-          default, so an ssh or git call with no terminal cannot ask for a
-          passphrase. All three register the `ssh-askpass` alternative; the
-          GNOME one is the desktop choice. An empty list disables the prompt.
-      security_ssh_client_askpass_withdrawn:
-        type: dict
-        required: false
-        description: >-
-          The askpass packages withdrawn per Debian major, keyed by
-          `identity_debian_major`. Debian 14 forky no longer ships
-          `ssh-askpass-fullscreen`; the effective list is the declared list
-          minus the entry for the machine's major.
+          The client askpass packages the role keeps removed. A client askpass
+          overrides the agent prompt: it shows the Seahorse window, and the
+          passphrase it collects cannot be saved in the login keyring. An empty
+          list leaves whatever the machine carries.
       security_ssh_client_add_keys_to_agent:
         type: str
         required: false

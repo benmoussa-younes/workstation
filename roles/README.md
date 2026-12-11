@@ -30,7 +30,7 @@ added to this table in the same change that creates it.
 | `display` | GDM: the unit, `WaylandEnable` in `daemon.conf`, the greeter's logo and background written to the keyfile GDM compiles, then read back from GDM's own dconf database (`Debian-gdm` profile) after a reload; the seat is read back. Never a hand-made `display-manager.service` alias. | implemented |
 | `plymouth` | The Workstation boot splash: the theme, its boot/shutdown/reboot messages, its selection and the initramfs, read back. | implemented |
 | `branding` | The wallpaper, GDM's logo and GRUB's image, from this product's own assets. | implemented |
-| `security` | nftables input policy (IPv4 and IPv6 sources for SSH, mDNS and the extra services), sshd (no compression), the system-wide SSH client drop-in, the desktop passphrase prompt (`ssh-askpass`), the password and lockout policy. mDNS 5353 is accepted from the site's sources for the printer discovery. The nftables unit is started and a post-boot check proves the table survived the reboot. The effective `sshd -T` dump is read back and its port compared by value, so OpenSSH 10.4's mixed-case directive names (`Port 22` where 10.0 printed `port 22`) do not fail a healthy daemon. | implemented |
+| `security` | nftables input policy (IPv4 and IPv6 sources for SSH, mDNS and the extra services), sshd (no compression), the system-wide SSH client drop-in and the GCR session agent it names (`gcr-ssh-agent`, `gcr-prompter`), the password and lockout policy. mDNS 5353 is accepted from the site's sources for the printer discovery. The nftables unit is started and a post-boot check proves the table survived the reboot. The effective `sshd -T` dump is read back and its port compared by value, so OpenSSH 10.4's mixed-case directive names (`Port 22` where 10.0 printed `port 22`) do not fail a healthy daemon. | implemented |
 
 The `security` role also writes `/etc/ssh/ssh_config.d/99-workstation.conf`. Debian
 includes that directory before its own `Host *` block, and `ssh_config` keeps the
@@ -39,13 +39,25 @@ any home. A user's `~/.ssh/config` is still read before the system files and can
 override it: the drop-in is the product's policy, not a guarantee against a
 user's own file.
 
-The role also installs `ssh-askpass`, `ssh-askpass-gnome` and
-`ssh-askpass-fullscreen`: an ssh or git call with no terminal needs a prompt,
-and Debian installs none by default. Debian 14 no longer ships
-`ssh-askpass-fullscreen`, so the role withdraws it there and keeps the other
-two, which register the same `ssh-askpass` alternative. `SSH_ASKPASS` is not written, because
-OpenSSH 10 falls back to `/usr/bin/ssh-askpass` when it is unset; `environment.d`
-would not reach `login`, `su` or `sshd` anyway.
+The drop-in names `IdentityAgent /run/user/%i/gcr/ssh`: `%i` is the local user's
+id, so each account reaches its own session socket. `IdentityAgent` overrides
+`SSH_AUTH_SOCK`, which leaves root and an account with no session without an
+agent — that is the limit, and none of the product's own `ssh -Q` and `ssh -G`
+reads authenticate.
+
+The role installs `gcr` and `gcr4`. `gcr4` ships `gcr-ssh-agent`, the session
+agent that advertises every `~/.ssh/*.pub`, and `gcr` ships `gcr-prompter`, the
+dialog that unlocks the private key with the "Automatically unlock this key
+whenever I'm logged in" checkbox, which saves the passphrase in the login
+keyring. The socket unit belongs to `gcr4` and the user manager starts it at
+login: the role writes no unit of its own and no `ssh-add` call.
+
+The role removes `ssh-askpass`, `ssh-askpass-gnome` and
+`ssh-askpass-fullscreen`, and reads the removal back: a client askpass overrides
+the agent prompt, shows the Seahorse window, and the passphrase it collects is
+never saved in the keyring. `SSH_ASKPASS` is not written either. The agent's own
+`/usr/libexec/gcr4-ssh-askpass` is an internal helper (it exits 2 unless
+`GCR_SSH_ASKPASS_SOCKET` is set) and is never a valid `SSH_ASKPASS`.
 
 The opt-in `security_ssh_client_add_keys_to_agent` (empty by default) writes a
 `Match localuser` block with `AddKeysToAgent` for the human account only; a

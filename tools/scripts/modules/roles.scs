@@ -3,31 +3,61 @@
 import "ansible" as ansible
 import "report" as support
 
-public function check_askpass(root: path) -> list<string> {
+public function check_ssh_keyring(root: path) -> list<string> {
     let defaults = support.read_text(root, "roles/security/defaults/main.yml")
     let specs = support.read_text(root, "roles/security/meta/argument_specs.yml")
     let tasks = support.read_text(root, "roles/security/tasks/main.yml")
-    let packages = ["ssh-askpass", "ssh-askpass-gnome", "ssh-askpass-fullscreen"]
+    let template = support.read_text(root, "roles/security/templates/ssh-client-security.conf.j2")
     let mutable result: list<string> = []
-    let mutable missing: list<string> = []
-    for package in packages {
+    let mutable agents_missing: list<string> = []
+    for package in ["gcr", "gcr4"] {
         let mutable found = false
-        for line in ansible.option_block(defaults.lines(), "security_ssh_client_askpass_packages", "") {
+        for line in ansible.option_block(defaults.lines(), "security_ssh_client_agent_packages", "") {
             if line.trim_whitespace() == "- " + package {
                 found = true
             }
         }
         if not found {
-            missing.append(package)
+            agents_missing.append(package)
         }
     }
-    for problem in support.note(missing.length() == 0, "security askpass packages", missing.join(", ")) {
+    for problem in support.note(agents_missing.length() == 0, "security keyring packages", agents_missing.join(", ")) {
+        result.append(problem)
+    }
+    let mutable removed_missing: list<string> = []
+    for package in ["ssh-askpass", "ssh-askpass-gnome", "ssh-askpass-fullscreen"] {
+        let mutable found = false
+        for line in ansible.option_block(defaults.lines(), "security_ssh_client_askpass_absent", "") {
+            if line.trim_whitespace() == "- " + package {
+                found = true
+            }
+        }
+        if not found {
+            removed_missing.append(package)
+        }
+    }
+    for problem in support.note(removed_missing.length() == 0, "security askpass removal", removed_missing.join(", ")) {
+        result.append(problem)
+    }
+    let mutable programs_missing: list<string> = []
+    for program in ["/usr/libexec/gcr-prompter", "/usr/libexec/gcr-ssh-agent"] {
+        let mutable found = false
+        for line in ansible.option_block(defaults.lines(), "security_ssh_client_agent_programs", "") {
+            if line.trim_whitespace() == "- " + program {
+                found = true
+            }
+        }
+        if not found {
+            programs_missing.append(program)
+        }
+    }
+    for problem in support.note(programs_missing.length() == 0, "security keyring programs", programs_missing.join(", ")) {
         result.append(problem)
     }
     let mutable spec_missing: list<string> = []
-    for package in packages {
+    for package in ["gcr", "gcr4"] {
         let mutable found = false
-        for line in ansible.option_block(specs.lines(), "security_ssh_client_askpass_packages", "      ") {
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_agent_packages", "      ") {
             if line.trim_whitespace() == "- " + package {
                 found = true
             }
@@ -36,21 +66,80 @@ public function check_askpass(root: path) -> list<string> {
             spec_missing.append(package)
         }
     }
-    for problem in support.note(spec_missing.length() == 0, "security askpass contract", spec_missing.join(", ")) {
+    for program in ["/usr/libexec/gcr-prompter", "/usr/libexec/gcr-ssh-agent"] {
+        let mutable found = false
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_agent_programs", "      ") {
+            if line.trim_whitespace() == "- " + program {
+                found = true
+            }
+        }
+        if not found {
+            spec_missing.append(program)
+        }
+    }
+    for package in ["ssh-askpass", "ssh-askpass-gnome", "ssh-askpass-fullscreen"] {
+        let mutable found = false
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_askpass_absent", "      ") {
+            if line.trim_whitespace() == "- " + package {
+                found = true
+            }
+        }
+        if not found {
+            spec_missing.append(package)
+        }
+    }
+    for problem in support.note(spec_missing.length() == 0, "security keyring contract", "the argument specs do not declare " + spec_missing.join(", ")) {
         result.append(problem)
     }
-    let name_line = "name: \"\{\{ security_ssh_client_askpass_effective \}\}\""
-    let mutable apt = false
+    let mutable installs = false
     let mutable present = false
-    for line in ansible.task_block(tasks.lines(), name_line) {
+    for line in ansible.task_block(tasks.lines(), "name: \"\{\{ security_ssh_client_agent_packages \}\}\"") {
         if line.trim_whitespace() == "ansible.builtin.apt:" {
-            apt = true
+            installs = true
         }
         if line.trim_whitespace() == "state: present" {
             present = true
         }
     }
-    for problem in support.note(apt and present, "security askpass install", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_effective with state present") {
+    let mutable removes = false
+    let mutable absent = false
+    for line in ansible.task_block(tasks.lines(), "name: \"\{\{ security_ssh_client_askpass_absent \}\}\"") {
+        if line.trim_whitespace() == "ansible.builtin.apt:" {
+            removes = true
+        }
+        if line.trim_whitespace() == "state: absent" {
+            absent = true
+        }
+    }
+    for problem in support.note(installs and present, "security keyring install", "tasks/main.yml has no apt task whose name is security_ssh_client_agent_packages with state present") {
+        result.append(problem)
+    }
+    for problem in support.note(removes and absent, "security askpass removal task", "tasks/main.yml has no apt task whose name is security_ssh_client_askpass_absent with state absent") {
+        result.append(problem)
+    }
+    for problem in support.note(template.contains("IdentityAgent /run/user/%i/gcr/ssh"), "ssh client agent socket", "the client drop-in does not name the GCR agent socket") {
+        result.append(problem)
+    }
+    for problem in support.note(not tasks.contains("SSH_ASKPASS") and not template.contains("SSH_ASKPASS"), "no client askpass is exported", "roles/security writes SSH_ASKPASS or SSH_ASKPASS_REQUIRE; a client askpass overrides the GCR agent prompt") {
+        result.append(problem)
+    }
+    let programs = ansible.task_block(tasks.lines(), "The SSH keyring programs are read")
+    let programs_asserted = ansible.task_block(tasks.lines(), "The SSH keyring programs are present and executable")
+    for problem in support.note(ansible.block_contains(programs, "security_ssh_client_agent_programs") and ansible.block_contains(programs_asserted, "item.stat.isreg") and ansible.block_contains(programs_asserted, "item.stat.executable"), "ssh keyring programs are read back", "the role does not read and assert the keyring programs the packages ship") {
+        result.append(problem)
+    }
+    let identity = ansible.task_block(tasks.lines(), "The SSH client's agent socket is the GCR one")
+    let mutable socket = false
+    for line in identity {
+        if line.contains("identityagent /run/user/") {
+            socket = true
+        }
+    }
+    for problem in support.note(socket, "ssh client agent socket is read back", "the role does not read the agent socket back for the human account") {
+        result.append(problem)
+    }
+    let askpass_notes = ansible.task_block(tasks.lines(), "The SSH askpass packages are gone")
+    for problem in support.note(ansible.block_contains(askpass_notes, "security_ssh_client_askpass_installed"), "ssh askpass removal is read back", "the role does not assert the askpass packages are gone") {
         result.append(problem)
     }
     return result
@@ -326,7 +415,7 @@ public function check_ssh_port(root: path) -> list<string> {
 
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
-    for problem in check_askpass(root) {
+    for problem in check_ssh_keyring(root) {
         result.append(problem)
     }
     for problem in check_ssh_agent_cache(root) {

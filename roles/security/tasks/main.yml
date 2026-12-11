@@ -393,17 +393,53 @@
       `ssh -Q kex`, `ssh -Q cipher`, `ssh -Q mac` and `ssh -Q key-sig`; the role
       wrote nothing.
 
-- name: The SSH askpass packages are installed
+- name: The SSH keyring packages are installed
   ansible.builtin.apt:
-    name: "{{ security_ssh_client_askpass_effective }}"
+    name: "{{ security_ssh_client_agent_packages }}"
     state: present
     cache_valid_time: 3600
-  when: security_ssh_client_askpass_effective | length > 0
+  when: security_ssh_client_agent_packages | length > 0
+
+- name: The SSH client askpass packages are removed
+  ansible.builtin.apt:
+    name: "{{ security_ssh_client_askpass_absent }}"
+    state: absent
+    cache_valid_time: 3600
+  when: security_ssh_client_askpass_absent | length > 0
+
+- name: The SSH keyring programs are read
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: true
+  loop: "{{ security_ssh_client_agent_programs }}"
+  loop_control:
+    label: "{{ item }}"
+  register: security_ssh_client_agent_program
+  when:
+    - not ansible_check_mode
+    - security_ssh_client_agent_packages | length > 0
+
+- name: The SSH keyring programs are present and executable
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.executable
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.item }} is missing or not executable
+      (`stat` exists={{ item.stat.exists }}); the declared
+      `{{ security_ssh_client_agent_packages | join(', ') }}` must ship it.
+  loop: "{{ security_ssh_client_agent_program.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - not ansible_check_mode
+    - security_ssh_client_agent_packages | length > 0
 
 - name: The installed SSH askpass packages are read
   ansible.builtin.command:
     cmd: dpkg-query -W -f='${db:Status-Status}' {{ item }}
-  loop: "{{ security_ssh_client_askpass_effective }}"
+  loop: "{{ security_ssh_client_askpass_absent }}"
   loop_control:
     label: "{{ item }}"
   register: security_ssh_client_askpass_installed
@@ -411,58 +447,23 @@
   failed_when: false
   when:
     - not ansible_check_mode
-    - security_ssh_client_askpass_effective | length > 0
+    - security_ssh_client_askpass_absent | length > 0
 
-- name: The SSH askpass packages are present
+- name: The SSH askpass packages are gone
   ansible.builtin.assert:
     that:
-      - item.rc == 0
-      - item.stdout | trim == 'installed'
+      - item.rc != 0 or item.stdout | trim != 'installed'
     fail_msg: >-
-      {{ inventory_hostname }}: package {{ item.item }} is not installed
-      (`dpkg-query` rc={{ item.rc }}, stdout `{{ item.stdout | trim }}`,
-      stderr `{{ item.stderr | trim }}`).
+      {{ inventory_hostname }}: package {{ item.item }} is still installed
+      (`dpkg-query` rc={{ item.rc }}, stdout `{{ item.stdout | trim }}`); a
+      client askpass overrides the GCR agent prompt, and the passphrase it
+      collects is never saved in the login keyring.
   loop: "{{ security_ssh_client_askpass_installed.results | default([]) }}"
   loop_control:
     label: "{{ item.item }}"
   when:
     - not ansible_check_mode
-    - security_ssh_client_askpass_effective | length > 0
-
-- name: The SSH askpass alternative is read
-  ansible.builtin.command:
-    cmd: update-alternatives --query ssh-askpass
-  register: security_ssh_client_askpass_alternative
-  changed_when: false
-  failed_when: false
-  when:
-    - not ansible_check_mode
-    - security_ssh_client_askpass_effective | length > 0
-
-- name: The SSH askpass binary is read
-  ansible.builtin.stat:
-    path: /usr/bin/ssh-askpass
-    follow: true
-  register: security_ssh_client_askpass_binary
-  when:
-    - not ansible_check_mode
-    - security_ssh_client_askpass_effective | length > 0
-
-- name: The SSH askpass alternative resolves to a binary
-  ansible.builtin.assert:
-    that:
-      - security_ssh_client_askpass_alternative.rc == 0
-      - "'Value: ' in security_ssh_client_askpass_alternative.stdout"
-      - security_ssh_client_askpass_binary.stat.exists
-      - security_ssh_client_askpass_binary.stat.isreg
-      - security_ssh_client_askpass_binary.stat.executable
-    fail_msg: >-
-      {{ inventory_hostname }}: the `ssh-askpass` alternative does not resolve
-      (`update-alternatives --query ssh-askpass` rc={{
-      security_ssh_client_askpass_alternative.rc }}).
-  when:
-    - not ansible_check_mode
-    - security_ssh_client_askpass_effective | length > 0
+    - security_ssh_client_askpass_absent | length > 0
 
 - name: The SSH client drop-in directory exists
   ansible.builtin.file:
@@ -562,6 +563,47 @@
       {{ inventory_hostname }}: `ssh -G -F {{ security_ssh_client_config_file }}`
       does not report the declared SSH client policy.
   when: not ansible_check_mode
+
+- name: The human account's user id is read
+  ansible.builtin.command:
+    cmd: id -u
+  become: true
+  become_user: "{{ workstation_user }}"
+  register: security_ssh_client_human_uid
+  changed_when: false
+  check_mode: false
+  when:
+    - not ansible_check_mode
+    - workstation_user | default('') | length > 0
+
+- name: The SSH client's agent socket is read for the human account
+  ansible.builtin.command:
+    cmd: /usr/bin/ssh -G -F {{ security_ssh_client_config_file }} localhost
+  become: true
+  become_user: "{{ workstation_user }}"
+  register: security_ssh_client_identity_agent
+  changed_when: false
+  check_mode: false
+  when:
+    - not ansible_check_mode
+    - workstation_user | default('') | length > 0
+
+- name: The SSH client's agent socket is the GCR one
+  ansible.builtin.assert:
+    that:
+      - >-
+        ('identityagent /run/user/'
+        ~ (security_ssh_client_human_uid.stdout | trim)
+        ~ '/gcr/ssh') in security_ssh_client_identity_agent.stdout
+    fail_msg: >-
+      {{ inventory_hostname }}: the drop-in does not name the GCR agent socket
+      for `{{ workstation_user }}`; `ssh -G` reported
+      {{ security_ssh_client_identity_agent.stdout_lines
+         | select('match', '^identityagent') | list }}. The client would
+      decrypt the private key itself and prompt through an askpass.
+  when:
+    - not ansible_check_mode
+    - workstation_user | default('') | length > 0
 
 - name: The SSH agent cache is read for the human account
   ansible.builtin.command:

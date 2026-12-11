@@ -5,6 +5,36 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2] - 2026-12-11
+
+### Changed
+
+- `security` replaces the client askpass with the GCR session agent. The client
+  drop-in names `IdentityAgent /run/user/%i/gcr/ssh`, so `ssh` unlocks the
+  private key through `gcr-prompter`, whose "Automatically unlock this key
+  whenever I'm logged in" checkbox saves the passphrase in the login keyring:
+  that is how a key-only account works without typing the passphrase again.
+  `gcr` and `gcr4` are installed; the session starts `gcr-ssh-agent` from the
+  package's own user socket unit, so the role writes no unit and runs no
+  `ssh-add`. `IdentityAgent` overrides `SSH_AUTH_SOCK`, which leaves root and
+  an account with no session without an agent; the role catalog records the
+  limit.
+- The role reads its own change back: the two programs the packages ship must
+  be executable, the removed packages must be absent, and `ssh -G` must report
+  the socket for the human account.
+
+### Removed
+
+- `security` no longer installs `ssh-askpass`, `ssh-askpass-gnome` or
+  `ssh-askpass-fullscreen`, and removes them where an earlier release
+  installed them. A client askpass overrides the agent prompt, shows the
+  Seahorse window and never saves the passphrase. `SSH_ASKPASS` is never
+  written, and the gate refuses it in the role.
+- `security_ssh_client_askpass_packages`, `security_ssh_client_askpass_withdrawn`
+  and `security_ssh_client_askpass_effective` are gone; a site deletes them.
+  `security_ssh_client_agent_packages` and `security_ssh_client_askpass_absent`
+  replace them.
+
 ## [0.6.1] - 2026-12-11
 
 ### Fixed
@@ -547,6 +577,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.6.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.2
 [0.6.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.1
 [0.6.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.0
 [0.5.7]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.7
