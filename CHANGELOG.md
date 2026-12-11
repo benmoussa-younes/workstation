@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-11
+
+### Fixed
+
+- `security` reads the effective `sshd -T` port by value instead of matching the
+  keyword case: OpenSSH 10.4 dumps directives in mixed case (`Port 22` where
+  10.0 printed `port 22`), which failed the play on Debian 14 forky although
+  the daemon listened on the declared port. A longer port no longer satisfies
+  the declared one. The gate's roles check refuses a case-sensitive comparison.
+- `common_unattended_upgrades_enabled: false` masks `apt-daily.timer` and
+  `apt-daily-upgrade.timer` and writes `APT::Periodic::Update-Package-Lists
+  "0"`, so a host that updates by hand no longer runs a refresh at boot. It
+  masks rather than disables: `apt`'s postinst re-enables a disabled timer on
+  the next upgrade, and leaves a masked one alone. `true` enables and starts
+  both timers, so the switch holds in both directions.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
@@ -520,7 +536,8 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.1
 [0.6.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.0
 [0.5.7]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.7
 [0.5.5]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.5
