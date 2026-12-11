@@ -319,7 +319,8 @@ public function check_ssh_port(root: path) -> list<string> {
     let tasks = support.read_text(root, "roles/security/tasks/main.yml")
     let block = ansible.task_block(tasks.lines(), "The SSH daemon listens on the declared port")
     let read_back = ansible.block_contains(block, "security_sshd_effective.stdout")
-    let ignored_case = ansible.block_contains(block, "(?i") or ansible.block_contains(block, "ignorecase") or ansible.block_contains(block, "| lower")
+    let lowered = ansible.block_contains(block, "security_sshd_effective.stdout | lower")
+    let ignored_case = ansible.block_contains(block, "(?i") or ansible.block_contains(block, "ignorecase") or lowered
     return support.note(read_back and ignored_case, "sshd port is read back case-insensitively", "roles/security/tasks/main.yml compares the effective sshd port with a case-sensitive match: OpenSSH 10.4 dumps `Port 22` where 10.0 dumped `port 22`, so the play fails on a healthy daemon")
 }
 
