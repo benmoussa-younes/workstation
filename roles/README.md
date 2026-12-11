@@ -47,8 +47,8 @@ reads authenticate.
 
 The role installs `gcr` and `gcr4`. `gcr4` ships `gcr-ssh-agent`, the session
 agent that advertises every `~/.ssh/*.pub`, and `gcr` ships `gcr-prompter`, the
-dialog that unlocks the private key with the “Automatically unlock this key
-whenever I’m logged in” checkbox, which saves the passphrase in the login
+dialog that unlocks the private key with the "Automatically unlock this key
+whenever I'm logged in" checkbox, which saves the passphrase in the login
 keyring. The socket unit belongs to `gcr4` and the user manager starts it at
 login: the role writes no unit of its own and no `ssh-add` call.
 

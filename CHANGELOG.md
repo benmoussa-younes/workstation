@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `security` replaces the client askpass with the GCR session agent. The client
   drop-in names `IdentityAgent /run/user/%i/gcr/ssh`, so `ssh` unlocks the
-  private key through `gcr-prompter`, whose “Automatically unlock this key
-  whenever I’m logged in” checkbox saves the passphrase in the login keyring:
+  private key through `gcr-prompter`, whose "Automatically unlock this key
+  whenever I'm logged in" checkbox saves the passphrase in the login keyring:
   that is how a key-only account works without typing the passphrase again.
   `gcr` and `gcr4` are installed; the session starts `gcr-ssh-agent` from the
   package's own user socket unit, so the role writes no unit and runs no
