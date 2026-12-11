@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-11
+
+### Changed
+
+- The repository gate runs on Scripts 0.7.1. The 0.7.1 launch guard refuses
+  Python shebang targets, so the gate keeps the checks that need no Python
+  program: tree, secrets, roles, archive, reuse, shellcheck and self. The
+  playbook syntax, `ansible-lint`, `yamllint`, `reuse lint`, `ansible-test
+  sanity` and the collection build run in the CI shell. The gate's `archive`
+  check reads the shell-built `dist/` tarball: run `ansible-galaxy collection
+  build --output-path dist` before `gate self`.
+- The release tooling writes and verifies the `SHA256SUMS` digests in-process;
+  the release workflow keeps the real `sha256sum -c` as a shell step.
+
+### Removed
+
+- The `coding_agents` role and its `coding_agents` tag are removed: no site
+  installs a coding agent. Users install the OpenCode CLI and desktop
+  themselves and own `$HOME/.opencode` and `~/.config/opencode`; the Studio
+  collection owns `/etc/opencode`. The role's `/etc/opencode/opencode.json`
+  and `/etc/profile.d/10-opencode.sh` cleanups go with it, and the
+  `coding_agents_*` variables are gone. A site removes those variables and the
+  `coding_agents` tag from its inventory and any `--tags` run.
+
 ## [0.6.2] - 2026-12-11
 
 ### Changed
@@ -577,6 +601,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.7.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.7.0
 [0.6.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.2
 [0.6.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.1
 [0.6.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.0

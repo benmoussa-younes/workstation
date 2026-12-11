@@ -1,7 +1,7 @@
 #!/usr/bin/scripts run
 
-import "ansible" as ansible
-import "report" as support
+import "./ansible.scs" as ansible
+import "./report.scs" as support
 
 public function check_debian_suite(root: path) -> list<string> {
     let site = support.read_text(root, "playbooks/site.yml")

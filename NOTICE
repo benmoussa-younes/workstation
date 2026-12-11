@@ -69,23 +69,16 @@ Mozilla Firefox is a separate work under the Mozilla Public License 2.0. The
 repository key is pinned by checksum and fingerprint in
 `roles/applications/defaults/main.yml`.
 
-OpenCode is a separate work under the MIT licence
-(<https://github.com/sst/opencode>). The
-`coding_agents` role runs the vendor's installer only when the role is
-enabled, as the human account, at the vendor's latest release and without a
-checksum; the product neither redistributes nor relicenses the binary, and it
-declares no model, provider or credential.
-
 Steam is proprietary software. The opt-in `gaming` role installs Debian's
 `steam-installer` package from `contrib` and the 32-bit graphics stack it
 needs; the product neither redistributes nor relicenses Steam itself, and the
 role is inert unless `gaming_enabled` is true.
 
-The .NET SDK is a separate MIT-licensed work. The `developer` role adds
-Microsoft's official Debian repository and installs `dotnet-sdk-10.0` only
-when `developer_tools` selects the `dotnet` group; the product neither
-redistributes nor relicenses it. The key is pinned by checksum and fingerprint
-in `roles/developer/defaults/main.yml`.
+The .NET SDK is a separate MIT-licensed work. The `developer` role installs
+the .NET 10 SDK only when `developer_dotnet_enabled` is true: Microsoft's
+official Debian 13 repository on trixie, the pinned vendor `dotnet-install.sh`
+on forky. The product neither redistributes nor relicenses it; the key is
+pinned by checksum and fingerprint in `roles/developer/defaults/main.yml`.
 
 ## Ansible and Debian
 

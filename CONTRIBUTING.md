@@ -43,17 +43,24 @@ redistribute or modify the code.
 5. **A console proof for the graphical layer.** GDM, GRUB and Plymouth are not
    proved by `--check`.
 
-## The gate
+## Build and test
 
 Run from the repository root; a change is not done until it passes:
 
 ```sh
-ansible-lint playbooks roles
+ansible-lint
 yamllint -c .yamllint roles playbooks inventories
 reuse lint
-scripts check tools/scripts/binaries/gate.scs
-scripts run tools/scripts/binaries/gate.scs
+ansible-playbook -i localhost, -c local playbooks/site.yml --syntax-check
+scripts check --deny-warnings tools/scripts/binaries/gate.scs
+scripts format --check tools/scripts/binaries/gate.scs
+mkdir -p dist
+ansible-galaxy collection build --output-path dist
+scripts run tools/scripts/binaries/gate.scs self
 ```
+
+The CI additionally runs `ansible-test sanity` with the collection path and the
+same `scripts check`/`format` on all three binaries and every module.
 
 The gate takes `all` (default), one of the contract's check names, or `self`;
 `--list` prints the check names and `--help` the usage. It writes the PASS and
@@ -61,17 +68,19 @@ FAIL lines to `$TMPDIR/opencode/workstation/logs/gate.log` (`--log <path>`
 overrides it) and prints one verdict line. `self` proves that every mandatory
 check ran and that the executed count matches the contract.
 
-The gate's ansible-lint floor is 26.11.0, the version CI pins:
+The CI's ansible-lint floor is 26.11.0, the version it pins:
 `meta/runtime.yml` declares `requires_ansible: >=2.19.0,<2.23.0`, the range CI
 tests (2.19–2.22); older linters report an unknown version as
-`meta-runtime[unsupported-version]`, so the scoped
-`ansible-lint playbooks roles` is not enough to decide.
+`meta-runtime[unsupported-version]`, so the whole-repository `ansible-lint` is
+the check.
 
-The gate also builds the collection and inspects the archive, so a file that
-should not ship fails before the tag. CI additionally runs `ansible-test sanity
---python 3.13`, a whole-repository `ansible-lint`, `scripts check` on the three
-binaries and `--module` on every module, and uploads the gate log; the pull
-request is green only when that job passes.
+The gate's `archive` check inspects the shell-built `dist/` tarball: the
+required files, the forbidden paths and the version and identity strings. The CI
+builds the tarball before the gate and refuses one that still carries
+`roles/coding_agents/`. The playbook syntax, `ansible-lint`, `yamllint`,
+`reuse lint`, `ansible-test sanity` and the `scripts check`/`format` routes run
+in the CI shell; scripts 0.7.1 refuses a Python shebang target, so the gate
+itself runs only binaries and `.scs` programs.
 
 A change that touches the link, GDM, GRUB, Plymouth or the account groups is
 **not** proven by `--check`. Say what was measured, on which machine, and keep a

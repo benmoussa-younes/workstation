@@ -112,7 +112,7 @@
       - common_extension_packages_installed | length == 0
     fail_msg: >-
       {{ inventory_hostname }} has {{ common_extension_packages_installed }}
-      installed. This product ships no GNOME Shell extension: GNOME Shell 48 has
+      installed. This product ships no GNOME Shell extension: GNOME Shell has
       no tray host of its own, and the session cannot enable or install one
       (`disable-user-extensions` and `allow-extension-installation` are locked).
       Remove it, or make the site's decision explicit in `dconf_extensions`,

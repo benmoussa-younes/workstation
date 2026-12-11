@@ -5,17 +5,27 @@ Ansible roles that turn a freshly installed Debian 13 (trixie) or Debian 14
 `benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
 the role contracts true and passes the gate.
 
-Gate profile: ansible. The `gate` skill names the profile's mandatory checks.
+Gate profile: workstation (tree, secrets, roles, archive, reuse, shellcheck, self).
+The profile is this project's own: the 0.7.1 launch guard refuses Python shebang
+targets, so the `scripts` profile's check/format/tests routes and the ansible
+checks run in the CI shell, not the gate.
 
 ## Build and test
 
 ```sh
-ansible-lint playbooks roles
+ansible-lint
 yamllint -c .yamllint roles playbooks inventories
 reuse lint
-scripts check tools/scripts/binaries/gate.scs
-scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
+ansible-playbook -i localhost, -c local playbooks/site.yml --syntax-check
+scripts check --deny-warnings tools/scripts/binaries/gate.scs
+scripts format --check tools/scripts/binaries/gate.scs
+mkdir -p dist
+ansible-galaxy collection build --output-path dist
+scripts run tools/scripts/binaries/gate.scs self      # one VERDICT line, exit 0/1
 ```
+
+The CI additionally runs `ansible-test sanity` with the collection path and the
+same `scripts check`/`format` on all three binaries and every module.
 
 The gate takes `all` (default), one of the contract's check names, or `self`;
 `--list` prints the check names and `--help` the usage. It writes the PASS and
@@ -23,34 +33,43 @@ FAIL lines to `$TMPDIR/opencode/workstation/logs/gate.log` (`--log <path>`
 overrides it) and prints one verdict line. `self` proves that every mandatory
 check ran and that the executed count matches the contract.
 
-The gate is the repository's single local entry point: the tree, the secret
-shapes, the playbook and inventory syntax, `ansible-lint` with its pinned
-floor, `yamllint`, the role contracts (the SSH keyring and the askpass removal,
-the agent cache, the kept client drop-ins, the audit handler order, the GRUB
-title, the Git role, the play wiring), the galaxy archive with the release version and
-identity, `reuse` with the licence texts, and shellcheck when the tree ships a
-shell file. It does not change tracked files. CI adds `ansible-test sanity
---python 3.13` and a whole-repository `ansible-lint`; a red check blocks the
-merge.
+The gate runs the `.scs` set: the tree, the secret shapes, the role contracts
+(the SSH keyring and the askpass removal, the agent cache, the kept client
+drop-ins, the audit handler order, the GRUB title, the Git role, the play
+wiring), the version and identity strings, the archive content and exclusion
+lists over the shell-built tarball, the licence texts and shellcheck when the
+tree ships a shell file. It does not change tracked files. Scripts 0.7.1
+refuses a Python shebang target, so the playbook and inventory syntax,
+`ansible-lint`, `yamllint`, `reuse lint`, `ansible-test sanity` and the
+collection build are CI shell steps; a red check blocks the merge. The archive
+is built with `ansible-galaxy collection build` in the shell, never by a
+`.scs` program.
+
+The `scripts` profile's `check`, `format` and `tests` routes and the ansible
+checks are CI steps; the owner accepted that 0.7.1 cut. `gate self` proves the
+contract named in `contract.scs` and the exact `Gate profile:` line above.
 
 ## Layout
 
 - `galaxy.yml` and `meta/runtime.yml` are the collection metadata;
-- `roles/` holds one role per concern, each with its `defaults/`, `tasks/`,
-  `handlers/`, `templates/` and `meta/argument_specs.yml`;
+- `roles/` holds one role per concern, each with its `defaults/`, `tasks/` and
+  `meta/argument_specs.yml`, plus `handlers/` and `templates/` where the role
+  needs them;
 - `playbooks/site.yml` is the entry point; its host is `{{ target }}` so a
   consumer's inventory is never run by accident;
-- `inventories/example/` documents the site variables with TEST-NET-1 values;
+- `inventories/example/` documents the site variables with documentation values
+  (TEST-NET-1 addresses and a public NTP pool);
 - `assets/` holds the visuals, `tools/` the gate and the release scripts.
 
 ## Conventions
 
 - Only `ansible.builtin` is used; `requirements.yml` declares no collection.
-- The roles, the playbooks and the templates carry no comment: the task names,
-  the variable names and `meta/argument_specs.yml` describe the behaviour, and
-  the measured why lives in the commit body and the role catalog. A `# noqa`
-  becomes a rule ignore in `.ansible-lint`; a template header or a `content:`
-  comment is removed, and the rendered file is not tracked.
+- The roles, the playbooks and the templates carry no explanatory comment: the
+  task names, the variable names and `meta/argument_specs.yml` describe the
+  behaviour, and the measured why lives in the commit body and the role catalog.
+  A generated file may carry its `Managed by Ansible` and SPDX header; a linter
+  exception is an inline `# noqa`; a `content:` comment is otherwise removed, and
+  the rendered file is not tracked.
 - A role keeps its `meta/argument_specs.yml` contract and its idempotence.
 - A role reads its own change back: writing a file is not proof.
 - No site data in a role: an address, a host name, an SSID, a secret or a
@@ -60,12 +79,14 @@ merge.
 
 ## Repository facts
 
-- The collection is `benmoussa.workstation`, version `0.6.2`.
+- The collection is `benmoussa.workstation`, version `0.7.0`.
 - The product code is `AGPL-3.0-or-later`; the documentation is
   `CC-BY-SA-4.0`; the Plymouth theme is `GPL-2.0-or-later`.
 - A release is a signed tag `v<version>` and three assets: the collection
   tarball, the source tarball and `SHA256SUMS` (a local `--sign` run also writes
-  `SHA256SUMS.asc`).
+  `SHA256SUMS.asc`). Build the collection into `dist/` with
+  `ansible-galaxy collection build --output-path dist` before `release.scs`;
+  the script never launches the Python tool.
 - `roles/README.md` is the role catalog; the README is the product's face.
 - Issues and discussions are disabled: the pull request is the review surface,
   and the task board lives outside the repository.

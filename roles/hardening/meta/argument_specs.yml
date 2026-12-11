@@ -61,9 +61,10 @@ argument_specs:
         description: >-
           Modules whose hardware probe starts them on its own; the blacklist
           makes that probe find nothing instead of logging a refusal. The list
-          itself is in `defaults/main.yml`. It holds no Bluetooth entry: this
-          product's GNOME panel needs `bluetooth`, `btusb` and `btintel`
-          loadable, and the omission is recorded in the role comments.
+          itself is in `defaults/main.yml`: `btrtl`, `btbcm`, `btmtk` and
+          `bnep`. It holds no `bluetooth`, `btusb` or `btintel` entry: this
+          product's GNOME panel needs them loadable, and `roles/README.md`
+          records the Bluetooth decision.
       hardening_audit_rules_file:
         type: str
         required: false

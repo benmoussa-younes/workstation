@@ -36,8 +36,9 @@ argument_specs:
         type: str
         required: false
         description: >-
-          GDM's own configuration file. The role writes the one session key GDM
-          reads (`WaylandEnable`) and leaves every other key alone.
+          GDM's own configuration file. The role writes `WaylandEnable` and,
+          when autologin is declared, `AutomaticLoginEnable` and
+          `AutomaticLogin`; it leaves every other key alone.
       display_manager_greeter_defaults:
         type: str
         required: false

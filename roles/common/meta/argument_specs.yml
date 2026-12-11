@@ -19,8 +19,9 @@ argument_specs:
         type: list
         elements: str
         required: false
-        description: The configuration directories to create.
-          - /etc/workstation
+        description: >-
+          The configuration directories to create, from `defaults/main.yml`
+          (`/etc/workstation` by default).
       common_unattended_upgrades_enabled:
         type: bool
         required: false
@@ -41,11 +42,10 @@ argument_specs:
         elements: str
         required: false
         description: >-
-          The origins `unattended-upgrades` may install from. The default is
-          Debian's security archive only; the main repository is deliberately
+          The origins `unattended-upgrades` may install from
+          (`defaults/main.yml`): Debian security, the Debian point-release
+          `-updates` archive and Mozilla. The main repository is deliberately
           absent.
-          - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
-          - "origin=Debian,codename=${distro_codename},label=Debian-Security"
       common_unattended_autoreboot:
         type: bool
         required: false
@@ -89,14 +89,6 @@ argument_specs:
         type: list
         elements: str
         required: false
-        description: The common_absent_packages the role declares (defaults/main.yml).
-          - inetutils-telnet
-          - installation-report
-          - reportbug
-          - os-prober
-          - krb5-locales
-          - doc-debian
-          - debian-faq
-          - shotwell
-          - shotwell-common
-          - cron
+        description: >-
+          The packages the role removes; the full list is in
+          `defaults/main.yml`.

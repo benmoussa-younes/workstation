@@ -72,7 +72,7 @@ argument_specs:
         required: false
         description: >-
           The one-line reminder `/etc/motd` shows after authentication, under
-          the dashboard the `shell` role renders.
+          the dashboard the site's `shell` role renders.
       identity_names:
         type: dict
         required: false

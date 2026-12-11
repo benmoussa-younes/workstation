@@ -1,10 +1,9 @@
 // Managed by Ansible; do not edit.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What this host lets `unattended-upgrades` install: SECURITY updates only
-//. The plain `label=Debian` origin (the main repository) is
-// deliberately absent -- allowing it would upgrade every package
-// automatically, which is not a security patch.
+// What this host lets `unattended-upgrades` install: Debian security, the
+// point-release `-updates` archive and Mozilla. The plain `label=Debian`
+// origin (the main repository) is deliberately absent.
 Unattended-Upgrade::Origins-Pattern {
 {% for origin in common_unattended_origins %}
         "{{ origin }}";
