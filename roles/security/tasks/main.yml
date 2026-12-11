@@ -49,8 +49,8 @@
       - security_machine_group.rc == 0
     fail_msg: >-
       {{ inventory_hostname }}: accounts_machine_mode is `machine` but the group
-      `{{ accounts_machine.group }}` does not exist. Run the `accounts` role
-      first, or declare `accounts_machine_mode: none`.
+      `{{ accounts_machine.group }}` does not exist. Run the site's `accounts`
+      role first, or declare `accounts_machine_mode: none`.
   when: (accounts_machine_mode | default('none')) == 'machine'
 
 - name: The groups allowed to log in are computed
@@ -276,7 +276,7 @@
     file_type: file
   register: security_sshd_existing
 
-- name: The sshd drop-ins this role and the crypto role declare are kept
+- name: The sshd drop-ins this role and the site's crypto role declare are kept
   ansible.builtin.set_fact:
     security_sshd_declared:
       - /etc/ssh/sshd_config.d/60-security.conf

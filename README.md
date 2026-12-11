@@ -32,13 +32,14 @@ locale. GNOME on Wayland is the only desktop it ships.
   Evolution, GIMP, Inkscape, Secrets, Seahorse (Passwords and Keys), GNOME
   Music, VLC as the default media handler, Foliate and GNOME Logs — plus six
   folders in the application grid.
-- **No tray, no extension, by decision**: GNOME Shell 48 has no
+- **No tray, no extension, by decision**: GNOME Shell has no
   StatusNotifier/AppIndicator host of its own, so the product ships no extension,
   no extension switcher and no Tweaks; apt pins the switcher and Tweaks
   uninstallable. An application must work without a tray: closing it quits.
 - **Developer tools on demand**: the `scripts` interpreter from its public
-  release, the .NET 10 SDK, VSCodium and the rest through `developer_tools`.
-  A coding agent is the user's: install the OpenCode CLI and desktop yourself.
+  release, the .NET 10 SDK through `developer_dotnet_enabled`, VSCodium and the
+  rest through `developer_tools`. A coding agent is the user's: install the
+  OpenCode CLI and desktop yourself.
 - **A security baseline**: nftables input default-deny with SSH restricted to
   your sources, a hardened sshd (no compression) and SSH client — with the GCR
   session agent and its unlock dialog, an opt-in bounded agent cache and
@@ -87,10 +88,11 @@ locale. GNOME on Wayland is the only desktop it ships.
   console, or pass `-o PreferredAuthentications=password -o
   PasswordAuthentication=yes` for that one copy;
 - network access to `packages.mozilla.org`; `packages.microsoft.com` when
-  `developer_dotnet_enabled` is true on Debian 13; `builds.dotnet.microsoft.com`
-  when it is true on Debian 14, which Microsoft publishes no repository for;
-  `download.vscodium.com` when `developer_tools` selects
-  `vscodium`; `github.com` and `api.github.com` when it selects `scripts`.
+  `developer_dotnet_enabled` is true on Debian 13; `dot.net` and
+  `builds.dotnet.microsoft.com` when it is true on Debian 14, which Microsoft
+  publishes no repository for; `download.vscodium.com` and `gitlab.com` when
+  `developer_tools` selects `vscodium`; `github.com` and `api.github.com` when
+  it selects `scripts`.
 
 Only `ansible.builtin` is used. `requirements.yml` declares no external
 collection.
@@ -113,7 +115,8 @@ sha256sum -c SHA256SUMS
 The collection carries the roles, the playbooks, `meta/`, `assets/` and the
 licence texts. It carries no inventory: the site owns its inventory and its
 vault. The source archive carries `inventories/example/`, which documents the
-site-facing variables with TEST-NET-1 values only.
+site-facing variables with documentation values: TEST-NET-1 addresses and a
+public NTP pool.
 
 ## Quickstart
 
@@ -337,9 +340,10 @@ thread and `13569.55` on eight (`3.64x`), memory `86401.85` MiB/s, `stress-ng`
 `0.7.0` removes the opt-in coding-agent role: no site installs a coding agent.
 Users install the OpenCode CLI and desktop themselves and own
 `$HOME/.opencode` and `~/.config/opencode`; the Studio collection owns
-`/etc/opencode`. Remove the role's enable variable and its tag from the site
-inventory and any `--tags` run. The role's `/etc/opencode/opencode.json` and
-`/etc/profile.d/10-opencode.sh` cleanups go with it.
+`/etc/opencode`. Remove `coding_agents_opencode_enabled` and every other
+`coding_agents_*` variable from the site inventory, and the `coding_agents` tag
+from any site playbook or `--tags` run. The role's `/etc/opencode/opencode.json`
+and `/etc/profile.d/10-opencode.sh` cleanups go with it.
 
 ### From 0.6.1
 
@@ -369,6 +373,21 @@ the developer groups:
   writes `APT::Periodic::Update-Package-Lists "0"` and
   `APT::Periodic::Unattended-Upgrade "0"` and disables the two `apt-daily`
   timers, because forky has no `-security` suite.
+
+### From 0.4.x
+
+`0.5.0` retires the OpenCode pin and the machine-wide configuration:
+`coding_agents` no longer declares a version, a SHA-256 or a reinstall switch,
+and it writes no `/etc/opencode/opencode.json` or
+`/etc/profile.d/10-opencode.sh`. Remove `coding_agents_opencode_version`,
+`coding_agents_opencode_install_sha256` and `coding_agents_opencode_reinstall`
+from the site inventory; the configuration and cache options of 0.4.x
+(`coding_agents_opencode_config`, `coding_agents_system_config_dir`,
+`coding_agents_opencode_config_file`, `coding_agents_profile_file`,
+`coding_agents_opencode_installer_cache_dir`,
+`coding_agents_opencode_installer_path`) are gone with them. A host where the
+role is enabled removes the two files on its first converge. The account's
+`~/.config/opencode` and `/etc/opencode/skills` are untouched.
 
 ## Contributing
 

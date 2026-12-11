@@ -89,6 +89,11 @@ if ci {
 }
 
 let dist = root / "dist"
+let head = command(root, "git", ["rev-parse", "HEAD"])
+let tag_commit = command(root, "git", ["rev-list", "-n", "1", tag])
+if head.exit_code != 0 or tag_commit.exit_code != 0 or head.standard_output.trim_whitespace() != tag_commit.standard_output.trim_whitespace() {
+    stop("HEAD is not the signed tag `{tag}`")
+}
 if not filesystem.path_exists(dist) {
     match filesystem.make_directory_tree(dist) {
         ok(_) => {}

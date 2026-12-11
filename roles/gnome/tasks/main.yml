@@ -78,7 +78,7 @@
   changed_when: false
   when: not ansible_check_mode
 
-- name: The shell is the GNOME 48 line
+- name: The shell answers a version
   ansible.builtin.assert:
     that:
       - gnome_shell_version.stdout is match('^GNOME Shell [0-9]+\.')

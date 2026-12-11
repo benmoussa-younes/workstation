@@ -2,6 +2,7 @@
 
 import "../modules/verdict.scs" as verdict
 import "../modules/repo.scs" as repo
+import "../modules/report.scs" as support
 
 let root: path = repo.root_path_from(process.script_path())
 let arguments = process.arguments()
@@ -19,29 +20,9 @@ function note(ok_value: boolean, name: string, detail: string) -> list<string> {
         io.write_standard_output_line("PASS " + name)
         return []
     }
-    let line = verdict.defect(name, "FAIL", detail.trim_whitespace())
+    let line = "FAIL " + name + ": " + detail.trim_whitespace()
     io.write_standard_output_line(line)
     return [line]
-}
-
-function any_starts(entries: list<string>, prefix: string) -> boolean {
-    for entry in entries {
-        if entry.starts_with(prefix) {
-            return true
-        }
-    }
-    return false
-}
-
-function read_text(root: path, relative: string) -> string {
-    match filesystem.read_file(root / relative) {
-        ok(content) => {
-            return content
-        }
-        error(_failure) => {
-            return ""
-        }
-    }
 }
 
 function listing(archive: path) -> list<string> {
@@ -58,7 +39,7 @@ function listing(archive: path) -> list<string> {
     }
 }
 
-let version = read_text(root, "VERSION").trim_whitespace()
+let version = support.read_text(root, "VERSION").trim_whitespace()
 let collection_name = "benmoussa-workstation-{version}.tar.gz"
 let source_name = "workstation-{version}-src.tar.gz"
 let mutable failures: list<string> = []
@@ -70,7 +51,7 @@ for name in [collection_name, source_name, "SHA256SUMS"] {
 }
 
 if filesystem.path_exists(directory / "SHA256SUMS") {
-    let checksums = read_text(directory, "SHA256SUMS")
+    let checksums = support.read_text(directory, "SHA256SUMS")
     let mutable entries = 0
     for line in checksums.lines() {
         if line.trim_whitespace().length() > 0 {
@@ -106,16 +87,16 @@ if filesystem.path_exists(directory / "SHA256SUMS") {
 if filesystem.path_exists(directory / collection_name) {
     let entries = listing(directory / collection_name)
     let required = ["roles/", "playbooks/", "meta/runtime.yml", "MANIFEST.json", "FILES.json", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "REUSE.toml", "LICENSES/"]
-    let forbidden = ["docs/", "ci/", "bench/", "runs/", ".github/", "tools/", ".opencode/", "inventories/", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md"]
+    let forbidden = ["docs/", "ci/", "bench/", "runs/", ".github/", "tools/", ".opencode/", "inventories/", "roles/coding_agents/", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md"]
     let mutable missing: list<string> = []
     for entry in required {
-        if not any_starts(entries, entry) {
+        if not support.has_entry(entries, entry) {
             missing.append(entry)
         }
     }
     let mutable present: list<string> = []
     for entry in forbidden {
-        if any_starts(entries, entry) {
+        if support.has_entry(entries, entry) {
             present.append(entry)
         }
     }
@@ -140,16 +121,16 @@ if filesystem.path_exists(directory / source_name) {
         prefix + "tools/scripts/binaries/gate.scs",
         prefix + "roles/"
     ]
-    let forbidden = [prefix + ".git/", prefix + "docs/", prefix + "ci/", prefix + "bench/", prefix + "runs/", prefix + ".opencode/"]
+    let forbidden = [prefix + ".git/", prefix + "docs/", prefix + "ci/", prefix + "bench/", prefix + "runs/", prefix + ".opencode/", prefix + "roles/coding_agents/"]
     let mutable missing: list<string> = []
     for entry in required {
-        if not any_starts(entries, entry) {
+        if not support.has_entry(entries, entry) {
             missing.append(entry)
         }
     }
     let mutable present: list<string> = []
     for entry in forbidden {
-        if any_starts(entries, entry) {
+        if support.has_entry(entries, entry) {
             present.append(entry)
         }
     }

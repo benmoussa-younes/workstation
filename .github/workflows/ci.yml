@@ -79,7 +79,7 @@ jobs:
           fi
 
       - name: Gate
-        run: scripts run tools/scripts/binaries/gate.scs --log "$RUNNER_TEMP/gate.log"
+        run: scripts run tools/scripts/binaries/gate.scs self --log "$RUNNER_TEMP/gate.log"
 
       - name: Upload the gate log
         if: always()

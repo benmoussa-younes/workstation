@@ -5,14 +5,15 @@ Ansible roles that turn a freshly installed Debian 13 (trixie) or Debian 14
 `benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
 the role contracts true and passes the gate.
 
-Gate profile: scripts (tree, secrets, roles, archive, reuse, shellcheck, self). The
-0.7.1 launch guard refuses Python shebang targets, so the ansible checks run in
-the CI shell, not the gate.
+Gate profile: workstation (tree, secrets, roles, archive, reuse, shellcheck, self).
+The profile is this project's own: the 0.7.1 launch guard refuses Python shebang
+targets, so the `scripts` profile's check/format/tests routes and the ansible
+checks run in the CI shell, not the gate.
 
 ## Build and test
 
 ```sh
-ansible-lint playbooks roles
+ansible-lint
 yamllint -c .yamllint roles playbooks inventories
 reuse lint
 ansible-playbook -i localhost, -c local playbooks/site.yml --syntax-check
@@ -20,8 +21,11 @@ scripts check --deny-warnings tools/scripts/binaries/gate.scs
 scripts format --check tools/scripts/binaries/gate.scs
 mkdir -p dist
 ansible-galaxy collection build --output-path dist
-scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
+scripts run tools/scripts/binaries/gate.scs self      # one VERDICT line, exit 0/1
 ```
+
+The CI additionally runs `ansible-test sanity` with the collection path and the
+same `scripts check`/`format` on all three binaries and every module.
 
 The gate takes `all` (default), one of the contract's check names, or `self`;
 `--list` prints the check names and `--help` the usage. It writes the PASS and
@@ -43,26 +47,29 @@ is built with `ansible-galaxy collection build` in the shell, never by a
 
 The `scripts` profile's `check`, `format` and `tests` routes and the ansible
 checks are CI steps; the owner accepted that 0.7.1 cut. `gate self` proves the
-contract named in `contract.scs` and the `Gate profile:` line above.
+contract named in `contract.scs` and the exact `Gate profile:` line above.
 
 ## Layout
 
 - `galaxy.yml` and `meta/runtime.yml` are the collection metadata;
-- `roles/` holds one role per concern, each with its `defaults/`, `tasks/`,
-  `handlers/`, `templates/` and `meta/argument_specs.yml`;
+- `roles/` holds one role per concern, each with its `defaults/`, `tasks/` and
+  `meta/argument_specs.yml`, plus `handlers/` and `templates/` where the role
+  needs them;
 - `playbooks/site.yml` is the entry point; its host is `{{ target }}` so a
   consumer's inventory is never run by accident;
-- `inventories/example/` documents the site variables with TEST-NET-1 values;
+- `inventories/example/` documents the site variables with documentation values
+  (TEST-NET-1 addresses and a public NTP pool);
 - `assets/` holds the visuals, `tools/` the gate and the release scripts.
 
 ## Conventions
 
 - Only `ansible.builtin` is used; `requirements.yml` declares no collection.
-- The roles, the playbooks and the templates carry no comment: the task names,
-  the variable names and `meta/argument_specs.yml` describe the behaviour, and
-  the measured why lives in the commit body and the role catalog. A `# noqa`
-  becomes a rule ignore in `.ansible-lint`; a template header or a `content:`
-  comment is removed, and the rendered file is not tracked.
+- The roles, the playbooks and the templates carry no explanatory comment: the
+  task names, the variable names and `meta/argument_specs.yml` describe the
+  behaviour, and the measured why lives in the commit body and the role catalog.
+  A generated file may carry its `Managed by Ansible` and SPDX header; a linter
+  exception is an inline `# noqa`; a `content:` comment is otherwise removed, and
+  the rendered file is not tracked.
 - A role keeps its `meta/argument_specs.yml` contract and its idempotence.
 - A role reads its own change back: writing a file is not proof.
 - No site data in a role: an address, a host name, an SSID, a secret or a

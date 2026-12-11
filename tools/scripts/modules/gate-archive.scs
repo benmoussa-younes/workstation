@@ -78,7 +78,7 @@ public function check_archive(root: path) -> list<string> {
             ]
             let mutable missing: list<string> = []
             for entry in required {
-                if not support.any_starts(entries, entry) {
+                if not support.has_entry(entries, entry) {
                     missing.append(entry)
                 }
             }
@@ -98,7 +98,7 @@ public function check_archive(root: path) -> list<string> {
             ]
             let mutable present: list<string> = []
             for entry in forbidden {
-                if support.any_starts(entries, entry) {
+                if support.has_entry(entries, entry) {
                     present.append(entry)
                 }
             }

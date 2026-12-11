@@ -13,13 +13,13 @@ public function check_paths(root: path) -> list<string> {
         if file.starts_with("docs/") or file.starts_with("ci/") or file.starts_with("bench/") or file.starts_with("runs/") {
             forbidden.append(file)
         }
-        if file.starts_with(".opencode/") {
+        if file.starts_with(".opencode/") or file.starts_with(".agents/") {
             forbidden.append(file)
         }
         if file.starts_with("inventories/") and not file.starts_with("inventories/example/") {
             forbidden.append(file)
         }
-        if file.starts_with("scripts/") or file.ends_with(".bcs") {
+        if file.starts_with("dist/") or file.starts_with("artifacts/") or file.starts_with("roles/coding_agents/") {
             forbidden.append(file)
         }
     }

@@ -72,7 +72,7 @@
       the account's session, not with this converge. Prove them inside the
       desktop session: `systemctl --user is-active
       {{ audio_user_services | join(' ') }}` (each answers `active`), then
-      `wpctl status` for the devices. the README carries the commands.
+      `wpctl status` for the devices.
 
 - name: The ALSA restore rule's package is present
   ansible.builtin.apt:

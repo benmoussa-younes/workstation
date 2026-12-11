@@ -9,8 +9,7 @@ argument_specs:
         asserts that the configuration and the systemd USER units the packages
         ship are present. It deliberately does not start or check the user
         services: they belong to the account's session, and this role runs over
-        SSH before a login. the README carries the commands the
-        operator runs inside the session.
+        SSH before a login.
     author: Younes BENMOUSSA
     options:
       audio_packages:

@@ -1,7 +1,7 @@
 #!/usr/bin/scripts run
 
 public function profile() -> string {
-    return "scripts"
+    return "workstation"
 }
 
 public function mandatory() -> list<string> {

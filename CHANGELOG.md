@@ -10,11 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The repository gate runs on Scripts 0.7.1. The 0.7.1 launch guard refuses
-  Python shebang targets, so the gate keeps only binaries and `.scs` checks;
-  the playbook syntax, `ansible-lint`, `yamllint`, `reuse lint`, `ansible-test
+  Python shebang targets, so the gate keeps the checks that need no Python
+  program: tree, secrets, roles, archive, reuse, shellcheck and self. The
+  playbook syntax, `ansible-lint`, `yamllint`, `reuse lint`, `ansible-test
   sanity` and the collection build run in the CI shell. The gate's `archive`
   check reads the shell-built `dist/` tarball: run `ansible-galaxy collection
-  build --output-path dist` before `gate all`.
+  build --output-path dist` before `gate self`.
+- The release tooling writes and verifies the `SHA256SUMS` digests in-process;
+  the release workflow keeps the real `sha256sum -c` as a shell step.
 
 ### Removed
 

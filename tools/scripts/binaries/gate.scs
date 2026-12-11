@@ -114,7 +114,7 @@ for name in selected_names {
     }
 }
 
-if full_run {
+if command == "self" {
     for line in gate_self.check(root, executed) {
         results.append(line)
     }

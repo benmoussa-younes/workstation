@@ -46,7 +46,7 @@ jobs:
           echo "399c98121ddfb27e61e4886ced0f41a6a3f91ead71b2ee13d6ccecc1e88eb325  /tmp/scripts.tar.gz" | sha256sum -c -
           tar -xzf /tmp/scripts.tar.gz -C /tmp
           sudo install /tmp/scripts-0.7.1/scripts /usr/local/bin/scripts
-          scripts --version
+          test "$(scripts --version)" = "scripts 0.7.1"
 
       - name: Install Ansible and the linters
         run: |
@@ -116,7 +116,7 @@ jobs:
           fi
 
       - name: Gate
-        run: scripts run tools/scripts/binaries/gate.scs --log "$RUNNER_TEMP/gate.log"
+        run: scripts run tools/scripts/binaries/gate.scs self --log "$RUNNER_TEMP/gate.log"
 
       - name: Upload the gate log
         if: always()

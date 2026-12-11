@@ -43,12 +43,12 @@ redistribute or modify the code.
 5. **A console proof for the graphical layer.** GDM, GRUB and Plymouth are not
    proved by `--check`.
 
-## The gate
+## Build and test
 
 Run from the repository root; a change is not done until it passes:
 
 ```sh
-ansible-lint playbooks roles
+ansible-lint
 yamllint -c .yamllint roles playbooks inventories
 reuse lint
 ansible-playbook -i localhost, -c local playbooks/site.yml --syntax-check
@@ -56,8 +56,11 @@ scripts check --deny-warnings tools/scripts/binaries/gate.scs
 scripts format --check tools/scripts/binaries/gate.scs
 mkdir -p dist
 ansible-galaxy collection build --output-path dist
-scripts run tools/scripts/binaries/gate.scs
+scripts run tools/scripts/binaries/gate.scs self
 ```
+
+The CI additionally runs `ansible-test sanity` with the collection path and the
+same `scripts check`/`format` on all three binaries and every module.
 
 The gate takes `all` (default), one of the contract's check names, or `self`;
 `--list` prints the check names and `--help` the usage. It writes the PASS and
@@ -68,8 +71,8 @@ check ran and that the executed count matches the contract.
 The CI's ansible-lint floor is 26.11.0, the version it pins:
 `meta/runtime.yml` declares `requires_ansible: >=2.19.0,<2.23.0`, the range CI
 tests (2.19–2.22); older linters report an unknown version as
-`meta-runtime[unsupported-version]`, so the scoped
-`ansible-lint playbooks roles` is not enough to decide.
+`meta-runtime[unsupported-version]`, so the whole-repository `ansible-lint` is
+the check.
 
 The gate's `archive` check inspects the shell-built `dist/` tarball: the
 required files, the forbidden paths and the version and identity strings. The CI

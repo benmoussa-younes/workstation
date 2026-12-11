@@ -81,9 +81,6 @@
   ansible.builtin.copy:
     content: |
       # Managed by Ansible; do not edit.
-      # The dconf profile a GNOME session reads. `user-db` is the account's own
-      # database; `system-db` is this product's policy and its locks. Without the
-      # second line the locks are never read and every default is a suggestion.
       user-db:user
       system-db:local
     dest: "{{ dconf_profile_dir }}/{{ dconf_profile_file }}"
