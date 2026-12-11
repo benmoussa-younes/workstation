@@ -1,7 +1,7 @@
 #!/usr/bin/scripts run
 
-import "ansible" as ansible
-import "report" as support
+import "./ansible.scs" as ansible
+import "./report.scs" as support
 
 public function check_git(root: path) -> list<string> {
     let defaults = support.read_text(root, "roles/git/defaults/main.yml")

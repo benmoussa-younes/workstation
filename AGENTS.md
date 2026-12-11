@@ -5,7 +5,9 @@ Ansible roles that turn a freshly installed Debian 13 (trixie) or Debian 14
 `benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
 the role contracts true and passes the gate.
 
-Gate profile: ansible. The `gate` skill names the profile's mandatory checks.
+Gate profile: scripts (tree, secrets, roles, reuse, shellcheck, self). The
+0.7.1 launch guard refuses Python shebang targets, so the ansible checks run in
+the CI shell, not the gate.
 
 ## Build and test
 
@@ -13,7 +15,9 @@ Gate profile: ansible. The `gate` skill names the profile's mandatory checks.
 ansible-lint playbooks roles
 yamllint -c .yamllint roles playbooks inventories
 reuse lint
-scripts check tools/scripts/binaries/gate.scs
+ansible-playbook -i localhost, -c local playbooks/site.yml --syntax-check
+scripts check --deny-warnings tools/scripts/binaries/gate.scs
+scripts format --check tools/scripts/binaries/gate.scs
 scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
 ```
 
@@ -23,15 +27,15 @@ FAIL lines to `$TMPDIR/opencode/workstation/logs/gate.log` (`--log <path>`
 overrides it) and prints one verdict line. `self` proves that every mandatory
 check ran and that the executed count matches the contract.
 
-The gate is the repository's single local entry point: the tree, the secret
-shapes, the playbook and inventory syntax, `ansible-lint` with its pinned
-floor, `yamllint`, the role contracts (the SSH keyring and the askpass removal,
-the agent cache, the kept client drop-ins, the audit handler order, the GRUB
-title, the Git role, the play wiring), the galaxy archive with the release version and
-identity, `reuse` with the licence texts, and shellcheck when the tree ships a
-shell file. It does not change tracked files. CI adds `ansible-test sanity
---python 3.13` and a whole-repository `ansible-lint`; a red check blocks the
-merge.
+The gate runs the `.scs` set: the tree, the secret shapes, the role contracts
+(the SSH keyring and the askpass removal, the agent cache, the kept client
+drop-ins, the audit handler order, the GRUB title, the Git role, the play
+wiring), the licence texts and shellcheck when the tree ships a shell file. It
+does not change tracked files. Scripts 0.7.1 refuses a Python shebang target, so
+the playbook and inventory syntax, `ansible-lint`, `yamllint`, `reuse lint`,
+`ansible-test sanity` and the galaxy archive are CI shell steps; a red check
+blocks the merge. The archive is built with `ansible-galaxy collection build`
+in the shell, never by a `.scs` program.
 
 ## Layout
 
@@ -65,7 +69,9 @@ merge.
   `CC-BY-SA-4.0`; the Plymouth theme is `GPL-2.0-or-later`.
 - A release is a signed tag `v<version>` and three assets: the collection
   tarball, the source tarball and `SHA256SUMS` (a local `--sign` run also writes
-  `SHA256SUMS.asc`).
+  `SHA256SUMS.asc`). Build the collection into `dist/` with
+  `ansible-galaxy collection build --output-path dist` before `release.scs`;
+  the script never launches the Python tool.
 - `roles/README.md` is the role catalog; the README is the product's face.
 - Issues and discussions are disabled: the pull request is the review surface,
   and the task board lives outside the repository.

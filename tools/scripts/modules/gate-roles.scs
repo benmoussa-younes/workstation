@@ -1,9 +1,9 @@
 #!/usr/bin/scripts run
 
-import "base" as base
-import "git" as git
-import "play" as play
-import "roles" as roles
+import "./base.scs" as base
+import "./git.scs" as git
+import "./play.scs" as play
+import "./roles.scs" as roles
 
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = roles.check(root)

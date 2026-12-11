@@ -1,17 +1,4 @@
 #!/usr/bin/scripts run
-# release.scs — build the release assets from a signed tag.
-#
-#   scripts run tools/scripts/binaries/release.scs
-#   scripts run tools/scripts/binaries/release.scs --sign
-#   RELEASE_GPG_KEY=<fingerprint> scripts run ... --sign
-#
-# The tag is a release-manager decision, not a side effect of this script:
-#
-#   git tag -s "v$(cat VERSION)" -m "Workstation Edition $(cat VERSION)"
-#
-# The script refuses an unclean tree, a missing tag, an unsigned tag or a tag
-# that is not `v<VERSION>`; with `--ci` the workflow owns the tag checks. It
-# writes only under `dist/`.
 
 import "../modules/repo.scs" as repo
 import "../modules/verdict.scs" as verdict
@@ -104,9 +91,8 @@ let name = "workstation"
 let collection_name = "{namespace}-{name}-{version}.tar.gz"
 let source_name = "{name}-{version}-src.tar.gz"
 
-let build = command(root, "ansible-galaxy", ["collection", "build", "--output-path", dist.to_string()])
-if build.exit_code != 0 {
-    stop("ansible-galaxy collection build: {build.standard_error.trim_whitespace()}")
+if not filesystem.path_exists(dist / collection_name) {
+    stop("dist/{collection_name} is missing; build it with `ansible-galaxy collection build --output-path dist`")
 }
 
 let archive = command(root, "git", ["archive", "--format=tar.gz", "--prefix={name}-{version}/", "-o", (dist / source_name).to_string(), "HEAD"])

@@ -1,17 +1,14 @@
 #!/usr/bin/scripts run
 
-import "../modules/verdict" as verdict
-import "../modules/repo" as repo
-import "../modules/contract" as contract
-import "../modules/gate-tree" as tree
-import "../modules/gate-secrets" as secrets
-import "../modules/gate-syntax" as syntax
-import "../modules/gate-licence" as licence
-import "../modules/gate-archive" as archive
-import "../modules/gate-roles" as roles
-import "../modules/gate-lint" as lint
-import "../modules/gate-shellcheck" as shellcheck
-import "../modules/gate-self" as gate_self
+import "../modules/verdict.scs" as verdict
+import "../modules/repo.scs" as repo
+import "../modules/contract.scs" as contract
+import "../modules/gate-tree.scs" as tree
+import "../modules/gate-secrets.scs" as secrets
+import "../modules/gate-licence.scs" as licence
+import "../modules/gate-roles.scs" as roles
+import "../modules/gate-shellcheck.scs" as shellcheck
+import "../modules/gate-self.scs" as gate_self
 
 function usage() -> string {
     return "usage: gate.scs [all|" + contract.mandatory().join("|") + "] [--log <path>]"
@@ -38,20 +35,8 @@ function run_check(name: string, root: path) -> list<string> {
     if name == "secrets" {
         return secrets.check(root)
     }
-    if name == "syntax" {
-        return syntax.check(root)
-    }
-    if name == "ansible-lint" {
-        return lint.check_ansible_lint(root)
-    }
-    if name == "yamllint" {
-        return lint.check_yamllint(root)
-    }
     if name == "roles" {
         return roles.check(root)
-    }
-    if name == "archive" {
-        return archive.check(root)
     }
     if name == "reuse" {
         return licence.check(root)
