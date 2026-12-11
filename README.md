@@ -1,6 +1,6 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.6.1-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.1)
+[![Release](https://img.shields.io/badge/release-0.6.2-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.2)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 
@@ -104,10 +104,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.6.1.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-0.6.2.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.6.1-src.tar.gz` (the source tree with the
+The release also carries `workstation-0.6.2-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -290,7 +290,7 @@ catalog.
 
 ## Project status
 
-Maintained by one author; the current release is `0.6.1` (Debian 13 trixie or
+Maintained by one author; the current release is `0.6.2` (Debian 13 trixie or
 Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland). Known
 limits:
 
@@ -341,6 +341,19 @@ thread and `13569.55` on eight (`3.64x`), memory `86401.85` MiB/s, `stress-ng`
 `apt-daily.service` was `15.7 s` before `0.6.1` disabled the timers.
 
 ## Migration
+
+### From 0.6.1
+
+`0.6.2` replaces the client askpass with the GCR session agent:
+
+- the drop-in writes `IdentityAgent /run/user/%i/gcr/ssh`; a `~/.ssh/config`
+  `IdentityAgent` line the site added is now redundant and can go;
+- `ssh-askpass`, `ssh-askpass-gnome` and `ssh-askpass-fullscreen` are removed
+  and `gcr` and `gcr4` are installed; no `SSH_ASKPASS` is written;
+- `security_ssh_client_askpass_packages`, `security_ssh_client_askpass_withdrawn`
+  and `security_ssh_client_askpass_effective` are gone: delete them from the
+  site inventory. A site that deliberately wants a client askpass sets
+  `security_ssh_client_askpass_absent: []` and declares its own program.
 
 ### From 0.5.x
 
@@ -404,4 +417,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.6.1`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.6.2`.
