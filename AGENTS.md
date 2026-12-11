@@ -5,7 +5,7 @@ Ansible roles that turn a freshly installed Debian 13 (trixie) or Debian 14
 `benmoussa.workstation`. A change is accepted when it keeps that promise, keeps
 the role contracts true and passes the gate.
 
-Gate profile: scripts (tree, secrets, roles, reuse, shellcheck, self). The
+Gate profile: scripts (tree, secrets, roles, archive, reuse, shellcheck, self). The
 0.7.1 launch guard refuses Python shebang targets, so the ansible checks run in
 the CI shell, not the gate.
 

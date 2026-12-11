@@ -91,6 +91,7 @@ public function check_archive(root: path) -> list<string> {
                 "tools/",
                 ".opencode/",
                 "inventories/",
+                "roles/coding_agents/",
                 "AGENTS.md",
                 "CONTRIBUTING.md",
                 "SECURITY.md"
