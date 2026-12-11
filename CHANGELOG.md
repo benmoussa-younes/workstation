@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   10.0 printed `port 22`), which failed the play on Debian 14 forky although
   the daemon listened on the declared port. A longer port no longer satisfies
   the declared one. The gate's roles check refuses a case-sensitive comparison.
+- `printing` and `display` edit a package conffile (`/etc/cups/cupsd.conf`,
+  `/etc/gdm3/daemon.conf`) only when it exists under `--check`, so a check run
+  on a host whose package is not installed yet reaches the rest of the play
+  instead of stopping at the missing file. A real run still edits the file and
+  still fails loudly when the package left it out.
 - `common_unattended_upgrades_enabled: false` disables and stops
   `apt-daily.timer` and `apt-daily-upgrade.timer` and writes
   `APT::Periodic::Update-Package-Lists "0"`, so a host that updates by hand no
@@ -21,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `apt` upgrade: the postinst re-enables it only while the link it recorded at
   install time still exists. `true` enables and starts both timers, so the
   switch holds in both directions.
+
+### Added
+
+- The README records the base `0.6.1` was converged on, the mitigation classes
+  the kernel reports and why the base move changes none, the defaults the
+  product leaves alone, the knobs the site owns, and the reference machine's
+  measurements.
 
 ## [0.6.0] - 2026-12-10
 
