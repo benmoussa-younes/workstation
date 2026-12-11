@@ -18,6 +18,8 @@ reuse lint
 ansible-playbook -i localhost, -c local playbooks/site.yml --syntax-check
 scripts check --deny-warnings tools/scripts/binaries/gate.scs
 scripts format --check tools/scripts/binaries/gate.scs
+mkdir -p dist
+ansible-galaxy collection build --output-path dist
 scripts run tools/scripts/binaries/gate.scs      # one VERDICT line, exit 0/1
 ```
 
@@ -30,12 +32,18 @@ check ran and that the executed count matches the contract.
 The gate runs the `.scs` set: the tree, the secret shapes, the role contracts
 (the SSH keyring and the askpass removal, the agent cache, the kept client
 drop-ins, the audit handler order, the GRUB title, the Git role, the play
-wiring), the licence texts and shellcheck when the tree ships a shell file. It
-does not change tracked files. Scripts 0.7.1 refuses a Python shebang target, so
-the playbook and inventory syntax, `ansible-lint`, `yamllint`, `reuse lint`,
-`ansible-test sanity` and the galaxy archive are CI shell steps; a red check
-blocks the merge. The archive is built with `ansible-galaxy collection build`
-in the shell, never by a `.scs` program.
+wiring), the version and identity strings, the archive content and exclusion
+lists over the shell-built tarball, the licence texts and shellcheck when the
+tree ships a shell file. It does not change tracked files. Scripts 0.7.1
+refuses a Python shebang target, so the playbook and inventory syntax,
+`ansible-lint`, `yamllint`, `reuse lint`, `ansible-test sanity` and the
+collection build are CI shell steps; a red check blocks the merge. The archive
+is built with `ansible-galaxy collection build` in the shell, never by a
+`.scs` program.
+
+The `scripts` profile's `check`, `format` and `tests` routes and the ansible
+checks are CI steps; the owner accepted that 0.7.1 cut. `gate self` proves the
+contract named in `contract.scs` and the `Gate profile:` line above.
 
 ## Layout
 

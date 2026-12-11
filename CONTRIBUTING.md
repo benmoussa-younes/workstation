@@ -54,6 +54,8 @@ reuse lint
 ansible-playbook -i localhost, -c local playbooks/site.yml --syntax-check
 scripts check --deny-warnings tools/scripts/binaries/gate.scs
 scripts format --check tools/scripts/binaries/gate.scs
+mkdir -p dist
+ansible-galaxy collection build --output-path dist
 scripts run tools/scripts/binaries/gate.scs
 ```
 
@@ -69,13 +71,13 @@ tests (2.19–2.22); older linters report an unknown version as
 `meta-runtime[unsupported-version]`, so the scoped
 `ansible-lint playbooks roles` is not enough to decide.
 
-The CI builds the collection and inspects the archive, so a file that should not
-ship fails before the tag. It runs `ansible-test sanity --python 3.13`, a
-whole-repository `ansible-lint`, `yamllint`, `reuse lint`, the syntax check,
-`scripts check` on the three binaries and `--module` on every module, and
-uploads the gate log; the pull request is green only when that job passes. The
-gate itself runs only binaries and `.scs` programs: scripts 0.7.1 refuses a
-Python shebang target.
+The gate's `archive` check inspects the shell-built `dist/` tarball: the
+required files, the forbidden paths and the version and identity strings. The CI
+builds the tarball before the gate and refuses one that still carries
+`roles/coding_agents/`. The playbook syntax, `ansible-lint`, `yamllint`,
+`reuse lint`, `ansible-test sanity` and the `scripts check`/`format` routes run
+in the CI shell; scripts 0.7.1 refuses a Python shebang target, so the gate
+itself runs only binaries and `.scs` programs.
 
 A change that touches the link, GDM, GRUB, Plymouth or the account groups is
 **not** proven by `--check`. Say what was measured, on which machine, and keep a

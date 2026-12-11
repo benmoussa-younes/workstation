@@ -67,9 +67,6 @@ jobs:
             scripts format --check "$module"
           done
 
-      - name: Gate
-        run: scripts run tools/scripts/binaries/gate.scs --log "$RUNNER_TEMP/gate.log"
-
       - name: Build the collection
         run: |
           mkdir -p dist
@@ -80,6 +77,9 @@ jobs:
             echo "roles/coding_agents is still in the archive" >&2
             exit 1
           fi
+
+      - name: Gate
+        run: scripts run tools/scripts/binaries/gate.scs --log "$RUNNER_TEMP/gate.log"
 
       - name: Upload the gate log
         if: always()

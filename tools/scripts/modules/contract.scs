@@ -9,6 +9,7 @@ public function mandatory() -> list<string> {
         "tree",
         "secrets",
         "roles",
+        "archive",
         "reuse",
         "shellcheck",
         "self"

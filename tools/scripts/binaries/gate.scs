@@ -7,6 +7,7 @@ import "../modules/gate-tree.scs" as tree
 import "../modules/gate-secrets.scs" as secrets
 import "../modules/gate-licence.scs" as licence
 import "../modules/gate-roles.scs" as roles
+import "../modules/gate-archive.scs" as archive
 import "../modules/gate-shellcheck.scs" as shellcheck
 import "../modules/gate-self.scs" as gate_self
 
@@ -37,6 +38,9 @@ function run_check(name: string, root: path) -> list<string> {
     }
     if name == "roles" {
         return roles.check(root)
+    }
+    if name == "archive" {
+        return archive.check(root)
     }
     if name == "reuse" {
         return licence.check(root)

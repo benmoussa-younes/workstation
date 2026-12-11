@@ -104,6 +104,17 @@ jobs:
             scripts format --check "$module"
           done
 
+      - name: Build the collection
+        run: |
+          mkdir -p dist
+          ansible-galaxy collection build --output-path dist
+          tarball="dist/benmoussa-workstation-$(cat VERSION).tar.gz"
+          tar -tzf "$tarball" >/dev/null
+          if tar -tzf "$tarball" | grep -q '^roles/coding_agents/'; then
+            echo "roles/coding_agents is still in the archive" >&2
+            exit 1
+          fi
+
       - name: Gate
         run: scripts run tools/scripts/binaries/gate.scs --log "$RUNNER_TEMP/gate.log"
 
@@ -117,17 +128,6 @@ jobs:
 
       - name: Verify tag matches VERSION
         run: test "$(cat VERSION)" = "${TAG#v}"
-
-      - name: Build the collection
-        run: |
-          mkdir -p dist
-          ansible-galaxy collection build --output-path dist
-          tarball="dist/benmoussa-workstation-$(cat VERSION).tar.gz"
-          tar -tzf "$tarball" >/dev/null
-          if tar -tzf "$tarball" | grep -q '^roles/coding_agents/'; then
-            echo "roles/coding_agents is still in the archive" >&2
-            exit 1
-          fi
 
       - name: Build release assets
         run: scripts run tools/scripts/binaries/release.scs --ci
