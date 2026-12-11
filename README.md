@@ -308,6 +308,35 @@ limits:
 - The end-of-play assertions (user namespaces, the Avahi/mDNS pair) are not
   tagged: a `--tags` converge skips them.
 
+### The tested base
+
+`0.6.1` was converged on Debian 14 forky with kernel `7.3.6+deb14-amd64`
+(GNOME 51, OpenSSH 10.6) on the reference laptop; Debian 13 trixie with
+OpenSSH 10.0 is the other base. The kernel's own report is the reference:
+`/sys/devices/system/cpu/vulnerabilities/` names the classes the running kernel
+mitigates. The 6.12 base already reports `indirect_target_selection`, `tsa`,
+`vmscape`, `gather_data_sampling` and `reg_file_data_sampling`, and 7.3 reports
+the same classes, so the base move changes no mitigation in the product's
+posture; the product keeps `mitigations=auto` and its own command-line
+hardening. The kernel documents the classes in
+[ITS](https://docs.kernel.org/admin-guide/hw-vuln/indirect-target-selection.html),
+[VMSCAPE](https://docs.kernel.org/admin-guide/hw-vuln/vmscape.html) and the
+[attack-vector controls](https://docs.kernel.org/admin-guide/hw-vuln/attack_vector_controls.html).
+
+Defaults the product leaves alone: `CONFIG_HZ=250`, `PREEMPT_DYNAMIC`, MGLRU,
+large folios, the NVMe `none` scheduler, Wi-Fi powersave 2, and `sched_ext`
+compiled in (`SCHED_CLASS_EXT=y`) but not scheduling.
+
+Knobs the product does not own, set by the site: `zswap` (off by default; the
+site enables `lz4` at 20 %), `fs.inotify.max_user_watches`, and the
+`sched_ext` `scx_lavd` trial. `performance_tcp_congestion_control` is the
+product's variable; the site sets `bbr`.
+
+Measured on that laptop: `sysbench cpu` `3723.68` events/s on one thread and
+`13569.55` on eight (`3.64x`), memory `86401.85` MiB/s, `stress-ng` `9394.12`
+bogo/s at 84 °C without throttling, and a `32.9 s` boot of which
+`apt-daily.service` was `15.7 s` before `0.6.1` disabled the timers.
+
 ## Migration
 
 ### From 0.5.x
