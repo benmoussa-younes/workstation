@@ -5,7 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.1] - 2026-12-11
+
+### Fixed
+
+- `security` reads the effective `sshd -T` port by value instead of matching the
+  keyword case: OpenSSH 10.4 dumps directives in mixed case (`Port 22` where
+  10.0 printed `port 22`), which failed the play on Debian 14 forky although
+  the daemon listened on the declared port. A longer port no longer satisfies
+  the declared one. The gate's roles check refuses a case-sensitive comparison.
+- `printing` and `display` edit a package conffile (`/etc/cups/cupsd.conf`,
+  `/etc/gdm3/daemon.conf`) only when it exists under `--check`, so a check run
+  on a host whose package is not installed yet reaches the rest of the play
+  instead of stopping at the missing file. A real run is unchanged: the package
+  installs the file first, and `printing` still fails loudly when it is absent.
+- `common_unattended_upgrades_enabled: false` disables and stops
+  `apt-daily.timer` and `apt-daily-upgrade.timer` and writes
+  `APT::Periodic::Update-Package-Lists "0"`, so a host that updates by hand no
+  longer runs a refresh at boot. A disabled timer stays disabled across an
+  `apt` upgrade: the postinst re-enables it only while the link it recorded at
+  install time still exists. `true` enables and starts both timers, so the
+  switch holds in both directions.
+
+### Added
+
+- The README records the base the product was converged on, the mitigation
+  classes the kernel reports and why the base move changes none, the defaults
+  the product leaves alone, the knobs the site owns, and the reference
+  machine's measurements.
 
 ## [0.6.0] - 2026-12-10
 
@@ -520,7 +547,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
-[Unreleased]: https://github.com/benmoussa-younes/workstation/compare/v0.6.0...HEAD
+[0.6.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.1
 [0.6.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.0
 [0.5.7]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.7
 [0.5.5]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.5.5

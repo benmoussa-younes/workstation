@@ -322,10 +322,14 @@
 - name: The SSH daemon listens on the declared port
   ansible.builtin.assert:
     that:
-      - "'port ' ~ security_ssh_port in security_sshd_effective.stdout"
+      - >-
+        (security_sshd_effective.stdout
+        | regex_findall('(?im)^port[ \t]+([0-9]+)[ \t]*$'))
+        == [security_ssh_port | string]
     fail_msg: >-
-      {{ inventory_hostname }}: sshd -T does not report
-      `port {{ security_ssh_port }}`. The firewall and sshd would disagree.
+      {{ inventory_hostname }}: the effective sshd configuration does not report
+      `Port {{ security_ssh_port }}` (`Port` since OpenSSH 10.4, `port` before);
+      the firewall and sshd would disagree.
   when: not ansible_check_mode
 
 - name: The sshd hardening is applied now

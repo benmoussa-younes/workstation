@@ -73,6 +73,12 @@
       actually reads.
   when: not ansible_check_mode
 
+- name: The display manager configuration is read
+  ansible.builtin.stat:
+    path: "{{ display_manager_config }}"
+  register: display_manager_config_state
+  when: ansible_check_mode
+
 - name: The autologin is declared in the file GDM reads
   ansible.builtin.lineinfile:
     path: "{{ display_manager_config }}"
@@ -81,7 +87,9 @@
   loop:
     - { key: AutomaticLoginEnable, value: "true" }
     - { key: AutomaticLogin, value: "{{ display_manager_autologin_user }}" }
-  when: display_manager_autologin | bool
+  when:
+    - display_manager_autologin | bool
+    - not ansible_check_mode or display_manager_config_state.stat.exists
   notify: Restart GDM
 
 - name: An autologin the site no longer wants is withdrawn from daemon.conf
@@ -92,7 +100,9 @@
   loop:
     - { key: AutomaticLoginEnable }
     - { key: AutomaticLogin }
-  when: not display_manager_autologin | bool
+  when:
+    - not display_manager_autologin | bool
+    - not ansible_check_mode or display_manager_config_state.stat.exists
   notify: Restart GDM
 
 - name: The inert autologin drop-in is absent

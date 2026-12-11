@@ -1,6 +1,6 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.6.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.0)
+[![Release](https://img.shields.io/badge/release-0.6.1-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.1)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 
@@ -104,10 +104,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.6.0.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-0.6.1.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.6.0-src.tar.gz` (the source tree with the
+The release also carries `workstation-0.6.1-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -290,7 +290,7 @@ catalog.
 
 ## Project status
 
-Maintained by one author; the current release is `0.6.0` (Debian 13 trixie or
+Maintained by one author; the current release is `0.6.1` (Debian 13 trixie or
 Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland). Known
 limits:
 
@@ -308,6 +308,38 @@ limits:
 - The end-of-play assertions (user namespaces, the Avahi/mDNS pair) are not
   tagged: a `--tags` converge skips them.
 
+### The tested base
+
+Debian 14 forky ran with kernel `7.3.6+deb14-amd64` (GNOME 51, OpenSSH 10.6) on
+the reference laptop, beside Debian 13 trixie with OpenSSH 10.0. The `0.6.0`
+converge on that forky host is the run recorded below: `ok=502 changed=136
+failed=1`, stopped at the sshd port assertion that `0.6.1` fixes. The kernel's
+own report is the
+reference for the mitigation classes: on the 6.12 base,
+`/sys/devices/system/cpu/vulnerabilities/` reports `indirect_target_selection`,
+`tsa`, `vmscape`, `gather_data_sampling` and `reg_file_data_sampling`. The base
+move changed no mitigation in the product's posture — the audit's only failure
+was the sshd port casing — and the product keeps `mitigations=auto` and its own
+command-line hardening. The kernel documents the classes in
+[ITS](https://docs.kernel.org/admin-guide/hw-vuln/indirect-target-selection.html),
+[VMSCAPE](https://docs.kernel.org/admin-guide/hw-vuln/vmscape.html) and the
+[attack-vector controls](https://docs.kernel.org/admin-guide/hw-vuln/attack_vector_controls.html).
+
+Defaults the product leaves alone: `CONFIG_HZ=250`, `PREEMPT_DYNAMIC`, MGLRU,
+large folios, the NVMe `none` scheduler, and `sched_ext` compiled in
+(`SCHED_CLASS_EXT=y`) but not scheduling. Wi-Fi powersave 2 is the product's
+own default, written with its rationale in `roles/network`.
+
+Knobs the product does not own, and the site sets after this release: `zswap`
+(off by default; the site plans `lz4` at 20 %), `fs.inotify.max_user_watches`,
+and the `sched_ext` `scx_lavd` trial. `performance_tcp_congestion_control` is
+the product's variable; the site plans `bbr` there.
+
+Measured in that audit: `sysbench cpu` `3723.68` events/s on one
+thread and `13569.55` on eight (`3.64x`), memory `86401.85` MiB/s, `stress-ng`
+`9394.12` bogo/s at 84 °C without throttling, and a `32.9 s` boot of which
+`apt-daily.service` was `15.7 s` before `0.6.1` disabled the timers.
+
 ## Migration
 
 ### From 0.5.x
@@ -322,8 +354,9 @@ the developer groups:
   `developer_dotnet_enabled: true` where the SDK is wanted;
 - on forky, `gstreamer1.0-vaapi` and `ssh-askpass-fullscreen` leave the
   effective package lists, and `common_unattended_upgrades_enabled: false`
-  writes `APT::Periodic::Unattended-Upgrade "0"` because forky has no
-  `-security` suite.
+  writes `APT::Periodic::Update-Package-Lists "0"` and
+  `APT::Periodic::Unattended-Upgrade "0"` and disables the two `apt-daily`
+  timers, because forky has no `-security` suite.
 
 ### From 0.4.x
 
@@ -371,4 +404,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.6.0`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.6.1`.

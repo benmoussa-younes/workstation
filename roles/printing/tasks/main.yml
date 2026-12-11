@@ -210,6 +210,12 @@
     purge: true
   when: not ansible_check_mode
 
+- name: The CUPS configuration is read
+  ansible.builtin.stat:
+    path: /etc/cups/cupsd.conf
+  register: printing_cups_config
+  when: ansible_check_mode
+
 - name: CUPS does not browse or serve a web interface
   ansible.builtin.lineinfile:
     path: /etc/cups/cupsd.conf
@@ -218,4 +224,5 @@
   loop:
     - { key: Browsing, value: "No" }
     - { key: WebInterface, value: "No" }
+  when: not ansible_check_mode or printing_cups_config.stat.exists
   notify: Restart cups
