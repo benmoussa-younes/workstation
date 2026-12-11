@@ -1,8 +1,7 @@
 // Managed by Ansible; do not edit.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The periodic upgrade follows common_unattended_upgrades_enabled. The
-// apt-daily timers run this: the refresh stays on, and the install is off on a
-// base with no security suite.
-APT::Periodic::Update-Package-Lists "1";
+// The periodic upgrade follows common_unattended_upgrades_enabled: false masks
+// the apt-daily timers, so the refresh has no runner and both keys are 0.
+APT::Periodic::Update-Package-Lists "{{ 1 if common_unattended_upgrades_enabled | bool else 0 }}";
 APT::Periodic::Unattended-Upgrade "{{ 1 if common_unattended_upgrades_enabled | bool else 0 }}";
