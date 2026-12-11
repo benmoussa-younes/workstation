@@ -322,8 +322,9 @@ the developer groups:
   `developer_dotnet_enabled: true` where the SDK is wanted;
 - on forky, `gstreamer1.0-vaapi` and `ssh-askpass-fullscreen` leave the
   effective package lists, and `common_unattended_upgrades_enabled: false`
-  writes `APT::Periodic::Unattended-Upgrade "0"` because forky has no
-  `-security` suite.
+  writes `APT::Periodic::Update-Package-Lists "0"` and
+  `APT::Periodic::Unattended-Upgrade "0"` and disables the two `apt-daily`
+  timers, because forky has no `-security` suite.
 
 ### From 0.4.x
 

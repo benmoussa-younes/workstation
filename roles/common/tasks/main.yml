@@ -244,22 +244,11 @@
 - name: The periodic upgrade timers follow the switch
   ansible.builtin.systemd_service:
     name: "{{ item }}"
-    masked: "{{ not (common_unattended_upgrades_enabled | bool) }}"
     enabled: "{{ common_unattended_upgrades_enabled | bool }}"
     state: "{{ 'started' if common_unattended_upgrades_enabled | bool else 'stopped' }}"
   loop:
     - apt-daily.timer
     - apt-daily-upgrade.timer
-  when: not ansible_check_mode
-
-- name: The periodic upgrade timer masks are read back
-  ansible.builtin.stat:
-    path: /etc/systemd/system/{{ item }}
-    follow: false
-  loop:
-    - apt-daily.timer
-    - apt-daily-upgrade.timer
-  register: common_unattended_timer_masks
   when: not ansible_check_mode
 
 - name: The periodic upgrade timer links are read back
@@ -275,25 +264,19 @@
 - name: The periodic upgrade timers hold the declared state
   vars:
     common_unattended_timers_off: "{{ not (common_unattended_upgrades_enabled | bool) }}"
-    common_unattended_mask_sources: >-
-      {{ common_unattended_timer_masks.results
-      | map(attribute='stat.lnk_source', default='') | list }}
     common_unattended_link_sources: >-
       {{ common_unattended_timer_links.results
       | map(attribute='stat.lnk_source', default='') | list }}
   ansible.builtin.assert:
     that:
       - >-
-        common_unattended_mask_sources ==
-        (['/dev/null', '/dev/null'] if common_unattended_timers_off else ['', ''])
-      - >-
         (common_unattended_link_sources | select('equalto', '') | list | length)
         == (2 if common_unattended_timers_off else 0)
     fail_msg: >-
       {{ inventory_hostname }}: `systemctl is-enabled apt-daily.timer
       apt-daily-upgrade.timer` does not answer
-      `{{ 'masked' if common_unattended_timers_off else 'enabled' }}` for both
-      timers with
+      `{{ 'disabled' if common_unattended_timers_off else 'enabled' }}` for
+      both timers with
       `common_unattended_upgrades_enabled:
       {{ common_unattended_upgrades_enabled | bool }}`.
   when: not ansible_check_mode

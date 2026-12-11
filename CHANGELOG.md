@@ -14,12 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   10.0 printed `port 22`), which failed the play on Debian 14 forky although
   the daemon listened on the declared port. A longer port no longer satisfies
   the declared one. The gate's roles check refuses a case-sensitive comparison.
-- `common_unattended_upgrades_enabled: false` masks `apt-daily.timer` and
-  `apt-daily-upgrade.timer` and writes `APT::Periodic::Update-Package-Lists
-  "0"`, so a host that updates by hand no longer runs a refresh at boot. It
-  masks rather than disables: `apt`'s postinst re-enables a disabled timer on
-  the next upgrade, and leaves a masked one alone. `true` enables and starts
-  both timers, so the switch holds in both directions.
+- `common_unattended_upgrades_enabled: false` disables and stops
+  `apt-daily.timer` and `apt-daily-upgrade.timer` and writes
+  `APT::Periodic::Update-Package-Lists "0"`, so a host that updates by hand no
+  longer runs a refresh at boot. A disabled timer stays disabled across an
+  `apt` upgrade: the postinst re-enables it only while the link it recorded at
+  install time still exists. `true` enables and starts both timers, so the
+  switch holds in both directions.
 
 ## [0.6.0] - 2026-12-10
 

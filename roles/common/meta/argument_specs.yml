@@ -30,12 +30,12 @@ argument_specs:
           `apt-daily.timer` and `apt-daily-upgrade.timer`. True enables and
           starts both timers. False writes
           `APT::Periodic::Update-Package-Lists "0"` and
-          `APT::Periodic::Unattended-Upgrade "0"` and masks both timers: the
-          refresh installs nothing on Debian 14 forky, which has no
-          `-security` suite, and the site updates that machine by hand. The
-          role masks rather than disables because `apt`'s postinst calls
-          `deb-systemd-helper enable` for both timers, which restores a merely
-          disabled timer on the next upgrade and leaves a masked one alone.
+          `APT::Periodic::Unattended-Upgrade "0"` and disables and stops both
+          timers: the refresh installs nothing on Debian 14 forky, which has no
+          `-security` suite, and the site updates that machine by hand. A
+          disabled timer stays disabled across an `apt` upgrade: its postinst
+          re-enables the unit only while every link recorded at install time
+          still exists, and `systemctl disable` removed the only one.
       common_unattended_origins:
         type: list
         elements: str
