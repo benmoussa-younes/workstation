@@ -57,8 +57,8 @@ public function check_package_deltas(root: path) -> list<string> {
     for problem in support.note(audio_delta, "audio withdrawal per base", "roles/audio does not withdraw gstreamer1.0-vaapi on major 14, or its tasks do not install the effective list") {
         result.append(problem)
     }
-    let security_delta = security.contains("security_ssh_client_askpass_withdrawn:") and security.contains("\"14\":") and security_tasks.contains("security_ssh_client_askpass_effective")
-    for problem in support.note(security_delta, "askpass withdrawal per base", "roles/security does not withdraw ssh-askpass-fullscreen on major 14, or its tasks do not install the effective list") {
+    let security_keyring = security.contains("security_ssh_client_agent_packages:") and security.contains("- gcr4") and security_tasks.contains("security_ssh_client_askpass_absent")
+    for problem in support.note(security_keyring, "keyring packages replace the askpass", "roles/security does not install gcr and gcr4, or does not remove the client askpass") {
         result.append(problem)
     }
     let dotnet = developer.contains("developer_dotnet_enabled: false") and not ansible.block_has_line(developer.lines(), "dotnet:") and developer.contains("developer_dotnet_install_checksum: \"sha256:") and developer_specs.contains("developer_dotnet_enabled:")

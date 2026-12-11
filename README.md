@@ -42,8 +42,8 @@ locale. GNOME on Wayland is the only desktop it ships.
   release. The account owns its configuration and its PATH; the role writes
   only the installer's own `~/.opencode/bin` (the binary and its shim).
 - **A security baseline**: nftables input default-deny with SSH restricted to
-  your sources, a hardened sshd (no compression) and SSH client — with the
-  desktop passphrase prompt (`ssh-askpass`), an opt-in bounded agent cache and
+  your sources, a hardened sshd (no compression) and SSH client — with the GCR
+  session agent and its unlock dialog, an opt-in bounded agent cache and
   the site's own client drop-ins kept — a password and lockout policy, kernel
   and audit hardening. Avahi runs only for the mDNS printer discovery; the
   location
