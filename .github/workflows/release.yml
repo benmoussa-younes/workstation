@@ -132,6 +132,10 @@ jobs:
       - name: Build release assets
         run: scripts run tools/scripts/binaries/release.scs --ci
 
+      - name: Verify the published checksums
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS
+
       - name: Verify release assets
         run: scripts run tools/scripts/binaries/verify-release.scs
 

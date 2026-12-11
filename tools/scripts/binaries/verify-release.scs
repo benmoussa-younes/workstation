@@ -1,11 +1,4 @@
 #!/usr/bin/scripts run
-# verify-release.scs — check the assets `release.scs` built.
-#
-#   scripts run tools/scripts/binaries/verify-release.scs
-#   scripts run tools/scripts/binaries/verify-release.scs <directory>
-#
-# It checks the checksums, the collection archive and the source archive. It
-# writes nothing and ends with exactly one VERDICT line.
 
 import "../modules/verdict.scs" as verdict
 import "../modules/repo.scs" as repo
@@ -77,17 +70,36 @@ for name in [collection_name, source_name, "SHA256SUMS"] {
 }
 
 if filesystem.path_exists(directory / "SHA256SUMS") {
-    match process.run(process.request("sha256sum", ["-c", "SHA256SUMS"]).with_working_directory(directory)) {
-        ok(completed) => {
-            for problem in note(completed.exit_code == 0, "checksums", completed.standard_error.trim_whitespace()) {
-                failures.append(problem)
+    let checksums = read_text(directory, "SHA256SUMS")
+    let mutable entries = 0
+    for line in checksums.lines() {
+        if line.trim_whitespace().length() > 0 {
+            entries = entries + 1
+            let parts = line.split("  ")
+            if parts.length() != 2 {
+                for problem in note(false, "checksum line", line) {
+                    failures.append(problem)
+                }
+            } else {
+                let expected = parts.get_at_index(0).value_or("")
+                let name = parts.get_at_index(1).value_or("")
+                match filesystem.sha256_file(directory / name) {
+                    ok(actual) => {
+                        for problem in note(actual == expected, "checksum " + name, "expected {expected}, got {actual}") {
+                            failures.append(problem)
+                        }
+                    }
+                    error(failure) => {
+                        for problem in note(false, "checksum " + name, "cannot hash: {failure.kind}") {
+                            failures.append(problem)
+                        }
+                    }
+                }
             }
         }
-        error(failure) => {
-            for problem in note(false, "checksums", "cannot run sha256sum: {failure.kind}") {
-                failures.append(problem)
-            }
-        }
+    }
+    for problem in note(entries == 2, "checksum entries", "{entries} entries") {
+        failures.append(problem)
     }
 }
 

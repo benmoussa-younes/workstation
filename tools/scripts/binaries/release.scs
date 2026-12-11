@@ -44,6 +44,18 @@ function command_in(directory: path, program: string, arguments: list<string>) -
     }
 }
 
+function digest(file: path) -> string {
+    match filesystem.sha256_file(file) {
+        ok(value) => {
+            return value
+        }
+        error(failure) => {
+            stop("cannot hash " + file.to_string() + ": " + failure.kind)
+            return ""
+        }
+    }
+}
+
 let mutable version = ""
 match filesystem.read_file(root / "VERSION") {
     ok(content) => {
@@ -100,11 +112,10 @@ if archive.exit_code != 0 {
     stop("git archive: {archive.standard_error.trim_whitespace()}")
 }
 
-let checksums = command_in(dist, "sha256sum", [collection_name, source_name])
-if checksums.exit_code != 0 {
-    stop("sha256sum: {checksums.standard_error.trim_whitespace()}")
-}
-match filesystem.write_file_overwrite(checksums.standard_output, dist / "SHA256SUMS") {
+let collection_hash = digest(dist / collection_name)
+let source_hash = digest(dist / source_name)
+let checksums = "{collection_hash}  {collection_name}\n{source_hash}  {source_name}\n"
+match filesystem.write_file_overwrite(checksums, dist / "SHA256SUMS") {
     ok(_) => {}
     error(failure) => {
         stop("cannot write SHA256SUMS: {failure.kind}")
