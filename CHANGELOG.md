@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   themselves and own `$HOME/.opencode` and `~/.config/opencode`; the Studio
   collection owns `/etc/opencode`. The role's `/etc/opencode/opencode.json`
   and `/etc/profile.d/10-opencode.sh` cleanups go with it, and the
-  `coding_agents_*` variables are gone.
+  `coding_agents_*` variables are gone. A site removes those variables and the
+  `coding_agents` tag from its inventory and any `--tags` run.
 
 ## [0.6.2] - 2026-12-11
 

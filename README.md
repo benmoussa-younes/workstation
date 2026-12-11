@@ -301,94 +301,6 @@ limits:
 - The end-of-play assertions (user namespaces, the Avahi/mDNS pair) are not
   tagged: a `--tags` converge skips them.
 
-### The tested base
-
-Debian 14 forky ran with kernel `7.3.6+deb14-amd64` (GNOME 51, OpenSSH 10.6) on
-the reference laptop, beside Debian 13 trixie with OpenSSH 10.0. The `0.6.0`
-converge on that forky host is the run recorded below: `ok=502 changed=136
-failed=1`, stopped at the sshd port assertion that `0.6.1` fixes. The kernel's
-own report is the
-reference for the mitigation classes: on the 6.12 base,
-`/sys/devices/system/cpu/vulnerabilities/` reports `indirect_target_selection`,
-`tsa`, `vmscape`, `gather_data_sampling` and `reg_file_data_sampling`. The base
-move changed no mitigation in the product's posture — the audit's only failure
-was the sshd port casing — and the product keeps `mitigations=auto` and its own
-command-line hardening. The kernel documents the classes in
-[ITS](https://docs.kernel.org/admin-guide/hw-vuln/indirect-target-selection.html),
-[VMSCAPE](https://docs.kernel.org/admin-guide/hw-vuln/vmscape.html) and the
-[attack-vector controls](https://docs.kernel.org/admin-guide/hw-vuln/attack_vector_controls.html).
-
-Defaults the product leaves alone: `CONFIG_HZ=250`, `PREEMPT_DYNAMIC`, MGLRU,
-large folios, the NVMe `none` scheduler, and `sched_ext` compiled in
-(`SCHED_CLASS_EXT=y`) but not scheduling. Wi-Fi powersave 2 is the product's
-own default, written with its rationale in `roles/network`.
-
-Knobs the product does not own, and the site sets after this release: `zswap`
-(off by default; the site plans `lz4` at 20 %), `fs.inotify.max_user_watches`,
-and the `sched_ext` `scx_lavd` trial. `performance_tcp_congestion_control` is
-the product's variable; the site plans `bbr` there.
-
-Measured in that audit: `sysbench cpu` `3723.68` events/s on one
-thread and `13569.55` on eight (`3.64x`), memory `86401.85` MiB/s, `stress-ng`
-`9394.12` bogo/s at 84 °C without throttling, and a `32.9 s` boot of which
-`apt-daily.service` was `15.7 s` before `0.6.1` disabled the timers.
-
-## Migration
-
-### From 0.6.x
-
-`0.7.0` removes the opt-in coding-agent role: no site installs a coding agent.
-Users install the OpenCode CLI and desktop themselves and own
-`$HOME/.opencode` and `~/.config/opencode`; the Studio collection owns
-`/etc/opencode`. Remove `coding_agents_opencode_enabled` and every other
-`coding_agents_*` variable from the site inventory, and the `coding_agents` tag
-from any site playbook or `--tags` run. The role's `/etc/opencode/opencode.json`
-and `/etc/profile.d/10-opencode.sh` cleanups go with it.
-
-### From 0.6.1
-
-`0.6.2` replaces the client askpass with the GCR session agent:
-
-- the drop-in writes `IdentityAgent /run/user/%i/gcr/ssh`; a `~/.ssh/config`
-  `IdentityAgent` line the site added is now redundant and can go;
-- `ssh-askpass`, `ssh-askpass-gnome` and `ssh-askpass-fullscreen` are removed
-  and `gcr` and `gcr4` are installed; no `SSH_ASKPASS` is written;
-- `security_ssh_client_askpass_packages`, `security_ssh_client_askpass_withdrawn`
-  and `security_ssh_client_askpass_effective` are gone: delete them from the
-  site inventory. A site that deliberately wants a client askpass sets
-  `security_ssh_client_askpass_absent: []` and declares its own program.
-
-### From 0.5.x
-
-`0.6.0` supports Debian 14 forky beside Debian 13 trixie, and moves .NET out of
-the developer groups:
-
-- declare `identity_debian_suite: stable` or `testing` on every host; the play
-  resolves `/etc/debian_version` and refuses a machine whose suite is not the
-  declared one;
-- remove `dotnet` from `developer_tools` (the run refuses the name) and set
-  `developer_dotnet_enabled: true` where the SDK is wanted;
-- on forky, `gstreamer1.0-vaapi` and `ssh-askpass-fullscreen` leave the
-  effective package lists, and `common_unattended_upgrades_enabled: false`
-  writes `APT::Periodic::Update-Package-Lists "0"` and
-  `APT::Periodic::Unattended-Upgrade "0"` and disables the two `apt-daily`
-  timers, because forky has no `-security` suite.
-
-### From 0.4.x
-
-`0.5.0` retires the OpenCode pin and the machine-wide configuration:
-`coding_agents` no longer declares a version, a SHA-256 or a reinstall switch,
-and it writes no `/etc/opencode/opencode.json` or
-`/etc/profile.d/10-opencode.sh`. Remove `coding_agents_opencode_version`,
-`coding_agents_opencode_install_sha256` and `coding_agents_opencode_reinstall`
-from the site inventory; the configuration and cache options of 0.4.x
-(`coding_agents_opencode_config`, `coding_agents_system_config_dir`,
-`coding_agents_opencode_config_file`, `coding_agents_profile_file`,
-`coding_agents_opencode_installer_cache_dir`,
-`coding_agents_opencode_installer_path`) are gone with them. A host where the
-role is enabled removes the two files on its first converge. The account's
-`~/.config/opencode` and `/etc/opencode/skills` are untouched.
-
 ## Contributing
 
 Issues and discussions are disabled on this repository. A change is made as a
@@ -420,4 +332,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release; the current line is `0.7.0`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release and the upgrade notes; the current line is `0.7.0`.
