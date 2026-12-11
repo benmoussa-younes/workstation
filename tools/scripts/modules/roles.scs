@@ -60,10 +60,16 @@ public function check_ssh_keyring(root: path) -> list<string> {
             spec_agents = true
         }
     }
-    let mutable spec_programs = false
-    for line in ansible.option_block(specs.lines(), "security_ssh_client_agent_programs", "      ") {
-        if line.trim_whitespace() == "- /usr/libexec/gcr-ssh-agent" {
-            spec_programs = true
+    let mutable spec_programs_missing: list<string> = []
+    for program in ["/usr/libexec/gcr-prompter", "/usr/libexec/gcr-ssh-agent"] {
+        let mutable found = false
+        for line in ansible.option_block(specs.lines(), "security_ssh_client_agent_programs", "      ") {
+            if line.trim_whitespace() == "- " + program {
+                found = true
+            }
+        }
+        if not found {
+            spec_programs_missing.append(program)
         }
     }
     let mutable spec_absent = false
@@ -72,7 +78,7 @@ public function check_ssh_keyring(root: path) -> list<string> {
             spec_absent = true
         }
     }
-    for problem in support.note(spec_agents and spec_programs and spec_absent, "security keyring contract", "the argument specs do not declare the keyring packages, their programs and the askpass removal") {
+    for problem in support.note(spec_agents and spec_programs_missing.length() == 0 and spec_absent, "security keyring contract", "the argument specs do not declare the keyring packages, their programs and the askpass removal; missing " + spec_programs_missing.join(", ")) {
         result.append(problem)
     }
     let mutable installs = false
