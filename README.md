@@ -3,11 +3,17 @@
 [![Release](https://img.shields.io/badge/release-0.8.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.0)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
+[![CIS Debian 13 L1](https://img.shields.io/badge/CIS_Debian_13_L1-99.99%25-brightgreen)](#compliance)
+[![ANSSI-BP-028 enhanced](https://img.shields.io/badge/ANSSI--BP--028_enhanced-100%25-brightgreen)](#compliance)
+[![OpenSCAP true positives](https://img.shields.io/badge/OpenSCAP_true_positives-0-brightgreen)](#compliance)
+[![debsecan pending CVEs](https://img.shields.io/badge/debsecan_pending_CVEs-0-brightgreen)](#compliance)
+[![Lynis score](https://img.shields.io/badge/Lynis-80%E2%80%9385%2F100-yellowgreen)](#compliance)
+[![auditd and AppArmor](https://img.shields.io/badge/auditd_AppArmor-immutable_active-brightgreen)](#compliance)
 
 Ansible roles that turn a **Debian 13 (trixie) or Debian 14 (forky) amd64**
-machine into a GNOME
-desktop on Wayland — the session, the link, the identity, the boot splash and the
-declared applications — shipped as the collection `benmoussa.workstation`.
+machine into a GNOME desktop on Wayland — the session, the link, the identity,
+the boot splash and the declared applications — shipped as the collection
+`benmoussa.workstation`.
 
 ![The Workstation Edition desktop](assets/screenshots/desktop.png)
 
@@ -15,6 +21,32 @@ declared applications — shipped as the collection `benmoussa.workstation`.
 product owns the desktop machine; it does **not** create the human account: the
 installer or the site creates it, and the product adds its desktop groups and its
 locale. GNOME on Wayland is the only desktop it ships.
+
+## The project
+
+Workstation Edition is for the operator who already runs Debian and Ansible
+and wants the desktop machine owned by a declared collection instead of a
+hand-built one: the human account stays the site's, and the product adds the
+session, the link, the identity, the boot experience, the applications and a
+measured security baseline.
+
+What makes it different:
+
+- **Debian 13 (trixie) or Debian 14 (forky) only**, amd64, GNOME on Wayland —
+  the only desktop it ships.
+- **One role per concern**, each with a machine-readable contract
+  (`meta/argument_specs.yml`) and a single entry in
+  [`roles/README.md`](roles/README.md).
+- **Provable by construction**: every role reads its own change back, and a
+  second converge must print `changed=0`.
+- **A measured baseline**: the CIS Debian 13 L1 / ANSSI-BP-028 figures in
+  [Compliance](#compliance) come from a read-only audit of the production
+  machines running this product, not from the roles' own assertions.
+- **A layered licence**: the code is `AGPL-3.0-or-later`, the documentation
+  `CC-BY-SA-4.0`, the default visuals `LicenseRef-Proprietary`, the Plymouth
+  theme script and manifest `GPL-2.0-or-later` (see [Licence](#licence)).
+
+The full product presentation is in [`PRESENTATION.md`](PRESENTATION.md).
 
 ## What it does
 
@@ -25,7 +57,7 @@ locale. GNOME on Wayland is the only desktop it ships.
   with a static address you declare, a resolver that always has an upstream, and
   a Wi-Fi key stored derived from the passphrase, never in clear.
 - **An identity and a boot experience**: the product's name in os-release and on
-  the login banner, the emerald wallpaper, GDM's logo, the GRUB menu — with its
+  the login banner, the Verdant Signal wallpaper, GDM's logo, the GRUB menu — with its
   product title (`hardening_grub_title`) — and a Plymouth theme that also asks
   for the LUKS passphrase.
 - **A declared application set**: Ptyxis, Firefox from Mozilla, LibreOffice,
@@ -45,8 +77,7 @@ locale. GNOME on Wayland is the only desktop it ships.
   session agent and its unlock dialog, an opt-in bounded agent cache and
   the site's own client drop-ins kept — a password and lockout policy, kernel
   and audit hardening. Avahi runs only for the mDNS printer discovery; the
-  location
-  service's GPS-over-mDNS source stays off. Unprivileged user namespaces stay
+  location service's GPS-over-mDNS source stays off. Unprivileged user namespaces stay
   enabled for containers, Flatpak-based applications and other programs that
   rely on them; the image viewer does not need them. A site closes them with
   `hardening_unprivileged_userns_clone: 0`, except `gaming_enabled: true`, which
@@ -242,8 +273,8 @@ sed -i 's|/usr/share/plymouth/themes/workstation|/usr/share/plymouth/themes/acme
 
 The images the script loads are yours. The Workstation script and manifest
 derive from Debian's `softwaves` and are `GPL-2.0-or-later`, so a fork that
-starts from them keeps that licence; the emerald images are new work under
-`LicenseRef-Proprietary`.
+starts from them keeps that licence; the Verdant Signal images are new work
+under `LicenseRef-Proprietary`.
 
 ## Architecture
 
@@ -265,6 +296,39 @@ and its status.
   splash and the boot menu are not proved by `--check`.
 - After login, the session proof covers the Wayland session, NetworkManager,
   PipeWire, the dconf values, the fonts and the declared applications.
+
+## Compliance
+
+The production infrastructure was audited on **2026-12-14** with four
+complementary, read-only and replayable measurements: Lynis, `debsecan`,
+OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
+`systemd-analyze cat-config`, `auditctl -l`, PAM, units and timers).
+
+- **Scope**: two Debian 13 (trixie) servers and the trixie desktop were
+  evaluated with OpenSCAP/OVAL against the CIS Debian 13 level 1 and the
+  ANSSI-BP-028 enhanced profiles (SSG datastream 0.1.82). The Debian 14
+  (forky) laptop has no SSG datastream and no CIS Debian 14 profile, so it is
+  covered by Lynis, `debsecan` and effective-state inspection instead.
+- **CIS Debian 13 L1: 99.99 %** on both servers and the desktop (305, 303 and
+  307 passing rules). **ANSSI-BP-028 enhanced: 100 %** on the same three hosts
+  (198, 197 and 185 passing rules).
+- **0 OpenSCAP true positives** on every evaluated host. The remaining
+  non-passing rules are each classified with a justification (false positive,
+  accepted deviation, audit limit, not applicable, false negative); two rules
+  are `notchecked` by SSG 0.1.82 itself — `pam_pwquality` is confirmed active
+  (`minlen = 14`) and `debsecan` is the source of truth for patch state,
+  reporting **0 pending fixed CVEs** on all four hosts.
+- **Lynis: 85/100** on each server, **82/100** on the desktop, **80/100** on
+  the forky laptop.
+- **Effective state**: no runtime or persistent sysctl drift; **auditd**
+  active and immutable (49 loaded rules on each server, 20 on the desktop, 55
+  on the laptop); **AppArmor** active on all four hosts.
+
+Caveats recorded at audit time: the two servers carry the full ANSSI kernel
+command line in their GRUB configuration, but their running kernel had not
+yet booted with it (a reboot was pending); the desktop had not yet received
+the 0.8.0 hardening convergence, although its OpenSCAP result already showed
+0 true positives.
 
 ## Project status
 

@@ -59,6 +59,7 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
   consumer's inventory is never run by accident;
 - `inventories/example/` documents the site variables with documentation values
   (TEST-NET-1 addresses and a public NTP pool);
+- `PRESENTATION.md` is the product presentation;
 - `assets/` holds the visuals, `tools/` the gate and the release scripts.
 
 ## Conventions
