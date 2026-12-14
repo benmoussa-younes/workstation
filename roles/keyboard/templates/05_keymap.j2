@@ -8,6 +8,8 @@ exec tail -n +3 "$0"
 # `grub-kbdcomp` (console-setup's ckbcomp) and loaded here, before any menu
 # entry is drawn.
 insmod keylayouts
+insmod at_keyboard
+terminal_input at_keyboard console
 # `${prefix}` is where GRUB found grub.cfg: `/grub` when /boot is a separate
 # filesystem, `/boot/grub` otherwise. An absolute `/boot/grub/...` names the
 # wrong filesystem on the separate-/boot machine and the menu stays US.

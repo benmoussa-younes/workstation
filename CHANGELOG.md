@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `common`: `glycin-loaders` is retired and refused on Debian 13 and kept on
   Debian 14 forky where `libgdk-pixbuf-2.0-0` depends on it;
   `low-memory-monitor` is added on Debian 13 only.
+- `keyboard`: GRUB loads the declared keymap through `at_keyboard`, keeping
+  `console` as the fallback input, and reads the input and keymap lines back
+  from `/boot/grub/grub.cfg`.
 - `identity`: `/etc/issue` no longer prints the kernel release.
 - Unprivileged user namespaces stay enabled for containers and Flatpak; the
   image viewer no longer relies on them.
