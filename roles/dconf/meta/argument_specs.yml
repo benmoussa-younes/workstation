@@ -86,7 +86,9 @@ argument_specs:
       dconf_accent_color:
         type: str
         required: false
-        description: The GNOME accent colour (`green`).
+        description: >-
+          The GNOME accent colour (`green`). GNOME accepts named colours only;
+          `green` is the nearest named colour to Verdant Signal's emerald.
       dconf_gtk_theme:
         type: str
         required: false
