@@ -76,6 +76,9 @@ hardening_grub_default: /etc/default/grub
 
 hardening_grub_title: "Workstation Edition"
 hardening_grub_script: /etc/grub.d/10_linux
+hardening_grub_password: ""
+hardening_grub_superuser: root
+hardening_grub_password_script: /etc/grub.d/01-password
 
 hardening_kernel_cmdline:
   - "panic={{ hardening_panic_seconds }}"
