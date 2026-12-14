@@ -14,3 +14,4 @@ branding_grub_image_source: "{{ branding_asset_dir }}/workstation-grub.png"
 branding_grub_image_dir: /boot/grub
 branding_grub_image: /boot/grub/workstation-grub.png
 branding_grub_default: /etc/default/grub
+branding_grub_gfxmode: "1920x1080x32,1024x768x32,auto"
