@@ -1,6 +1,6 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.7.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.7.0)
+[![Release](https://img.shields.io/badge/release-0.8.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.0)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 
@@ -102,10 +102,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.7.0.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-0.8.0.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.7.0-src.tar.gz` (the source tree with the
+The release also carries `workstation-0.8.0-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -288,7 +288,7 @@ catalog.
 
 ## Project status
 
-Maintained by one author; the current release is `0.7.0` (Debian 13 trixie or
+Maintained by one author; the current release is `0.8.0` (Debian 13 trixie or
 Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland). Known
 limits:
 
@@ -332,4 +332,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release and the upgrade notes; the current line is `0.7.0`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release and the upgrade notes; the current line is `0.8.0`.
