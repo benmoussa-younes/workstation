@@ -19,7 +19,7 @@
 
 - name: The packages this product does not want are absent
   ansible.builtin.apt:
-    name: "{{ common_absent_packages }}"
+    name: "{{ common_absent_packages_effective }}"
     state: absent
     purge: true
     autoremove: false
@@ -31,18 +31,18 @@
     owner: root
     group: root
     mode: "0644"
-  when: common_refused_packages | length > 0
+  when: common_refused_packages_effective | length > 0
 
 - name: No refusal file outlives an empty list
   ansible.builtin.file:
     path: "{{ common_refused_pin_file }}"
     state: absent
-  when: common_refused_packages | length == 0
+  when: common_refused_packages_effective | length == 0
 
 - name: The apt policy of the refused packages is read
   ansible.builtin.command:
     cmd: apt-cache policy {{ item }}
-  loop: "{{ common_refused_packages }}"
+  loop: "{{ common_refused_packages_effective }}"
   loop_control:
     label: "{{ item }}"
   register: common_refused_policy
@@ -67,7 +67,7 @@
 - name: The refused packages are asked of apt
   ansible.builtin.command:  # noqa: command-instead-of-module
     cmd: apt-get -s install {{ item }}
-  loop: "{{ common_refused_packages }}"
+  loop: "{{ common_refused_packages_effective }}"
   loop_control:
     label: "{{ item }}"
   register: common_refused_simulation
@@ -102,7 +102,7 @@
     common_extension_packages_installed: >-
       {{ common_extension_packages.stdout_lines | default([])
          | select('match', '^ii ') | map('regex_replace', '^ii +', '') | list
-         | intersect(common_absent_packages) }}
+         | intersect(common_absent_packages_effective) }}
   when: not ansible_check_mode
 
 - name: No extension package this product removes is installed

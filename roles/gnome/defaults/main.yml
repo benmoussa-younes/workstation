@@ -47,7 +47,6 @@ gnome_packages:
   - libglib2.0-bin
   - libpam-gnome-keyring
   - locales-all
-  - low-memory-monitor
   - nautilus
   - network-manager
   - orca
@@ -66,12 +65,21 @@ gnome_packages:
   - yelp
   - zenity
 
+gnome_packages_by_release:
+  "13":
+    - low-memory-monitor
+  "14": []
+
+gnome_packages_effective: >-
+  {{ gnome_packages
+     + (gnome_packages_by_release[identity_debian_major] | default([])) }}
+
 gnome_document_viewer: papers
 gnome_video_player: showtime
 gnome_retired_document_viewer: evince
 gnome_retired_video_player: totem
 gnome_retired_image_viewer: loupe
-gnome_retired_image_loader: glycin-loaders
+gnome_retired_image_loader: "{{ 'glycin-loaders' if identity_debian_major == '13' else '' }}"
 
 gnome_session_type: wayland
 
