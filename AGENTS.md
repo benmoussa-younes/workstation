@@ -108,6 +108,6 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
 ## Maintenance
 
 - Keep `VERSION`, `galaxy.yml`, `roles/identity/defaults/main.yml`,
-  `README.md` and `CHANGELOG.md` on the same version.
+  `README.md`, `SECURITY.md` and `CHANGELOG.md` on the same version.
 - A change that touches the link, GDM, GRUB, Plymouth or the account groups
   names what was measured, on which machine, and keeps a console path.
