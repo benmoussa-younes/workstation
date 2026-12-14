@@ -78,8 +78,8 @@
     fail_msg: >-
       {{ inventory_hostname }} still carries
       {{ gnome_retired_image_viewer }} or {{ gnome_retired_image_loader }}.
-      The product ships EOG as the image viewer and refuses Loupe's glycin
-      loaders; purge the retired pair and converge again.
+      The product ships EOG as the image viewer and retires Loupe; purge the
+      retired pair and converge again.
   when: not ansible_check_mode
 
 

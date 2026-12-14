@@ -45,7 +45,10 @@ argument_specs:
       gnome_retired_image_loader:
         type: str
         required: false
-        description: The sandboxed image loader package the retired viewer pulled.
+        description: >-
+          The sandboxed image loader package the retired viewer pulled. Empty
+          on Debian 14 forky, where `libgdk-pixbuf-2.0-0` depends on it and the
+          loader stays.
       gnome_session_type:
         type: str
         required: false
