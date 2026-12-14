@@ -8,7 +8,8 @@ keeps that promise and passes the gate.
 
 - Read `roles/README.md`: one role per concern, one catalog entry per role.
 - Keep the invariants: no account creation, NetworkManager owns the link,
-  Wayland only, no site data, idempotence. `AGENTS.md` states them.
+  Wayland only, no site data, idempotence. `AGENTS.md` states the conventions;
+  `roles/README.md` the contracts.
 - The human account is the site's. The product adds its desktop groups, its
   locale and the declared applications.
 
@@ -25,8 +26,9 @@ the licence terms.
 
 No support, service level or warranty is provided, express or implied. The
 product is distributed under **AGPL-3.0-or-later**, the documentation under
-**CC-BY-SA-4.0**, the default visuals under **LicenseRef-Proprietary** and the
-Plymouth theme under **GPL-2.0-or-later**, without warranty, as stated in
+**CC-BY-SA-4.0**, the default visuals, Plymouth images included, under
+**LicenseRef-Proprietary** and the Plymouth theme script and manifest under
+**GPL-2.0-or-later**, without warranty, as stated in
 [`LICENSE`](LICENSE), `LICENSES/` and `NOTICE`. You are responsible for your
 deployment and for complying with the licences when you redistribute or modify
 the code.
@@ -98,9 +100,9 @@ console path.
 ## Licence of a contribution
 
 The product is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`; the
-default visuals are `LicenseRef-Proprietary`; the Plymouth theme is
-`GPL-2.0-or-later`. By sending a change you agree that it is distributed under
-those terms.
+default visuals, Plymouth images included, are `LicenseRef-Proprietary`; the
+Plymouth theme script and manifest are `GPL-2.0-or-later`. By sending a change
+you agree that it is distributed under those terms.
 
 ## Reporting a vulnerability
 

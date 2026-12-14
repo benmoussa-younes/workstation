@@ -27,9 +27,11 @@ files from its own path.
 
 `assets/branding/theme/workstation/` is the boot splash. Its script and
 manifest derive from Debian's `softwaves` theme and are `GPL-2.0-or-later`; the
-emerald images are new work by Younes BENMOUSSA under `LicenseRef-Proprietary`.
-`REUSE.toml` declares both, with the upstream authors for the script and
-manifest.
+images are `LicenseRef-Proprietary`: `plymouth_background_waves.png` with its
+SVG source (3840×2160), `logo_circle.png` (256×256), `password_field.png`
+(263×40), `password_field16.png` (269×46), `password_dot.png` and
+`password_dot16.png` (21×21), and `debian.png` (1×1). `REUSE.toml` declares
+both, with the upstream authors for the script and manifest.
 
 ## Rebranding
 
