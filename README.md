@@ -246,37 +246,9 @@ Debian's `softwaves`; the emerald images are new work, and the whole theme is
 ## Architecture
 
 Every behaviour is one role, and every role carries its `meta/argument_specs.yml`
-contract. `playbooks/site.yml` runs them in order; `roles/README.md` is the
-catalog.
-
-| Role | Concern |
-|---|---|
-| `common` | The Debian package baseline, the periodic security upgrades, the shared directories, the retired packages and the Avahi service. |
-| `identity` | The product name on os-release, issue, issue.net and the login banner. |
-| `journald` | The journal's size and retention. |
-| `keyboard` | The console keyboard and GRUB's copy. |
-| `hardening` | The kernel and system policy, `graphical.target`, `splash`, the reboot policy, unprivileged user namespaces and the boot menu title (`hardening_grub_title`). |
-| `performance` | The declared VM, I/O and TCP tuning, THP, the CPU governor and the D-Bus provider. |
-| `power` | Hibernation, hybrid sleep and suspend-then-hibernate disabled by default, with their read-backs. |
-| `network` | NetworkManager owns the link; a site-managed Wi-Fi profile is verified, never overwritten. |
-| `resolver` | The stub resolver: a global scope (`resolver_global_dns`) for the names the link does not claim, the link's servers on the link under verify/live, and a declared filtering resolver. |
-| `time` | Exactly one time daemon and the declared zone. |
-| `gnome` | An explicit GNOME desktop package set without Loupe, and a Wayland session. |
-| `desktop` | The account's desktop groups (including CUPS's `lpadmin`), locale and Bluetooth daemon. |
-| `dconf` | The GNOME policy as data: appearance, screen lock, privacy, an empty and locked extension set, favorites, the grid folders and the screen blank delay. |
-| `applications` | The declared applications, Mozilla Firefox's pinned repository and VLC as the default media handler. |
-| `developer` | The `developer_tools` groups, the `developer_dotnet_enabled` .NET 10 SDK (Microsoft's repository on 13, the pinned vendor script on 14), the opt-in VSCodium and the Scripts interpreter. |
-| `git` | The system Git defaults and the human account's identity, written key by key and read back. |
-| `gaming` | The opt-in Steam stack: Steam, controller rules, `gamemode`, `mangohud` and the 32-bit mesa/vulkan stack. |
-| `fonts` | The declared families, Noto Extra/CJK and the fontconfig proof. |
-| `audio` | The PipeWire package set, minus `gstreamer1.0-vaapi` on Debian 14; the session proof is after login. |
-| `printing` | CUPS, the virtual PDF queue and the network printer discovery. |
-| `display` | GDM, `WaylandEnable`, the greeter's logo and background read back from GDM's compiled dconf database, and the seat. |
-| `plymouth` | The boot splash, compiled into the initramfs and read back. |
-| `branding` | The wallpaper, GDM's logo and GRUB's image, from the product's own assets. |
-| `security` | The nftables input policy (IPv4 and IPv6 sources), sshd, the SSH client drop-in with the desktop passphrase prompt and the opt-in agent cache, the kept site drop-ins, the password and lockout policy. |
-
-`roles/README.md` is the catalog: each role's full contract and its status.
+contract. `playbooks/site.yml` runs them in order;
+[`roles/README.md`](roles/README.md) is the catalog: each role's full contract
+and its status.
 
 ## Verify a run
 
@@ -294,9 +266,9 @@ catalog.
 
 ## Project status
 
-Maintained by one author; the current release is `0.8.0` (Debian 13 trixie or
-Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland). Known
-limits:
+Maintained by Younes BENMOUSSA; the current release is `0.8.0` (Debian 13
+trixie or Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland).
+Known limits:
 
 - GNOME's About panel reports "Disk capacity: unknown" on an NVMe host whose
   `UDisksDrive` size is 0 while the block device carries it; `lsblk` and `df -h`
