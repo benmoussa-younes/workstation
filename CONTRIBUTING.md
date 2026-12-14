@@ -26,8 +26,7 @@ the licence terms.
 
 No support, service level or warranty is provided, express or implied. The
 product is distributed under **AGPL-3.0-or-later**, the documentation under
-**CC-BY-SA-4.0**, the default visuals, Plymouth images included, under
-**LicenseRef-Proprietary** and the Plymouth theme script and manifest under
+**CC-BY-SA-4.0** and the branding visuals and Plymouth theme under
 **GPL-2.0-or-later**, without warranty, as stated in
 [`LICENSE`](LICENSE), `LICENSES/` and `NOTICE`. You are responsible for your
 deployment and for complying with the licences when you redistribute or modify
@@ -100,9 +99,8 @@ console path.
 ## Licence of a contribution
 
 The product is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`; the
-default visuals, Plymouth images included, are `LicenseRef-Proprietary`; the
-Plymouth theme script and manifest are `GPL-2.0-or-later`. By sending a change
-you agree that it is distributed under those terms.
+branding visuals and the Plymouth theme are `GPL-2.0-or-later`. By sending a
+change you agree that it is distributed under those terms.
 
 ## Reporting a vulnerability
 

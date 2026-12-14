@@ -13,9 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   branded dark and light wave wallpapers; `branding_wallpaper_light_source`
   installs the light-scheme wallpaper beside the dark-scheme one, GRUB and
   Plymouth carry the new mark and background, Plymouth keeps the default mark,
-  and the default visuals, including the Plymouth images, are
-  `LicenseRef-Proprietary` while the Plymouth theme script and manifest stay
-  `GPL-2.0-or-later`.
+  and the branding visuals and the Plymouth theme are `GPL-2.0-or-later`.
 - `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
   `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
   hash into `/etc/grub.d/01-password`, marks the generated boot menu entries

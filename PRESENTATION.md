@@ -30,8 +30,9 @@ secret or customer name is stored in a role.
   and wants one declared, reproducible machine per desk.
 - A site that applies its own security policy: firewall sources, SSH policy,
   password and lockout rules, kernel and audit settings are declared values.
-- A fork. The code is free software under `AGPL-3.0-or-later`. The default
-  visuals are not free; a fork supplies its own.
+- A fork. The code is free software under `AGPL-3.0-or-later` and the
+  branding visuals under `GPL-2.0-or-later`; every visual is a variable, so a
+  fork can supply its own.
 
 ## What it delivers
 
@@ -192,13 +193,11 @@ another result.
 |---|---|
 | Product code | `AGPL-3.0-or-later` |
 | Documentation | `CC-BY-SA-4.0` |
-| Default visuals, Plymouth images included | `LicenseRef-Proprietary`: no licence is granted |
-| Plymouth theme script and manifest, derived from Debian's `softwaves` | `GPL-2.0-or-later` |
+| Branding visuals and Plymouth theme | `GPL-2.0-or-later` |
 
-`galaxy.yml` lists the three standard identifiers. `NOTICE` and
-`LICENSES/LicenseRef-Proprietary.txt` state the fourth, and `REUSE.toml` maps
-every path. A site that wants its own marks does not patch a role: every
-visual is a variable (`branding_*_source`, `identity_name`,
+`galaxy.yml` lists the three licences, `NOTICE` states the layers and
+`REUSE.toml` maps every path. A site that wants its own marks does not patch a
+role: every visual is a variable (`branding_*_source`, `identity_name`,
 `plymouth_theme_*`).
 
 Firefox, VSCodium, the .NET SDK, the Scripts interpreter and Steam are

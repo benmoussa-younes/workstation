@@ -15,9 +15,8 @@ play refuses a machine whose release marker names another suite.
 Security fixes are considered on a **best-effort** basis for the current 0.8.x
 tree. There is no long-term support branch, support contract, response-time
 guarantee or warranty, express or implied. The product is distributed under
-**AGPL-3.0-or-later**, the documentation under **CC-BY-SA-4.0**, the default
-visuals, Plymouth images included, under **LicenseRef-Proprietary** and the
-Plymouth theme script and manifest under **GPL-2.0-or-later**, without
+**AGPL-3.0-or-later**, the documentation under **CC-BY-SA-4.0** and the
+branding visuals and Plymouth theme under **GPL-2.0-or-later**, without
 warranty, as stated in
 [`LICENSE`](LICENSE), `LICENSES/` and `NOTICE`.
 

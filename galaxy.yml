@@ -16,8 +16,6 @@ license:
   - AGPL-3.0-or-later
   - CC-BY-SA-4.0
   - GPL-2.0-or-later
-# Galaxy's schema refuses `LicenseRef-Proprietary` in `license`: the visuals'
-# licence is stated in NOTICE and LICENSES/LicenseRef-Proprietary.txt.
 tags:
   - ansible
   - linux
