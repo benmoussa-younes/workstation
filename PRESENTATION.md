@@ -112,11 +112,11 @@ On the fixed workstation, OpenSCAP reported 0 true positives; the other
 results were classified as 84 false positives, 55 accepted deviations, 7 audit
 limits, 3 false negatives and 4 not applicable, each with a recorded reason.
 
-These figures describe that site on that date. They were obtained with the
-product and the site's own compliance controls together, and the fixed
-workstation had not yet received the `0.8.0` `hardening` changes when it was
-measured. They are not a certification, and another site's values give
-another result.
+These figures describe that site on that date. The OpenSCAP profiles were
+tailored for the site, and the measured hosts also ran the site's own
+compliance controls outside this product; the fixed workstation had not yet
+received the `0.8.0` `hardening` changes when it was measured. They are not a
+certification, and another site's values give another result.
 
 ## Architecture
 
