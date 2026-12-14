@@ -8,25 +8,27 @@ readme: README.md
 authors:
   - Younes BENMOUSSA <younes.benmoussa@pm.me>
 description: >-
-  Ansible roles that turn a Debian amd64 machine into a GNOME desktop on
-  Wayland: the session, GDM, the link under NetworkManager, the identity, the
-  boot splash, the declared applications and the developer tool groups. The
-  human account is the site's.
+  Ansible collection benmoussa.workstation that turns a Debian 13 (trixie) or
+  Debian 14 (forky) amd64 machine into a hardened GNOME desktop on Wayland:
+  the session and GDM, the link under NetworkManager, the identity, the boot
+  splash, the declared applications, the developer tool groups and a CIS L1 /
+  ANSSI-BP-028 security baseline. The human account is the site's.
 license:
   - AGPL-3.0-or-later
   - CC-BY-SA-4.0
   - GPL-2.0-or-later
 tags:
+  - ansible
   - linux
-  - security
   - debian
   - desktop
   - gnome
   - wayland
   - workstation
+  - security
   - hardening
 dependencies: {}
-homepage: https://github.com/benmoussa-younes/workstation
+homepage: https://bit-crafts.com/projets/workstation/
 repository: https://github.com/benmoussa-younes/workstation
 documentation: https://github.com/benmoussa-younes/workstation#readme
 
