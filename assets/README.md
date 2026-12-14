@@ -1,7 +1,7 @@
 # The product's visuals
 
-Workstation Edition ships the default visual set under `GPL-2.0-or-later`: a
-dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image.
+Workstation Edition ships the default visual set under `LicenseRef-Proprietary`:
+a dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image.
 The SVG sources sit next to the rendered PNGs, so the set can be regenerated.
 The files live under `assets/branding/`; the `File` column below is relative to
 that directory.

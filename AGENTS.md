@@ -81,7 +81,8 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
 
 - The collection is `benmoussa.workstation`, version `0.8.0`.
 - The product code is `AGPL-3.0-or-later`; the documentation is
-  `CC-BY-SA-4.0`; the Plymouth theme is `GPL-2.0-or-later`.
+  `CC-BY-SA-4.0`; the default visuals are `LicenseRef-Proprietary`; the
+  Plymouth theme is `GPL-2.0-or-later`.
 - A release is a signed tag `v<version>` and three assets: the collection
   tarball, the source tarball and `SHA256SUMS` (a local `--sign` run also writes
   `SHA256SUMS.asc`). Build the collection into `dist/` with
