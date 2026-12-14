@@ -287,6 +287,23 @@
       at `vlc.desktop`, so the package must install that entry.
   when: not ansible_check_mode
 
+- name: The image viewer's desktop entry is read
+  ansible.builtin.stat:
+    path: "{{ applications_desktop_dir }}/org.gnome.eog.desktop"
+  register: applications_image_desktop
+  when: not ansible_check_mode
+
+- name: The default image viewer has a desktop entry
+  ansible.builtin.assert:
+    that:
+      - applications_image_desktop.stat.exists
+    fail_msg: >-
+      {{ inventory_hostname }} has no
+      {{ applications_desktop_dir }}/org.gnome.eog.desktop. The `eog` package
+      is in `applications_packages`; the image MIME defaults point at
+      `org.gnome.eog.desktop`, so the package must install that entry.
+  when: not ansible_check_mode
+
 - name: Every declared favorite has a desktop entry
   ansible.builtin.assert:
     that:

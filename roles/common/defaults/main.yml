@@ -50,6 +50,8 @@ common_absent_packages:
   - debian-faq
   - shotwell
   - shotwell-common
+  - loupe
+  - glycin-loaders
   - gnome-shell-extension-appindicator
   - gnome-shell-extension-caffeine
   - gnome-shell-extension-tiling-assistant
@@ -90,6 +92,8 @@ common_unattended_upgrades_file: /etc/apt/apt.conf.d/50unattended-upgrades
 common_refused_packages:
   - gnome-tweaks
   - gnome-shell-extension-prefs
+  - loupe
+  - glycin-loaders
 common_refused_pin_file: /etc/apt/preferences.d/90-workstation-refused.pref
 
 common_avahi_enabled: true

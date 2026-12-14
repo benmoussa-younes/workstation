@@ -64,9 +64,10 @@ argument_specs:
         required: false
         description: >-
           The packages apt must refuse to install, pinned at
-          `Pin-Priority: -1` (gnome-tweaks, gnome-shell-extension-prefs). The
-          four extension packages stay unpinned on purpose: a site that opts
-          into one removes it from `common_absent_packages`.
+          `Pin-Priority: -1` (gnome-tweaks, gnome-shell-extension-prefs, loupe
+          and glycin-loaders). The four extension packages stay unpinned on
+          purpose: a site that opts into one removes it from
+          `common_absent_packages`.
       common_refused_pin_file:
         type: str
         required: false
@@ -90,5 +91,5 @@ argument_specs:
         elements: str
         required: false
         description: >-
-          The packages the role removes; the full list is in
-          `defaults/main.yml`.
+          The packages the role removes, including Loupe and its glycin
+          loaders; the full list is in `defaults/main.yml`.

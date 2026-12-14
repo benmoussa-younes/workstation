@@ -1,12 +1,77 @@
 ---
 gnome_packages:
-  - gnome-core
-  - task-gnome-desktop
+  - adwaita-icon-theme
+  - baobab
+  - cups
+  - desktop-base
+  - evolution-data-server
+  - fonts-cantarell
+  - gdm3
+  - glib-networking
+  - gnome-backgrounds
+  - gnome-bluetooth-sendto
+  - gnome-calculator
+  - gnome-calendar
+  - gnome-characters
+  - gnome-clocks
+  - gnome-connections
+  - gnome-contacts
+  - gnome-control-center
+  - gnome-disk-utility
+  - gnome-font-viewer
+  - gnome-keyring
+  - gnome-logs
+  - gnome-maps
+  - gnome-menus
+  - gnome-remote-desktop
+  - gnome-session
+  - gnome-settings-daemon
+  - gnome-shell
+  - gnome-snapshot
+  - gnome-software
+  - gnome-sushi
+  - gnome-system-monitor
+  - gnome-text-editor
+  - gnome-tour
+  - gnome-user-docs
+  - gnome-user-share
+  - gnome-weather
+  - gsettings-desktop-schemas
+  - gstreamer1.0-packagekit
+  - gstreamer1.0-plugins-base
+  - gstreamer1.0-plugins-good
+  - gvfs-backends
+  - gvfs-fuse
+  - libatk-adaptor
+  - libcanberra-pulse
+  - libglib2.0-bin
+  - libpam-gnome-keyring
+  - locales-all
+  - low-memory-monitor
+  - nautilus
+  - network-manager
+  - orca
+  - pipewire-audio
+  - ptyxis
+  - rygel-playbin
+  - rygel-tracker
+  - simple-scan
+  - system-config-printer-common
+  - system-config-printer-udev
+  - tasksel
+  - tecla
+  - xorg
+  - xserver-xorg-input-all
+  - xserver-xorg-video-all
+  - yelp
+  - zenity
 
 gnome_document_viewer: papers
 gnome_video_player: showtime
 gnome_retired_document_viewer: evince
 gnome_retired_video_player: totem
+gnome_retired_image_viewer: loupe
+gnome_retired_image_loader: glycin-loaders
 
 gnome_session_type: wayland
 

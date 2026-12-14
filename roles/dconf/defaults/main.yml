@@ -186,7 +186,7 @@ dconf_app_folders:
     apps:
       - gimp.desktop
       - org.inkscape.Inkscape.desktop
-      - org.gnome.Loupe.desktop
+      - org.gnome.eog.desktop
   - id: Internet
     name: Internet
     apps:

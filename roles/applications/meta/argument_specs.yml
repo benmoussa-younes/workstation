@@ -6,7 +6,8 @@ argument_specs:
       - >-
         Installs the declared applications from Debian, adds Mozilla's pinned
         APT repository, purges `firefox-esr`, installs Mozilla's `firefox`, and
-        proves each favorite desktop id resolves to an installed entry. The
+        proves each favorite desktop id resolves to an installed entry and the
+        default image and media players have their desktop entries. The
         declared GNOME Shell extensions are read back from their installed
         directories; `gnome-extensions list` needs a session and is the
         post-login proof. The dash itself is pinned by the `dconf` role.
@@ -25,8 +26,9 @@ argument_specs:
         required: false
         description: >-
           The default handler per MIME type. The product declares the image
-          types for Loupe, `application/pdf` for Papers, and VLC
-          (`vlc.desktop`) for the video and audio types it installs.
+          types for EOG (`org.gnome.eog.desktop`), `application/pdf` for
+          Papers, and VLC (`vlc.desktop`) for the video and audio types it
+          installs.
       applications_packages:
         type: list
         elements: str
