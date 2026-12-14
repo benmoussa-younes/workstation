@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `branding`: `branding_grub_gfxmode` declares `GRUB_GFXMODE` (default
   `1920x1080x32,1024x768x32,auto`) and reads the generated `set gfxmode` line
   back, so the UEFI GOP default no longer forces the menu to 800x600.
+- `branding`: the dark- and light-scheme wallpapers carry the product name,
+  `GNOME · WAYLAND` and `DEBIAN · SYSTEMD`, and the GRUB image carries the same
+  subtitle lines.
 - `security`: `pam_pwhistory` is bound to the declared history depth with
   `enforce_for_root` and sshd advertises `MaxStartups 10:30:60`.
 - `hardening`: `/tmp` is mounted `noexec`, the `atm` and `can` protocols are
