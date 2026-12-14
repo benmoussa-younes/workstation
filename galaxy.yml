@@ -8,15 +8,16 @@ readme: README.md
 authors:
   - Younes BENMOUSSA <younes.benmoussa@pm.me>
 description: >-
-  Ansible collection benmoussa.workstation that turns a Debian 13 (trixie) or
-  Debian 14 (forky) amd64 machine into a hardened GNOME desktop on Wayland:
-  the session and GDM, the link under NetworkManager, the identity, the boot
-  splash, the declared applications, the developer tool groups and a CIS L1 /
-  ANSSI-BP-028 security baseline. The human account is the site's.
+  Ansible collection benmoussa.workstation: turns a Debian 13 (trixie) or
+  Debian 14 (forky) amd64 machine into a hardened GNOME desktop on Wayland
+  (GDM, NetworkManager, GRUB/Plymouth, apps, developer tools) with a CIS L1 /
+  ANSSI-BP-028 baseline.
 license:
   - AGPL-3.0-or-later
   - CC-BY-SA-4.0
   - GPL-2.0-or-later
+# Galaxy's schema refuses `LicenseRef-Proprietary` in `license`: the visuals'
+# licence is stated in NOTICE and LICENSES/LicenseRef-Proprietary.txt.
 tags:
   - ansible
   - linux
@@ -67,6 +68,7 @@ build_ignore:
   - "**/AGENTS.md"
   - CONTRIBUTING.md
   - SECURITY.md
+  - PRESENTATION.md
   - .gitignore
   - .gitattributes
   - .yamllint
