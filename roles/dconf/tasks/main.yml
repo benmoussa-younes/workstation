@@ -113,20 +113,24 @@
     label: "{{ item.key }}"
   notify: Update the dconf database
 
-- name: The declared wallpaper is installed
+- name: The declared wallpapers are installed
   ansible.builtin.stat:
-    path: "{{ dconf_wallpaper }}"
-  register: dconf_wallpaper_file
+    path: "{{ item }}"
+  loop:
+    - "{{ dconf_wallpaper_light }}"
+    - "{{ dconf_wallpaper }}"
+  register: dconf_wallpaper_files
 
-- name: The declared wallpaper exists
+- name: The declared wallpapers exist
   ansible.builtin.assert:
     that:
-      - dconf_wallpaper_file.stat.exists
-      - dconf_wallpaper_file.stat.size | default(0) > 0
+      - dconf_wallpaper_files.results | rejectattr('stat.exists') | list | length == 0
+      - (dconf_wallpaper_files.results | map(attribute='stat.size') | min) > 0
     fail_msg: >-
-      {{ inventory_hostname }} has no {{ dconf_wallpaper }}. The file is installed
-      by the `branding` role, which runs before this one; converge it, or declare
-      a wallpaper that exists.
+      {{ inventory_hostname }} has no
+      {{ dconf_wallpaper_files.results | rejectattr('stat.exists') | map(attribute='item') | list }}
+      (or one is empty). The files are installed by the `branding` role, which
+      runs before this one; converge it, or declare a wallpaper that exists.
   when: not ansible_check_mode
 
 - name: The declared favorites' desktop entries are read

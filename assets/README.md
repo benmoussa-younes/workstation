@@ -1,17 +1,23 @@
 # The product's visuals
 
-Workstation Edition ships an emerald visual set under the code's licence,
-`AGPL-3.0-or-later`: a wallpaper, a GDM mark and a GRUB image. The SVG sources
-sit next to the rendered PNGs, so the set can be regenerated. The files live
-under `assets/branding/`; the `File` column below is relative to that directory.
+Workstation Edition ships the default visual set under `GPL-2.0-or-later`: a
+dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image.
+The SVG sources sit next to the rendered PNGs, so the set can be regenerated.
+The files live under `assets/branding/`; the `File` column below is relative to
+that directory.
 
 | File | Size | Used by | Installed as |
 |---|---|---|---|
-| `workstation-wallpaper.svg` / `workstation-wallpaper.png` | 3840×2160 | the desktop wallpaper (`dconf` selects it) | `/usr/share/backgrounds/workstation-wallpaper.png` |
+| `workstation-wallpaper.svg` / `workstation-wallpaper.png` | 3840×2160 | the dark-scheme desktop wallpaper (`picture-uri-dark`) | `/usr/share/backgrounds/workstation-wallpaper.png` |
+| `workstation-wallpaper-light.svg` / `workstation-wallpaper-light.png` | 3840×2160 | the light-scheme desktop wallpaper (`picture-uri`) | `/usr/share/backgrounds/workstation-wallpaper-light.png` |
 | `workstation-logo.svg` | 512×512 | the vector source | (not installed) |
 | `workstation-logo-64.png` | 64×64 | GDM's login logo, at the native size GDM draws | `/etc/gdm3/assets/logo.png` |
 | `workstation-grub.svg` / `workstation-grub.png` | 1920×1080 | the GRUB menu's image | `/boot/grub/workstation-grub.png` |
 | `transparent.png` | 1×1 | a neutral placeholder | (not installed) |
+
+GNOME uses `org.gnome.desktop.background picture-uri` for the light scheme and
+`picture-uri-dark` for the dark scheme; `dconf` declares both, and the theme's
+colour scheme stays the account's choice.
 
 The `branding` role takes its default sources from `assets/branding/`; a site that
 overrides `identity_name` and the `branding_*_source` variables supplies its own

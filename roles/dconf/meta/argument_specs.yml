@@ -49,12 +49,24 @@ argument_specs:
         type: str
         required: false
         description: >-
-          The wallpaper the policy selects. The file is installed by the
-          `branding` role; this role only names and checks it.
+          The dark-scheme wallpaper the policy selects with `picture-uri-dark`.
+          The file is installed by the `branding` role; this role only names and
+          checks it.
       dconf_wallpaper_uri:
         type: str
         required: false
-        description: The `file://` URI the background keys take, derived from the path.
+        description: The `file://` URI the dark-scheme background key takes, derived from the path.
+      dconf_wallpaper_light:
+        type: str
+        required: false
+        description: >-
+          The light-scheme wallpaper the policy selects with `picture-uri`. The
+          file is installed by the `branding` role; this role only names and
+          checks it.
+      dconf_wallpaper_light_uri:
+        type: str
+        required: false
+        description: The `file://` URI the light-scheme background key takes, derived from the path.
       dconf_wallpaper_options:
         type: str
         required: false

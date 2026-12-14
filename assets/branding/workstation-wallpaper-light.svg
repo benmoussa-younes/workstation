@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160" role="img" aria-label="Light wave background — Mist">
+  <!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me> -->
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f7f8f6"/>
+      <stop offset="1" stop-color="#ecf4f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="3840" height="2160" fill="url(#bg)"/>
+  <path d="M0 1320 C 640 1200, 1280 1480, 1920 1340 S 3200 1220, 3840 1340 L3840 2160 H0 Z" fill="#ecf4f0" opacity="1"/>
+  <path d="M0 1520 C 700 1400, 1400 1680, 2100 1540 S 3260 1420, 3840 1520 L3840 2160 H0 Z" fill="#e7eeea" opacity="0.9"/>
+  <path d="M0 1760 C 760 1640, 1520 1900, 2280 1780 S 3340 1660, 3840 1760 L3840 2160 H0 Z" fill="#bfe6d4" opacity="0.55"/>
+  <path d="M0 1960 C 820 1840, 1640 2060, 2460 1960 S 3440 1860, 3840 1960 L3840 2160 H0 Z" fill="#f7f8f6" opacity="1"/>
+  <path d="M0 1320 C 640 1200, 1280 1480, 1920 1340 S 3200 1220, 3840 1340" fill="none" stroke="#047857" stroke-opacity="0.26" stroke-width="5"/>
+  <path d="M0 1520 C 700 1400, 1400 1680, 2100 1540 S 3260 1420, 3840 1520" fill="none" stroke="#7d8d86" stroke-opacity="0.35" stroke-width="3"/>
+</svg>

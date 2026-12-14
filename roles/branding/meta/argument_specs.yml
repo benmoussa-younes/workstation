@@ -17,7 +17,7 @@ argument_specs:
       branding_wallpaper_source:
         type: str
         required: false
-        description: The wallpaper as shipped.
+        description: The dark-scheme wallpaper as shipped.
       branding_wallpaper_dir:
         type: str
         required: false
@@ -25,7 +25,15 @@ argument_specs:
       branding_wallpaper:
         type: str
         required: false
-        description: The wallpaper as installed; the path the desktop selects.
+        description: The dark-scheme wallpaper as installed; the path GNOME selects with `picture-uri-dark`.
+      branding_wallpaper_light_source:
+        type: str
+        required: false
+        description: The light-scheme wallpaper as shipped.
+      branding_wallpaper_light:
+        type: str
+        required: false
+        description: The light-scheme wallpaper as installed; the path GNOME selects with `picture-uri`.
       branding_logo_source:
         type: str
         required: false
