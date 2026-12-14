@@ -22,32 +22,6 @@ product owns the desktop machine; it does **not** create the human account: the
 installer or the site creates it, and the product adds its desktop groups and its
 locale. GNOME on Wayland is the only desktop it ships.
 
-## The project
-
-Workstation Edition is for the operator who already runs Debian and Ansible
-and wants the desktop machine owned by a declared collection instead of a
-hand-built one: the human account stays the site's, and the product adds the
-session, the link, the identity, the boot experience, the applications and a
-measured security baseline.
-
-What makes it different:
-
-- **Debian 13 (trixie) or Debian 14 (forky) only**, amd64, GNOME on Wayland —
-  the only desktop it ships.
-- **One role per concern**, each with a machine-readable contract
-  (`meta/argument_specs.yml`) and a single entry in
-  [`roles/README.md`](roles/README.md).
-- **Provable by construction**: every role reads its own change back, and a
-  second converge must print `changed=0`.
-- **A measured baseline**: the CIS Debian 13 L1 / ANSSI-BP-028 figures in
-  [Compliance](#compliance) come from a read-only audit of the production
-  machines running this product, not from the roles' own assertions.
-- **A layered licence**: the code is `AGPL-3.0-or-later`, the documentation
-  `CC-BY-SA-4.0` and the branding visuals and Plymouth theme are
-  `GPL-2.0-or-later` (see [Licence](#licence)).
-
-The full product presentation is in [`PRESENTATION.md`](PRESENTATION.md).
-
 ## What it does
 
 - **A GNOME desktop on Wayland**, from Debian's own packages: the shell, GDM,
@@ -91,6 +65,32 @@ The full product presentation is in [`PRESENTATION.md`](PRESENTATION.md).
 - **Provable by construction**: every role reads its own change back, a second
   converge must print `changed=0`, and a declared address is proved by the boot
   that uses it.
+
+## The project
+
+Workstation Edition is for the operator who already runs Debian and Ansible
+and wants the desktop machine owned by a declared collection instead of a
+hand-built one: the human account stays the site's, and the product adds the
+session, the link, the identity, the boot experience, the applications and a
+measured security baseline.
+
+What makes it different:
+
+- **Debian 13 (trixie) or Debian 14 (forky) only**, amd64, GNOME on Wayland —
+  the only desktop it ships.
+- **One role per concern**, each with a machine-readable contract
+  (`meta/argument_specs.yml`) and a single entry in
+  [`roles/README.md`](roles/README.md).
+- **Provable by construction**: every role reads its own change back, and a
+  second converge must print `changed=0`.
+- **A measured baseline**: the CIS Debian 13 L1 / ANSSI-BP-028 figures in
+  [Compliance](#compliance) come from a read-only audit of the production
+  machines running this product, not from the roles' own assertions.
+- **A layered licence**: the code is `AGPL-3.0-or-later`, the documentation
+  `CC-BY-SA-4.0` and the branding visuals and Plymouth theme are
+  `GPL-2.0-or-later` (see [Licence](#licence)).
+
+The full product presentation is in [`PRESENTATION.md`](PRESENTATION.md).
 
 ## Screenshots
 
@@ -182,15 +182,18 @@ A site playbook imports the collection:
 - import_playbook: benmoussa.workstation.site
 ```
 
-Run it, then run it again:
+Run it for the target machine, then run it again:
 
 ```sh
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --ask-become-pass
+  --limit workstation --ask-become-pass
 # A second real converge must print changed=0.
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --ask-become-pass
+  --limit workstation --ask-become-pass
 ```
+
+The play's host is `{{ target | default('all') }}`: pass `--limit` or
+`-e target=<pattern>` so a consumer's inventory is never run by accident.
 
 The first converge restarts GDM; run it over SSH, never from the session it may
 restart, and keep the console within reach.
@@ -201,9 +204,9 @@ A site may also address the collection playbook directly:
 
 ```sh
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --check --diff --ask-become-pass
+  --limit workstation --check --diff --ask-become-pass
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --ask-become-pass
+  --limit workstation --ask-become-pass
 ```
 
 `--check --diff` is a forecast, not proof. A change that touches GDM, GRUB or
@@ -305,9 +308,12 @@ OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
 
 - **Scope**: two Debian 13 (trixie) servers and the trixie desktop were
   evaluated with OpenSCAP/OVAL against the CIS Debian 13 level 1 and the
-  ANSSI-BP-028 enhanced profiles (SSG datastream 0.1.82). The Debian 14
-  (forky) laptop has no SSG datastream and no CIS Debian 14 profile, so it is
-  covered by Lynis, `debsecan` and effective-state inspection instead.
+  ANSSI-BP-028 enhanced profiles (SSG datastream 0.1.82), tailored for the
+  site. The Debian 14 (forky) laptop has no SSG datastream and no CIS Debian
+  14 profile, so it is covered by Lynis, `debsecan` and effective-state
+  inspection instead. The measured hosts also ran the site's own compliance
+  controls, which are outside this product; the figures describe that site on
+  that date and are not a certification.
 - **CIS Debian 13 L1: 99.99 %** on both servers and the desktop (305, 303 and
   307 passing rules). **ANSSI-BP-028 enhanced: 100 %** on the same three hosts
   (198, 197 and 185 passing rules).
@@ -332,17 +338,9 @@ the 0.8.0 hardening convergence, although its OpenSCAP result already showed
 ## Project status
 
 Maintained by Younes BENMOUSSA; the current release is `0.8.0` (Debian 13
-trixie or Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland).
-Known limits:
-
-- GNOME's About panel reports "Disk capacity: unknown" on an NVMe host whose
-  `UDisksDrive` size is 0 while the block device carries it; `lsblk` and `df -h`
-  show the truth (upstream GNOME/udisks).
-- `power_hibernation: enabled` is implemented and reviewed, but its only proof
-  is a real hibernate and resume at the console; the default `disabled` is
-  proved on the laptop.
-- The end-of-play assertions (user namespaces, the Avahi/mDNS pair) are not
-  tagged: a `--tags` converge skips them.
+trixie or Debian 14 forky amd64; GNOME 48 on trixie, Wayland). Known limits
+and status details are in
+[`PRESENTATION.md`](PRESENTATION.md#status-and-known-limits).
 
 ## Contributing
 
@@ -356,6 +354,8 @@ The contribution terms are in
 [`CONTRIBUTING.md`](CONTRIBUTING.md);
 the gate and the release process are described in
 [`AGENTS.md`](AGENTS.md).
+For help, start with this README and [`PRESENTATION.md`](PRESENTATION.md);
+report a vulnerability privately through [`SECURITY.md`](SECURITY.md).
 No support, service level or warranty is provided beyond the licences. A fork is
 welcome and is yours to maintain.
 
