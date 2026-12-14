@@ -5,6 +5,43 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-14
+
+### Added
+
+- `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
+  `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
+  hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
+  `--unrestricted` so an unattended boot does not prompt while editing and the
+  GRUB console still require the password, and reads both back from
+  `/boot/grub/grub.cfg`.
+- `branding`: `branding_grub_gfxmode` declares `GRUB_GFXMODE` (default
+  `1920x1080x32,1024x768x32,auto`) and reads the generated `set gfxmode` line
+  back, so the UEFI GOP default no longer forces the menu to 800x600.
+- `security`: `pam_pwhistory` is bound to the declared history depth with
+  `enforce_for_root` and sshd advertises `MaxStartups 10:30:60`.
+- `hardening`: `/tmp` is mounted `noexec`, the `atm` and `can` protocols are
+  blocked, the audit rules match the server edition and the ANSSI watch rules,
+  and `/var/log/faillock` and `/var/log/sudo.log` are created before the rules
+  load.
+
+### Changed
+
+- `gnome`: the desktop is an explicit package set equivalent to `gnome-core`
+  and `task-gnome-desktop` without Loupe; the two metapackages are retired,
+  Papers and Showtime are installed and Evince/Totem/Loupe are removed. EOG is
+  the declared image viewer and the default handler for image MIME types.
+- `common`: `glycin-loaders` is retired and refused on Debian 13 and kept on
+  Debian 14 forky where `libgdk-pixbuf-2.0-0` depends on it;
+  `low-memory-monitor` is added on Debian 13 only.
+- `identity`: `/etc/issue` no longer prints the kernel release.
+- Unprivileged user namespaces stay enabled for containers and Flatpak; the
+  image viewer no longer relies on them.
+
+### Removed
+
+- `common`: `rsync` is removed.
+
 ## [0.7.0] - 2026-12-11
 
 ### Changed
@@ -601,6 +638,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.8.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.0
 [0.7.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.7.0
 [0.6.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.2
 [0.6.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.1
