@@ -806,8 +806,7 @@
   ansible.builtin.copy:
     dest: /etc/security/pwhistory.conf
     content: |
-      # Managed by Ansible. Remember the last five passwords.
-      remember = 5
+      # Managed by Ansible; the history depth is declared on the PAM line.
     owner: root
     group: root
     mode: "0644"

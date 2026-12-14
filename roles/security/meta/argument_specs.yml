@@ -134,6 +134,10 @@ argument_specs:
           The groups whose members may log in over SSH. An allowlist, not a
           key: sshd checks the group at login, so removing a member closes that
           access. Defaults to `sudo`.
+      security_password_history:
+        type: int
+        required: false
+        description: The number of previous passwords pam_pwhistory refuses.
       security_password_min_length:
         type: int
         required: false

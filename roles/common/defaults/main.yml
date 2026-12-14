@@ -11,7 +11,6 @@ common_packages:
   - apt-utils
   - curl
   - wget
-  - rsync
   - git
   - nano
   - less
@@ -67,6 +66,7 @@ common_absent_packages:
   - libcommons-collections3-java
   - cron
   - cron-daemon-common
+  - rsync
   - wireless-tools
   - vim-tiny
 
