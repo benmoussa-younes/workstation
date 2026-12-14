@@ -23,12 +23,13 @@ Licensed under Creative Commons Attribution-ShareAlike 4.0 International
 
 ## The visuals
 
-The default visual set -- a dark-scheme wallpaper, a light-scheme wallpaper, a
-GDM mark, a GRUB image and the Plymouth splash images -- is Copyright 2026
-Younes BENMOUSSA and licensed under `GPL-2.0-or-later`. The displayed name is
+The default visual set outside the Plymouth theme -- a dark-scheme wallpaper, a
+light-scheme wallpaper, a GDM mark and a GRUB image -- is Copyright 2026
+Younes BENMOUSSA and proprietary (`LicenseRef-Proprietary`); no licence is
+granted. See `LICENSES/LicenseRef-Proprietary.txt`. The displayed name is
 `Workstation Edition`; a fork or a site that wants its own marks declares its
 own files through the variables `README.md` documents and keeps its own licence
-for them. No proprietary visual ships in this work.
+for them.
 
 GNOME selects `picture-uri` for the light colour scheme and `picture-uri-dark`
 for the dark scheme; `dconf` declares both keys.
@@ -37,7 +38,8 @@ for the dark scheme; `dconf` declares both keys.
 
 `assets/branding/theme/workstation/` is the boot splash. Its script derives from
 Debian's `softwaves` theme; the emerald images are new work by Younes
-BENMOUSSA. The whole theme is distributed under `GPL-2.0-or-later`. Copyright:
+BENMOUSSA. The whole theme directory, images included, is distributed
+under `GPL-2.0-or-later`. Copyright:
 
 - 2009 Canonical Ltd.;
 - 2010-2016 Aurélien Couderc;

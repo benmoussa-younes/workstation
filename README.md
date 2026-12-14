@@ -189,9 +189,9 @@ TEST-NET-1 values only. The main knobs are `workstation_user`,
 
 ### Your own branding
 
-The product ships the default visual set under `GPL-2.0-or-later`: a
+The product ships its default visual set under `LicenseRef-Proprietary`: a
 dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image;
-the Plymouth theme is `GPL-2.0-or-later` too. The displayed name is
+the Plymouth theme is `GPL-2.0-or-later`. The displayed name is
 `Workstation Edition`; a site overrides `identity_name`. A fork or a site that
 wants its own marks does not patch a role: every visual is a variable. GNOME
 draws the light-scheme wallpaper through `picture-uri` and the dark-scheme
@@ -325,8 +325,8 @@ welcome and is yours to maintain.
 ## Licence
 
 The product code is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`;
-the default visuals and the Plymouth theme are `GPL-2.0-or-later` and are never
-relicensed. `LICENSE` is the AGPL text, `LICENSES/` holds every licence text,
+the default visuals are `LicenseRef-Proprietary`; the Plymouth theme is
+`GPL-2.0-or-later` and is never relicensed. `LICENSE` is the AGPL text, `LICENSES/` holds every licence text,
 `NOTICE` states the layers and `REUSE.toml` maps every path. `reuse lint` proves
 the map.
 
