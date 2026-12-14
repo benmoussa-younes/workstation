@@ -21,5 +21,6 @@
   </g>
   <text x="240" y="1860" font-family="DejaVu Sans, sans-serif" font-size="54" letter-spacing="16" fill="#14201c" opacity="0.92">WORKSTATION EDITION</text>
   <text x="240" y="1925" font-family="DejaVu Sans, sans-serif" font-size="24" letter-spacing="7" fill="#047857" opacity="0.82">GNOME · WAYLAND</text>
+  <text x="240" y="1978" font-family="DejaVu Sans, sans-serif" font-size="20" letter-spacing="6" fill="#047857" opacity="0.68">DEBIAN · SYSTEMD</text>
 
 </svg>
