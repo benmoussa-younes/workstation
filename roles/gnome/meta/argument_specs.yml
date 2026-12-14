@@ -18,6 +18,17 @@ argument_specs:
           The explicit Debian packages that provide the GNOME desktop, without
           `gnome-core` or `task-gnome-desktop` so Loupe and its glycin loaders
           are not pulled. The full list is in `defaults/main.yml`.
+      gnome_packages_by_release:
+        type: dict
+        required: false
+        description: >-
+          Packages the desktop set adds per Debian major. Debian 13 includes
+          `low-memory-monitor`, which Debian 14 forky no longer ships.
+      gnome_packages_effective:
+        type: list
+        elements: str
+        required: false
+        description: The declared desktop package list plus the release entries.
       gnome_document_viewer:
         type: str
         required: false

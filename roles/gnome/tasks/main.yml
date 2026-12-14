@@ -20,7 +20,7 @@
 
 - name: The GNOME packages are present
   ansible.builtin.apt:
-    name: "{{ gnome_packages }}"
+    name: "{{ gnome_packages_effective }}"
     state: present
     install_recommends: "{{ gnome_install_recommends }}"
     cache_valid_time: 3600
