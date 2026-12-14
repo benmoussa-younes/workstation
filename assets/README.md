@@ -33,7 +33,8 @@ whole theme is distributed under `GPL-2.0-or-later` and is never relicensed.
 ## Rebranding
 
 A fork or a site that wants its own marks does not edit this directory or a
-role: it overrides `branding_wallpaper_source`, `branding_logo_source`,
+role: it overrides `branding_wallpaper_source`,
+`branding_wallpaper_light_source`, `branding_logo_source`,
 `branding_grub_image_source` and `identity_name`, and supplies its own files
 from its own path. `README.md` ("Your own branding") gives the sizes and the
 Plymouth steps.

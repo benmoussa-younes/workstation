@@ -25,8 +25,8 @@
     <path d="M150 168 L204 346 L256 250 L308 346 L362 168" stroke="#ffffff" stroke-width="11"/>
     <path d="M172 394 H340" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.2"/>
   </g>
-  <text x="240" y="1860" font-family="DejaVu Sans, sans-serif" font-size="54" letter-spacing="16" fill="#a7f3d0" opacity="0.92">WORKSTATION EDITION</text>
-  <text x="240" y="1925" font-family="DejaVu Sans, sans-serif" font-size="24" letter-spacing="7" fill="#6ee7b7" opacity="0.62">GNOME · WAYLAND</text>
-  <text x="240" y="1978" font-family="DejaVu Sans, sans-serif" font-size="20" letter-spacing="6" fill="#6ee7b7" opacity="0.52">DEBIAN · SYSTEMD</text>
+  <text x="240" y="1860" font-family="Inter, DejaVu Sans, sans-serif" font-size="54" letter-spacing="16" fill="#a7f3d0" opacity="0.92">WORKSTATION EDITION</text>
+  <text x="240" y="1925" font-family="Inter, DejaVu Sans, sans-serif" font-size="24" letter-spacing="7" fill="#6ee7b7" opacity="0.62">GNOME · WAYLAND</text>
+  <text x="240" y="1978" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" letter-spacing="6" fill="#6ee7b7" opacity="0.52">DEBIAN · SYSTEMD</text>
 
 </svg>

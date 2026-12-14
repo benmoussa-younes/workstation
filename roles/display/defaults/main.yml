@@ -14,4 +14,4 @@ display_manager_logo_dir: /etc/gdm3/assets
 display_manager_logo: "{{ branding_gdm_logo | default('/etc/gdm3/assets/logo.png') }}"
 
 display_manager_wallpaper: "{{ branding_wallpaper | default('/usr/share/backgrounds/workstation-wallpaper.png') }}"
-display_manager_background_color: "#15171a"
+display_manager_background_color: "#020d09"

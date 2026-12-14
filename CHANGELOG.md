@@ -48,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unprivileged user namespaces stay enabled for containers and Flatpak; the
   image viewer no longer relies on them.
 
+### Fixed
+
+- `branding`: the SVGs name Inter before the DejaVu Sans fallback, the light
+  wallpaper subtitles use forest-700 at 0.92 opacity for at least 5.99:1
+  contrast, and `display` uses `#020d09` behind the greeter to match `dconf`.
+
 ### Removed
 
 - `common`: `rsync` is removed.
