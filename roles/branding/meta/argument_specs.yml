@@ -54,5 +54,13 @@ argument_specs:
         type: str
         required: false
         description: >-
-          The file that declares the boot menu's image. The `hardening` role
-          writes another key of the same file; neither rewrites it.
+          The file that declares the boot menu's image and resolution. The
+          `hardening` role writes another key of the same file; neither rewrites
+          it.
+      branding_grub_gfxmode:
+        type: str
+        required: false
+        description: >-
+          The GRUB graphics mode candidates in order; the explicit modes keep
+          UEFI firmware's GOP default from forcing 800x600, with `auto` as the
+          final fallback.
