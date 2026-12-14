@@ -1,0 +1,228 @@
+# Workstation Edition
+
+Ansible roles that turn a freshly installed Debian 13 (trixie) or Debian 14
+(forky) amd64 machine into a GNOME desktop on Wayland, shipped as the
+collection `benmoussa.workstation`. Current release: `0.8.0` (2026-12-14).
+
+## In one paragraph
+
+Workstation Edition is the desktop counterpart of `benmoussa.server`. One
+declared run sets up the whole desktop machine: GNOME on Wayland with GDM,
+PipeWire audio, fonts, printing, the declared applications, the network link
+under NetworkManager, the resolver, time, the machine's identity, the boot
+chain (GRUB, Plymouth) and a security baseline. A second run changes nothing.
+The product owns the desktop machine but does not create the human account:
+the installer or the site creates it, and the product adds its desktop groups
+and its locale. GNOME on Wayland is the only desktop it ships.
+
+## The problem it solves
+
+A desktop assembled by hand drifts: the next machine differs from the last, a
+reinstall loses the decisions, and nothing proves that a setting took effect.
+Workstation Edition replaces that with a declaration. The site states the
+values in its inventory and vault, the roles apply them, and every role reads
+its own change back from the running system. No address, host name, SSID,
+secret or customer name is stored in a role.
+
+## Who it is for
+
+- An operator who runs Debian desktops for a site and already uses Ansible,
+  and wants one declared, reproducible machine per desk.
+- A site that applies its own security policy: firewall sources, SSH policy,
+  password and lockout rules, kernel and audit settings are declared values.
+- A fork. The code is free software under `AGPL-3.0-or-later` and the
+  branding visuals under `GPL-2.0-or-later`; every visual is a variable, so a
+  fork can supply its own.
+
+## What it delivers
+
+**Desktop stack**
+- An explicit GNOME package set equivalent to `gnome-core` and the desktop
+  task dependencies, without Loupe. A Wayland session must exist.
+- GDM with `WaylandEnable`, a login logo and a greeter background, read back
+  from GDM's own dconf database.
+- PipeWire with `alsa-ucm-conf` and the GStreamer codecs, the declared font
+  families, and CUPS with a virtual PDF queue and network printer discovery
+  over Avahi/mDNS.
+- A profile-wide GNOME policy as data: appearance, the light- and dark-scheme
+  wallpapers, screen lock, privacy, favorites and six application-grid
+  folders. No Shell extension and no Tweaks: the packages are purged and apt
+  refuses to reinstall them.
+
+**Network, resolver and time**
+- NetworkManager owns the wired or Wi-Fi link, with a declared static address.
+  A `systemd-networkd` host is handed over.
+- The Wi-Fi key is derived from the passphrase and stored root-only, never in
+  clear.
+- A stub resolver whose global and fallback servers answer the names the link
+  does not claim, and exactly one time daemon with the declared timezone.
+
+**Identity and boot**
+- The product's name in os-release, on `/etc/issue` and on the login banner.
+- A GRUB menu with the product title, the declared keymap, an optional
+  password (`hardening_grub_password`, hashed as PBKDF2-HMAC-SHA512) and a
+  declared resolution (`branding_grub_gfxmode`).
+- A Plymouth theme with the product's mark and background, compiled into the
+  initramfs.
+
+**Applications**
+- Ptyxis, LibreOffice, Evolution, Inkscape, GIMP, GNOME Secrets, GNOME
+  Seahorse, GNOME Music, VLC, Foliate, GNOME Logs, EOG and Mozilla Firefox
+  from Mozilla's pinned apt repository.
+- EOG is the default image handler and VLC the default media handler.
+
+**Developer tools**
+- The groups selected in `developer_tools`: build, debug, clang, search, lint,
+  ansible, database, python, network, packaging, bench, test, shell, docs,
+  jre, vscodium and scripts.
+- The .NET 10 SDK when `developer_dotnet_enabled` is true.
+- No editor is installed by default, and no dotfile or service is written.
+
+**Security baseline**
+- nftables with an input default-deny policy, SSH and mDNS restricted to the
+  declared sources.
+- A hardened sshd (no compression, password and lockout policy, password
+  history, `MaxStartups 10:30:60`).
+- An SSH client drop-in with the GCR session agent and its unlock dialog.
+- sysctl, module, auditd and resource-limit hardening, and `/tmp` mounted
+  `noexec`.
+- Hibernation, hybrid sleep and suspend-then-hibernate disabled by default.
+
+**Opt-in**
+- A gaming stack (Debian's Steam installer from `contrib`, controller rules,
+  `gamemode`, `mangohud`, the 32-bit graphics stack), inert unless
+  `gaming_enabled: true`.
+
+## Measured compliance (2026-12-14)
+
+The production infrastructure was audited on 2026-12-14 with Lynis, `debsecan`,
+OpenSCAP/OVAL (SSG 0.1.82 datastream, CIS Debian 13 level 1 and ANSSI-BP-028
+enhanced profiles) and an inspection of the effective state.
+
+| Measure | Fixed workstation, Debian 13 (trixie) | Laptop, Debian 14 (forky) |
+|---|---|---|
+| Lynis | 82/100 | 80/100 |
+| `debsecan`: fixed CVEs pending | 0 | 0 |
+| CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % (307 pass) | not evaluated: no datastream for Debian 14 |
+| ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % (185 pass) | not evaluated |
+| auditd | active and immutable, 20 rules | active and immutable, 55 rules |
+| AppArmor | active | active |
+
+On the fixed workstation, OpenSCAP reported 0 true positives; the other
+results were classified as 84 false positives, 55 accepted deviations, 7 audit
+limits, 3 false negatives and 4 not applicable, each with a recorded reason.
+
+These figures describe that site on that date. They were obtained with the
+product and the site's own compliance controls together, and the fixed
+workstation had not yet received the `0.8.0` `hardening` changes when it was
+measured. They are not a certification, and another site's values give
+another result.
+
+## Architecture
+
+- **One role per concern.** The 24 roles are listed once, with their status,
+  in `roles/README.md`. `playbooks/site.yml` runs them in order.
+- **A contract per role.** Each role declares its variables in
+  `meta/argument_specs.yml`. A role that cannot work without a value fails
+  loudly; it never invents a host, a user, a printer or a package.
+- **A read-back.** A role that writes a value asserts the running system took
+  it. Writing a file is not proof.
+- **Idempotence.** A second converge must print `changed=0`.
+- **A guarded entry.** The play reads `/etc/debian_version` first and refuses
+  a machine whose suite is not the one the site declares, or one that is not
+  amd64.
+- **End-of-play assertions.** The Avahi and mDNS switches must agree, and the
+  final user-namespace value must be the declared one.
+- **Only `ansible.builtin`.** `requirements.yml` declares no collection, and
+  `meta/runtime.yml` requires `ansible-core` `>=2.19.0,<2.23.0`.
+- **A gate on every pull request.** The tree, the secret shapes, the role
+  contracts, the archive content, the licence map and shellcheck are checked
+  before a merge. `ansible-test sanity` runs on ansible-core 2.19 to 2.22.
+
+## Supported platforms and requirements
+
+- A target running Debian 13 (trixie, the `stable` suite) or Debian 14
+  (forky, the `testing` suite) on amd64.
+- `ansible-core` 2.19 or later, before 2.23, on the controller. A forky
+  target needs 2.20 or later because it runs Python 3.14.
+- An existing human account, named by `workstation_user`.
+- A privilege-escalation password the controller can use
+  (`--ask-become-pass`).
+- The target's host key in the controller's `known_hosts`, and the human
+  account's public key already in its `authorized_keys`.
+- Network access to the package sources the selected options need
+  (`packages.mozilla.org` always; Microsoft, VSCodium and GitHub download
+  hosts when the matching options are selected).
+
+## Deployment flow
+
+1. Install the release collection and verify the digests:
+
+   ```sh
+   ansible-galaxy collection install benmoussa-workstation-0.8.0.tar.gz -p ./collections
+   sha256sum -c SHA256SUMS
+   ```
+
+2. Write the site inventory. `inventories/example/` in the source archive
+   documents every site-facing variable with documentation values.
+3. Import the collection from a site playbook:
+
+   ```yaml
+   - import_playbook: benmoussa.workstation.site
+   ```
+
+4. Converge, then converge again:
+
+   ```sh
+   ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
+     --ask-become-pass
+   # The second run must print changed=0.
+   ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
+     --ask-become-pass
+   ```
+
+5. Check the console: the GDM screen, the wallpaper, the boot splash and the
+   boot menu. The first converge restarts GDM, so run it over SSH and keep the
+   console within reach.
+
+`--check --diff` is a forecast, not a proof.
+
+## Licensing
+
+| Layer | Licence |
+|---|---|
+| Product code | `AGPL-3.0-or-later` |
+| Documentation | `CC-BY-SA-4.0` |
+| Branding visuals and Plymouth theme | `GPL-2.0-or-later` |
+
+`galaxy.yml` lists the three licences, `NOTICE` states the layers and
+`REUSE.toml` maps every path. A site that wants its own marks does not patch a
+role: every visual is a variable (`branding_*_source`, `identity_name`,
+`plymouth_theme_*`).
+
+Firefox, VSCodium, the .NET SDK, the Scripts interpreter and Steam are
+installed at converge under their own licences. The product neither
+redistributes nor relicenses them.
+
+## Status and known limits
+
+- The current release is `0.8.0`. Only the `0.8.x` line receives security
+  fixes, on a best-effort basis.
+- External contributions are not accepted at this time, and no support,
+  service level or warranty is provided.
+- GNOME's About panel may report "Disk capacity: unknown" on an NVMe host;
+  `lsblk` and `df -h` show the true size.
+- Enabling hibernation (`power_hibernation: enabled`) accepts the risk of
+  unencrypted swap. Its only proof is a real hibernate and resume at the
+  console.
+- The end-of-play assertions carry no tag, so a `--tags` run skips them.
+- The SSH client drop-in leaves root, and an account with no session, without
+  an agent.
+- A `--check` run proves nothing about GDM, GRUB or Plymouth.
+
+## Maintainer
+
+Younes BENMOUSSA maintains Workstation Edition. A release is a signed tag
+`v<version>` with the collection tarball, the source tarball and
+`SHA256SUMS`. A security report is private: follow `SECURITY.md`, never a
+public issue.

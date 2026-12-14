@@ -4,19 +4,20 @@
 
 | Version | Supported |
 |---|---|
-| 0.7.x | yes |
+| 0.8.x | yes |
 | older | no |
 
-Only the current `0.7.x` release is supported; a later release replaces it.
+Only the current `0.8.x` release is supported; a later release replaces it.
 Debian 13 (trixie) and Debian 14 (forky) amd64 are the supported bases; the
 site declares which suite each machine runs in `identity_debian_suite`, and the
 play refuses a machine whose release marker names another suite.
 
-Security fixes are considered on a **best-effort** basis for the current 0.7.x
+Security fixes are considered on a **best-effort** basis for the current 0.8.x
 tree. There is no long-term support branch, support contract, response-time
 guarantee or warranty, express or implied. The product is distributed under
-**AGPL-3.0-or-later**, the documentation under **CC-BY-SA-4.0** and the Plymouth
-theme under **GPL-2.0-or-later**, without warranty, as stated in
+**AGPL-3.0-or-later**, the documentation under **CC-BY-SA-4.0** and the
+branding visuals and Plymouth theme under **GPL-2.0-or-later**, without
+warranty, as stated in
 [`LICENSE`](LICENSE), `LICENSES/` and `NOTICE`.
 
 ## Reporting a vulnerability

@@ -805,8 +805,7 @@
 - name: The password history is declared
   ansible.builtin.copy:
     dest: /etc/security/pwhistory.conf
-    content: |
-      # Managed by Ansible; the history depth is declared on the PAM line.
+    content: ""
     owner: root
     group: root
     mode: "0644"

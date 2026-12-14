@@ -12,20 +12,20 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # Documentation is content, licensed separately from the code.
 [[annotations]]
-path = ["README.md", "AGENTS.md", "NOTICE", "CONTRIBUTING.md", "SECURITY.md", "**/*.md", "CHANGELOG.md"]
+path = ["README.md", "AGENTS.md", "NOTICE", "CONTRIBUTING.md", "SECURITY.md", "PRESENTATION.md", "**/*.md", "CHANGELOG.md"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
-# The default visuals outside the Plymouth theme are proprietary.
+# The branding visuals are GPL-2.0-or-later.
 [[annotations]]
 path = ["assets/branding/*.png", "assets/branding/*.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
-SPDX-License-Identifier = "LicenseRef-Proprietary"
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
-# The Plymouth theme: the script derives from Debian's `softwaves`; the whole
-# theme directory stays GPL-2.0-or-later with its upstream authors.
+# The Plymouth theme, its script deriving from Debian's `softwaves`, stays
+# GPL-2.0-or-later with its upstream authors.
 [[annotations]]
 path = ["assets/branding/theme/workstation/**"]
 precedence = "override"

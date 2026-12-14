@@ -59,6 +59,7 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
   consumer's inventory is never run by accident;
 - `inventories/example/` documents the site variables with documentation values
   (TEST-NET-1 addresses and a public NTP pool);
+- `PRESENTATION.md` is the product presentation;
 - `assets/` holds the visuals, `tools/` the gate and the release scripts.
 
 ## Conventions
@@ -81,8 +82,8 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
 
 - The collection is `benmoussa.workstation`, version `0.8.0`.
 - The product code is `AGPL-3.0-or-later`; the documentation is
-  `CC-BY-SA-4.0`; the default visuals are `LicenseRef-Proprietary`; the
-  Plymouth theme is `GPL-2.0-or-later`.
+  `CC-BY-SA-4.0`; the branding visuals and the Plymouth theme are
+  `GPL-2.0-or-later`.
 - A release is a signed tag `v<version>` and three assets: the collection
   tarball, the source tarball and `SHA256SUMS` (a local `--sign` run also writes
   `SHA256SUMS.asc`). Build the collection into `dist/` with
@@ -108,6 +109,6 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
 ## Maintenance
 
 - Keep `VERSION`, `galaxy.yml`, `roles/identity/defaults/main.yml`,
-  `README.md` and `CHANGELOG.md` on the same version.
+  `README.md`, `SECURITY.md` and `CHANGELOG.md` on the same version.
 - A change that touches the link, GDM, GRUB, Plymouth or the account groups
   names what was measured, on which machine, and keeps a console path.

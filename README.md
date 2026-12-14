@@ -3,11 +3,17 @@
 [![Release](https://img.shields.io/badge/release-0.8.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.0)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
+[![CIS Debian 13 L1](https://img.shields.io/badge/CIS_Debian_13_L1-99.99%25-brightgreen)](#compliance)
+[![ANSSI-BP-028 enhanced](https://img.shields.io/badge/ANSSI--BP--028_enhanced-100%25-brightgreen)](#compliance)
+[![OpenSCAP true positives](https://img.shields.io/badge/OpenSCAP_true_positives-0-brightgreen)](#compliance)
+[![debsecan pending CVEs](https://img.shields.io/badge/debsecan_pending_CVEs-0-brightgreen)](#compliance)
+[![Lynis score](https://img.shields.io/badge/Lynis-80%E2%80%9385%2F100-yellowgreen)](#compliance)
+[![auditd and AppArmor](https://img.shields.io/badge/auditd_AppArmor-immutable_active-brightgreen)](#compliance)
 
 Ansible roles that turn a **Debian 13 (trixie) or Debian 14 (forky) amd64**
-machine into a GNOME
-desktop on Wayland — the session, the link, the identity, the boot splash and the
-declared applications — shipped as the collection `benmoussa.workstation`.
+machine into a GNOME desktop on Wayland — the session, the link, the identity,
+the boot splash and the declared applications — shipped as the collection
+`benmoussa.workstation`.
 
 ![The Workstation Edition desktop](assets/screenshots/desktop.png)
 
@@ -15,6 +21,32 @@ declared applications — shipped as the collection `benmoussa.workstation`.
 product owns the desktop machine; it does **not** create the human account: the
 installer or the site creates it, and the product adds its desktop groups and its
 locale. GNOME on Wayland is the only desktop it ships.
+
+## The project
+
+Workstation Edition is for the operator who already runs Debian and Ansible
+and wants the desktop machine owned by a declared collection instead of a
+hand-built one: the human account stays the site's, and the product adds the
+session, the link, the identity, the boot experience, the applications and a
+measured security baseline.
+
+What makes it different:
+
+- **Debian 13 (trixie) or Debian 14 (forky) only**, amd64, GNOME on Wayland —
+  the only desktop it ships.
+- **One role per concern**, each with a machine-readable contract
+  (`meta/argument_specs.yml`) and a single entry in
+  [`roles/README.md`](roles/README.md).
+- **Provable by construction**: every role reads its own change back, and a
+  second converge must print `changed=0`.
+- **A measured baseline**: the CIS Debian 13 L1 / ANSSI-BP-028 figures in
+  [Compliance](#compliance) come from a read-only audit of the production
+  machines running this product, not from the roles' own assertions.
+- **A layered licence**: the code is `AGPL-3.0-or-later`, the documentation
+  `CC-BY-SA-4.0` and the branding visuals and Plymouth theme are
+  `GPL-2.0-or-later` (see [Licence](#licence)).
+
+The full product presentation is in [`PRESENTATION.md`](PRESENTATION.md).
 
 ## What it does
 
@@ -25,7 +57,7 @@ locale. GNOME on Wayland is the only desktop it ships.
   with a static address you declare, a resolver that always has an upstream, and
   a Wi-Fi key stored derived from the passphrase, never in clear.
 - **An identity and a boot experience**: the product's name in os-release and on
-  the login banner, the emerald wallpaper, GDM's logo, the GRUB menu — with its
+  the login banner, the Verdant Signal wallpaper, GDM's logo, the GRUB menu — with its
   product title (`hardening_grub_title`) — and a Plymouth theme that also asks
   for the LUKS passphrase.
 - **A declared application set**: Ptyxis, Firefox from Mozilla, LibreOffice,
@@ -45,8 +77,7 @@ locale. GNOME on Wayland is the only desktop it ships.
   session agent and its unlock dialog, an opt-in bounded agent cache and
   the site's own client drop-ins kept — a password and lockout policy, kernel
   and audit hardening. Avahi runs only for the mDNS printer discovery; the
-  location
-  service's GPS-over-mDNS source stays off. Unprivileged user namespaces stay
+  location service's GPS-over-mDNS source stays off. Unprivileged user namespaces stay
   enabled for containers, Flatpak-based applications and other programs that
   rely on them; the image viewer does not need them. A site closes them with
   `hardening_unprivileged_userns_clone: 0`, except `gaming_enabled: true`, which
@@ -189,9 +220,9 @@ TEST-NET-1 values only. The main knobs are `workstation_user`,
 
 ### Your own branding
 
-The product ships its default visual set under `LicenseRef-Proprietary`: a
-dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image;
-the Plymouth theme is `GPL-2.0-or-later`. The displayed name is
+The product ships its default visual set and Plymouth theme under
+`GPL-2.0-or-later`: a dark-scheme wallpaper, a light-scheme wallpaper, a GDM
+mark, a GRUB image and the Plymouth theme. The displayed name is
 `Workstation Edition`; a site overrides `identity_name`. A fork or a site that
 wants its own marks does not patch a role: every visual is a variable. GNOME
 draws the light-scheme wallpaper through `picture-uri` and the dark-scheme
@@ -239,44 +270,17 @@ mv workstation.script acme.script
 sed -i 's|/usr/share/plymouth/themes/workstation|/usr/share/plymouth/themes/acme|g; s|workstation.script|acme.script|g' acme.plymouth
 ```
 
-The images the script loads are yours. The Workstation script derives from
-Debian's `softwaves`; the emerald images are new work, and the whole theme is
-`GPL-2.0-or-later`, so a fork that starts from it keeps that licence.
+The images the script loads are yours. The Workstation script and manifest
+derive from Debian's `softwaves` and are `GPL-2.0-or-later`, so a fork that
+starts from them keeps that licence; the Verdant Signal images are new work
+under the same `GPL-2.0-or-later`.
 
 ## Architecture
 
 Every behaviour is one role, and every role carries its `meta/argument_specs.yml`
-contract. `playbooks/site.yml` runs them in order; `roles/README.md` is the
-catalog.
-
-| Role | Concern |
-|---|---|
-| `common` | The Debian package baseline, the periodic security upgrades, the shared directories, the retired packages and the Avahi service. |
-| `identity` | The product name on os-release, issue, issue.net and the login banner. |
-| `journald` | The journal's size and retention. |
-| `keyboard` | The console keyboard and GRUB's copy. |
-| `hardening` | The kernel and system policy, `graphical.target`, `splash`, the reboot policy, unprivileged user namespaces and the boot menu title (`hardening_grub_title`). |
-| `performance` | The declared VM, I/O and TCP tuning, THP, the CPU governor and the D-Bus provider. |
-| `power` | Hibernation, hybrid sleep and suspend-then-hibernate disabled by default, with their read-backs. |
-| `network` | NetworkManager owns the link; a site-managed Wi-Fi profile is verified, never overwritten. |
-| `resolver` | The stub resolver: a global scope (`resolver_global_dns`) for the names the link does not claim, the link's servers on the link under verify/live, and a declared filtering resolver. |
-| `time` | Exactly one time daemon and the declared zone. |
-| `gnome` | An explicit GNOME desktop package set without Loupe, and a Wayland session. |
-| `desktop` | The account's desktop groups (including CUPS's `lpadmin`), locale and Bluetooth daemon. |
-| `dconf` | The GNOME policy as data: appearance, screen lock, privacy, an empty and locked extension set, favorites, the grid folders and the screen blank delay. |
-| `applications` | The declared applications, Mozilla Firefox's pinned repository and VLC as the default media handler. |
-| `developer` | The `developer_tools` groups, the `developer_dotnet_enabled` .NET 10 SDK (Microsoft's repository on 13, the pinned vendor script on 14), the opt-in VSCodium and the Scripts interpreter. |
-| `git` | The system Git defaults and the human account's identity, written key by key and read back. |
-| `gaming` | The opt-in Steam stack: Steam, controller rules, `gamemode`, `mangohud` and the 32-bit mesa/vulkan stack. |
-| `fonts` | The declared families, Noto Extra/CJK and the fontconfig proof. |
-| `audio` | The PipeWire package set, minus `gstreamer1.0-vaapi` on Debian 14; the session proof is after login. |
-| `printing` | CUPS, the virtual PDF queue and the network printer discovery. |
-| `display` | GDM, `WaylandEnable`, the greeter's logo and background read back from GDM's compiled dconf database, and the seat. |
-| `plymouth` | The boot splash, compiled into the initramfs and read back. |
-| `branding` | The wallpaper, GDM's logo and GRUB's image, from the product's own assets. |
-| `security` | The nftables input policy (IPv4 and IPv6 sources), sshd, the SSH client drop-in with the desktop passphrase prompt and the opt-in agent cache, the kept site drop-ins, the password and lockout policy. |
-
-`roles/README.md` is the catalog: each role's full contract and its status.
+contract. `playbooks/site.yml` runs them in order;
+[`roles/README.md`](roles/README.md) is the catalog: each role's full contract
+and its status.
 
 ## Verify a run
 
@@ -292,11 +296,44 @@ catalog.
 - After login, the session proof covers the Wayland session, NetworkManager,
   PipeWire, the dconf values, the fonts and the declared applications.
 
+## Compliance
+
+The production infrastructure was audited on **2026-12-14** with four
+complementary, read-only and replayable measurements: Lynis, `debsecan`,
+OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
+`systemd-analyze cat-config`, `auditctl -l`, PAM, units and timers).
+
+- **Scope**: two Debian 13 (trixie) servers and the trixie desktop were
+  evaluated with OpenSCAP/OVAL against the CIS Debian 13 level 1 and the
+  ANSSI-BP-028 enhanced profiles (SSG datastream 0.1.82). The Debian 14
+  (forky) laptop has no SSG datastream and no CIS Debian 14 profile, so it is
+  covered by Lynis, `debsecan` and effective-state inspection instead.
+- **CIS Debian 13 L1: 99.99 %** on both servers and the desktop (305, 303 and
+  307 passing rules). **ANSSI-BP-028 enhanced: 100 %** on the same three hosts
+  (198, 197 and 185 passing rules).
+- **0 OpenSCAP true positives** on every evaluated host. The remaining
+  non-passing rules are each classified with a justification (false positive,
+  accepted deviation, audit limit, not applicable, false negative); two rules
+  are `notchecked` by SSG 0.1.82 itself — `pam_pwquality` is confirmed active
+  (`minlen = 14`) and `debsecan` is the source of truth for patch state,
+  reporting **0 pending fixed CVEs** on all four hosts.
+- **Lynis: 85/100** on each server, **82/100** on the desktop, **80/100** on
+  the forky laptop.
+- **Effective state**: no runtime or persistent sysctl drift; **auditd**
+  active and immutable (49 loaded rules on each server, 20 on the desktop, 55
+  on the laptop); **AppArmor** active on all four hosts.
+
+Caveats recorded at audit time: the two servers carry the full ANSSI kernel
+command line in their GRUB configuration, but their running kernel had not
+yet booted with it (a reboot was pending); the desktop had not yet received
+the 0.8.0 hardening convergence, although its OpenSCAP result already showed
+0 true positives.
+
 ## Project status
 
-Maintained by one author; the current release is `0.8.0` (Debian 13 trixie or
-Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland). Known
-limits:
+Maintained by Younes BENMOUSSA; the current release is `0.8.0` (Debian 13
+trixie or Debian 14 forky amd64; GNOME 48 on trixie and 51 on forky, Wayland).
+Known limits:
 
 - GNOME's About panel reports "Disk capacity: unknown" on an NVMe host whose
   `UDisksDrive` size is 0 while the block device carries it; `lsblk` and `df -h`
@@ -325,10 +362,10 @@ welcome and is yours to maintain.
 ## Licence
 
 The product code is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`;
-the default visuals are `LicenseRef-Proprietary`; the Plymouth theme is
-`GPL-2.0-or-later` and is never relicensed. `LICENSE` is the AGPL text, `LICENSES/` holds every licence text,
-`NOTICE` states the layers and `REUSE.toml` maps every path. `reuse lint` proves
-the map.
+the branding visuals and the Plymouth theme are `GPL-2.0-or-later` and are
+never relicensed. `LICENSE` is the AGPL text, `LICENSES/` holds every licence
+text, `NOTICE` states the layers and `REUSE.toml` maps every path. `reuse lint`
+proves the map.
 
 ## Security
 

@@ -1,10 +1,10 @@
 # The product's visuals
 
-Workstation Edition ships the default visual set under `LicenseRef-Proprietary`:
-a dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image.
-The SVG sources sit next to the rendered PNGs, so the set can be regenerated.
-The files live under `assets/branding/`; the `File` column below is relative to
-that directory.
+Workstation Edition ships the default visual set under `GPL-2.0-or-later`: a
+dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark, a GRUB image and
+the Plymouth theme. The SVG sources sit next to the rendered PNGs, so the set
+can be regenerated. The files live under `assets/branding/`; the `File` column
+below is relative to that directory.
 
 | File | Size | Used by | Installed as |
 |---|---|---|---|
@@ -25,10 +25,13 @@ files from its own path.
 
 ## The Plymouth theme
 
-`assets/branding/theme/workstation/` is the boot splash. Its script derives from Debian's
-`softwaves` theme; the emerald images are new work by Younes BENMOUSSA. The
-whole theme is distributed under `GPL-2.0-or-later` and is never relicensed.
-`REUSE.toml` declares it separately, with the upstream authors.
+`assets/branding/theme/workstation/` is the boot splash. Its script and
+manifest derive from Debian's `softwaves` theme. The whole theme is
+`GPL-2.0-or-later`: `plymouth_background_waves.png` with its SVG source
+(3840×2160), `logo_circle.png` (256×256), `password_field.png` (263×40),
+`password_field16.png` (269×46), `password_dot.png` and `password_dot16.png`
+(21×21), and `debian.png` (1×1). `REUSE.toml` declares the directory with the
+upstream authors.
 
 ## Rebranding
 
