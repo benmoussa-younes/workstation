@@ -15,4 +15,11 @@
   <path d="M0 1960 C 820 1840, 1640 2060, 2460 1960 S 3440 1860, 3840 1960 L3840 2160 H0 Z" fill="#f7f8f6" opacity="1"/>
   <path d="M0 1320 C 640 1200, 1280 1480, 1920 1340 S 3200 1220, 3840 1340" fill="none" stroke="#047857" stroke-opacity="0.26" stroke-width="5"/>
   <path d="M0 1520 C 700 1400, 1400 1680, 2100 1540 S 3260 1420, 3840 1520" fill="none" stroke="#7d8d86" stroke-opacity="0.35" stroke-width="3"/>
+  <g transform="translate(3070 960) scale(3.8) translate(-256 -281)" opacity="0.10" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 168 L204 346 L256 250 L308 346 L362 168" stroke="#047857" stroke-width="11"/>
+    <path d="M172 394 H340" stroke="#047857" stroke-opacity="0.55" stroke-width="3.2"/>
+  </g>
+  <text x="240" y="1860" font-family="DejaVu Sans, sans-serif" font-size="54" letter-spacing="16" fill="#14201c" opacity="0.92">WORKSTATION EDITION</text>
+  <text x="240" y="1925" font-family="DejaVu Sans, sans-serif" font-size="24" letter-spacing="7" fill="#047857" opacity="0.82">GNOME · WAYLAND</text>
+
 </svg>
