@@ -55,8 +55,9 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
 - `roles/` holds one role per concern, each with its `defaults/`, `tasks/` and
   `meta/argument_specs.yml`, plus `handlers/` and `templates/` where the role
   needs them;
-- `playbooks/site.yml` is the entry point; its host is `{{ target }}` so a
-  consumer's inventory is never run by accident;
+- `playbooks/site.yml` is the entry point; its host is
+  `{{ target | default('all') }}`, so a site passes `--limit` or `-e target=...`
+  to narrow the run;
 - `inventories/example/` documents the site variables with documentation values
   (TEST-NET-1 addresses and a public NTP pool);
 - `PRESENTATION.md` is the product presentation;

@@ -182,15 +182,18 @@ A site playbook imports the collection:
 - import_playbook: benmoussa.workstation.site
 ```
 
-Run it, then run it again:
+Run it for the target machine, then run it again:
 
 ```sh
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --ask-become-pass
+  --limit workstation --ask-become-pass
 # A second real converge must print changed=0.
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --ask-become-pass
+  --limit workstation --ask-become-pass
 ```
+
+The play's host is `{{ target | default('all') }}`: pass `--limit` or
+`-e target=<pattern>` so a consumer's inventory is never run by accident.
 
 The first converge restarts GDM; run it over SSH, never from the session it may
 restart, and keep the console within reach.
@@ -201,9 +204,9 @@ A site may also address the collection playbook directly:
 
 ```sh
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --check --diff --ask-become-pass
+  --limit workstation --check --diff --ask-become-pass
 ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
-  --ask-become-pass
+  --limit workstation --ask-become-pass
 ```
 
 `--check --diff` is a forecast, not proof. A change that touches GDM, GRUB or
