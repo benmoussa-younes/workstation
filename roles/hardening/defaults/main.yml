@@ -20,6 +20,8 @@ hardening_perf_event_paranoid: 3
 hardening_default_target: graphical.target
 
 hardening_modules_blocked:
+  - atm
+  - can
   - dccp
   - sctp
   - rds
@@ -59,7 +61,7 @@ hardening_userns_tool: /usr/sbin/aa-enforce
 hardening_unprivileged_userns_clone: 1
 
 hardening_tmp_mount_dropin: /etc/systemd/system/tmp.mount.d/10-workstation.conf
-hardening_tmp_mount_options: "mode=1777,strictatime,nosuid,nodev,size=50%,nr_inodes=1m"
+hardening_tmp_mount_options: "mode=1777,strictatime,nosuid,nodev,noexec,size=50%,nr_inodes=1m"
 hardening_shm_mount_options: "rw,nosuid,nodev,noexec"
 
 hardening_limits_file: /etc/security/limits.d/50-workstation.conf

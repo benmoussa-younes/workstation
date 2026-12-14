@@ -104,6 +104,23 @@
     enabled: true
   when: not ansible_check_mode
 
+- name: The audit watch paths exist
+  ansible.builtin.file:
+    path: /var/log/faillock
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: The sudo audit log exists
+  ansible.builtin.copy:
+    content: ""
+    dest: /var/log/sudo.log
+    force: false
+    owner: root
+    group: root
+    mode: "0600"
+
 - name: The audit rules are declared
   ansible.builtin.template:
     src: audit-hardening.rules.j2
@@ -298,7 +315,7 @@
     hardening_tmp_effective_options: >-
       {{ ((hardening_tmp_declared_options.split(',')
            | reject('equalto', ''))
-          + ['nosuid', 'nodev'])
+          + ['nosuid', 'nodev', 'noexec'])
          | unique | join(',') }}
   when: hardening_tmp_target.stdout == '/tmp'
   notify: Reload systemd
@@ -318,12 +335,12 @@
     state: present
   notify: Reload systemd
 
-- name: The /tmp mount is remounted executable
+- name: The /tmp mount is remounted without execution
   ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: mount -o remount,nosuid,nodev,exec /tmp
+    cmd: mount -o remount,nosuid,nodev,noexec /tmp
   when:
     - hardening_tmp_target.stdout == '/tmp'
-    - "'noexec' in hardening_tmp_mount.stdout"
+    - "'noexec' not in hardening_tmp_mount.stdout"
   changed_when: true
 
 - name: The /dev/shm mount options are read
