@@ -30,8 +30,8 @@ locale. GNOME on Wayland is the only desktop it ships.
   for the LUKS passphrase.
 - **A declared application set**: Ptyxis, Firefox from Mozilla, LibreOffice,
   Evolution, GIMP, Inkscape, Secrets, Seahorse (Passwords and Keys), GNOME
-  Music, VLC as the default media handler, Foliate and GNOME Logs — plus six
-  folders in the application grid.
+  Music, VLC as the default media handler, EOG as the image viewer, Foliate and
+  GNOME Logs — plus six folders in the application grid.
 - **No tray, no extension, by decision**: GNOME Shell has no
   StatusNotifier/AppIndicator host of its own, so the product ships no extension,
   no extension switcher and no Tweaks; apt pins the switcher and Tweaks
@@ -47,8 +47,8 @@ locale. GNOME on Wayland is the only desktop it ships.
   and audit hardening. Avahi runs only for the mDNS printer discovery; the
   location
   service's GPS-over-mDNS source stays off. Unprivileged user namespaces stay
-  enabled so GNOME's default applications work (Loupe's glycin loaders,
-  Flatpak-based applications); a site closes them with
+  enabled for containers, Flatpak-based applications and other programs that
+  rely on them; the image viewer does not need them. A site closes them with
   `hardening_unprivileged_userns_clone: 0`, except `gaming_enabled: true`, which
   keeps them at 1 for Steam.
 - **No hibernation by default**: a hibernation image is the whole memory written
@@ -255,7 +255,7 @@ catalog.
 | `network` | NetworkManager owns the link; a site-managed Wi-Fi profile is verified, never overwritten. |
 | `resolver` | The stub resolver: a global scope (`resolver_global_dns`) for the names the link does not claim, the link's servers on the link under verify/live, and a declared filtering resolver. |
 | `time` | Exactly one time daemon and the declared zone. |
-| `gnome` | Debian's `gnome-core` and desktop task, and a Wayland session. |
+| `gnome` | An explicit GNOME desktop package set without Loupe, and a Wayland session. |
 | `desktop` | The account's desktop groups (including CUPS's `lpadmin`), locale and Bluetooth daemon. |
 | `dconf` | The GNOME policy as data: appearance, screen lock, privacy, an empty and locked extension set, favorites, the grid folders and the screen blank delay. |
 | `applications` | The declared applications, Mozilla Firefox's pinned repository and VLC as the default media handler. |
