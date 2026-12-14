@@ -1,23 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#020d09"/>
-    <stop offset="0.55" stop-color="#041f16"/>
-    <stop offset="1" stop-color="#064e3b"/>
-  </linearGradient>
-  <radialGradient id="glow" cx="0.74" cy="0.28" r="0.62">
-    <stop offset="0" stop-color="#10b981" stop-opacity="0.30"/>
-    <stop offset="1" stop-color="#10b981" stop-opacity="0"/>
-  </radialGradient>
-  <linearGradient id="facet" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#10b981" stop-opacity="0.18"/>
-    <stop offset="1" stop-color="#10b981" stop-opacity="0"/>
-  </linearGradient>
-  <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#10b981"/>
-    <stop offset="1" stop-color="#047857"/>
-  </linearGradient>
-</defs>
-<rect x="16" y="16" width="480" height="480" rx="104" fill="url(#emerald)"/>
-<path d="M124 166 L204 382 L256 250 L308 382 L388 166" stroke="#ffffff" stroke-width="44" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Workstation Edition">
+  <!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me> -->
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#041f16"/>
+  <rect x="17" y="17" width="478" height="478" rx="111" fill="none" stroke="#064e3b" stroke-opacity="0.55" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 168 L204 346 L256 250 L308 346 L362 168" stroke="#6ee7b7" stroke-width="38"/>
+    <path d="M172 394 H340" stroke="#ffffff" stroke-opacity="0.55" stroke-width="12"/>
+  </g>
 </svg>

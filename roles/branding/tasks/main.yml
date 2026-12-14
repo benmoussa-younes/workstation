@@ -8,6 +8,14 @@
     group: root
     mode: "0644"
 
+- name: The light wallpaper is installed
+  ansible.builtin.copy:
+    src: "{{ branding_wallpaper_light_source }}"
+    dest: "{{ branding_wallpaper_light }}"
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: The GDM asset directory exists
   ansible.builtin.file:
     path: "{{ branding_gdm_logo_dir }}"
@@ -65,6 +73,7 @@
     path: "{{ item }}"
   loop:
     - "{{ branding_wallpaper }}"
+    - "{{ branding_wallpaper_light }}"
     - "{{ branding_gdm_logo }}"
     - "{{ branding_grub_image }}"
   register: branding_files

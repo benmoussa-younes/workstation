@@ -189,22 +189,27 @@ TEST-NET-1 values only. The main knobs are `workstation_user`,
 
 ### Your own branding
 
-The product ships an emerald visual set under the AGPL: a wallpaper, a GDM mark
-and a GRUB image. The Plymouth theme is separate and `GPL-2.0-or-later`. The
-displayed name is `Workstation Edition`; a site overrides `identity_name`. A fork
-or a site that wants its own marks does not patch a role: every visual is a
-variable.
+The product ships the default visual set under `GPL-2.0-or-later`: a
+dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image;
+the Plymouth theme is `GPL-2.0-or-later` too. The displayed name is
+`Workstation Edition`; a site overrides `identity_name`. A fork or a site that
+wants its own marks does not patch a role: every visual is a variable. GNOME
+draws the light-scheme wallpaper through `picture-uri` and the dark-scheme
+wallpaper through `picture-uri-dark`; both keys are declared and locked by
+`dconf`.
 
 | What | Variable |
 |---|---|
 | The displayed OS name | `identity_name` (or `identity_names[identity_product]`) |
-| The wallpaper | `branding_wallpaper_source` |
+| The dark-scheme wallpaper | `branding_wallpaper_source` |
+| The light-scheme wallpaper | `branding_wallpaper_light_source` |
 | GDM's logo | `branding_logo_source` |
 | The GRUB menu's image | `branding_grub_image_source` |
 | The boot splash | `plymouth_theme_name`, `plymouth_theme_source`, `plymouth_theme_dir` |
 
-The installed paths are variables too (`branding_wallpaper`, `branding_gdm_logo`,
-`branding_grub_image`), and the roles that consume them read them: `dconf`
+The installed paths are variables too (`branding_wallpaper`,
+`branding_wallpaper_light`, `branding_gdm_logo`, `branding_grub_image`), and the
+roles that consume them read them: `dconf`
 selects the wallpaper, `display` points the greeter at the logo and `hardening`
 owns `/etc/default/grub`.
 
@@ -212,7 +217,8 @@ Declare them in the site's inventory, never in the roles:
 
 ```yaml
 identity_name: ACME Workstation
-branding_wallpaper_source: "{{ playbook_dir }}/../files/acme-wallpaper.png"
+branding_wallpaper_source: "{{ playbook_dir }}/../files/acme-wallpaper-dark.png"
+branding_wallpaper_light_source: "{{ playbook_dir }}/../files/acme-wallpaper-light.png"
 branding_logo_source: "{{ playbook_dir }}/../files/acme-logo-64.png"
 branding_grub_image_source: "{{ playbook_dir }}/../files/acme-grub.png"
 plymouth_theme_name: acme
@@ -319,9 +325,10 @@ welcome and is yours to maintain.
 ## Licence
 
 The product code is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`;
-the Plymouth theme is `GPL-2.0-or-later` and is never relicensed. `LICENSE` is
-the AGPL text, `LICENSES/` holds every licence text, `NOTICE` states the layers
-and `REUSE.toml` maps every path. `reuse lint` proves the map.
+the default visuals and the Plymouth theme are `GPL-2.0-or-later` and are never
+relicensed. `LICENSE` is the AGPL text, `LICENSES/` holds every licence text,
+`NOTICE` states the layers and `REUSE.toml` maps every path. `reuse lint` proves
+the map.
 
 ## Security
 

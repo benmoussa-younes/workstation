@@ -17,12 +17,12 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
-# The visuals are the product's own, under the same licence as the code.
+# The default visuals are the product's own, under GPL-2.0-or-later.
 [[annotations]]
 path = ["assets/branding/*.png", "assets/branding/*.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
-SPDX-License-Identifier = "AGPL-3.0-or-later"
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 # The Plymouth theme: the script derives from Debian's `softwaves`; the emerald
 # images are new work by the copyright holder. The whole theme keeps the GPL

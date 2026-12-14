@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `branding`: the default visual set uses the Verdant Signal flat marks and the
+  dark and light wave backgrounds; `branding_wallpaper_light_source` installs
+  the light-scheme wallpaper beside the dark-scheme one, GRUB and Plymouth carry
+  the new mark and background, and the default visuals are `GPL-2.0-or-later`
+  with the theme.
 - `hardening`: `hardening_grub_password` (`hardening_grub_superuser` and
   `hardening_grub_password_script` accompany it) derives the PBKDF2-HMAC-SHA512
   hash into `/etc/grub.d/01-password`, marks the generated boot menu entries
@@ -37,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `keyboard`: GRUB loads the declared keymap through `at_keyboard`, keeping
   `console` as the fallback input, and reads the input and keymap lines back
   from `/boot/grub/grub.cfg`.
+- `dconf`: `picture-uri` takes the light-scheme wallpaper and `picture-uri-dark`
+  the dark-scheme one, matching GNOME's colour-scheme selection.
 - `identity`: `/etc/issue` no longer prints the kernel release.
 - Unprivileged user namespaces stay enabled for containers and Flatpak; the
   image viewer no longer relies on them.

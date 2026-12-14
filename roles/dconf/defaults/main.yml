@@ -11,9 +11,13 @@ dconf_database: /etc/dconf/db/local
 
 dconf_wallpaper: "{{ branding_wallpaper | default('/usr/share/backgrounds/workstation-wallpaper.png') }}"
 dconf_wallpaper_uri: "file://{{ dconf_wallpaper }}"
+dconf_wallpaper_light: >-
+  {{ branding_wallpaper_light
+     | default('/usr/share/backgrounds/workstation-wallpaper-light.png') }}
+dconf_wallpaper_light_uri: "file://{{ dconf_wallpaper_light }}"
 dconf_wallpaper_options: zoom
 dconf_background_shading: solid
-dconf_background_color: "#15171a"
+dconf_background_color: "#020d09"
 
 dconf_color_scheme: prefer-dark
 dconf_accent_color: green
@@ -125,7 +129,7 @@ dconf_readback:
       - "'{{ dconf_font_name }}'"
   - key: /org/gnome/desktop/background/picture-uri
     contains:
-      - "'{{ dconf_wallpaper_uri }}'"
+      - "'{{ dconf_wallpaper_light_uri }}'"
   - key: /org/gnome/desktop/background/picture-uri-dark
     contains:
       - "'{{ dconf_wallpaper_uri }}'"

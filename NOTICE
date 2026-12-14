@@ -23,11 +23,15 @@ Licensed under Creative Commons Attribution-ShareAlike 4.0 International
 
 ## The visuals
 
-The product ships an emerald visual set -- a wallpaper, a GDM mark and a GRUB
-image -- under the same `AGPL-3.0-or-later` as the code. The displayed name is
+The default visual set -- a dark-scheme wallpaper, a light-scheme wallpaper, a
+GDM mark, a GRUB image and the Plymouth splash images -- is Copyright 2026
+Younes BENMOUSSA and licensed under `GPL-2.0-or-later`. The displayed name is
 `Workstation Edition`; a fork or a site that wants its own marks declares its
 own files through the variables `README.md` documents and keeps its own licence
 for them. No proprietary visual ships in this work.
+
+GNOME selects `picture-uri` for the light colour scheme and `picture-uri-dark`
+for the dark scheme; `dconf` declares both keys.
 
 ## The Plymouth theme
 
