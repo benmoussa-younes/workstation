@@ -25,7 +25,7 @@ warranty, as stated in
 Issues and discussions are disabled on this repository: a vulnerability is never
 reported in public. Report it privately to:
 
-**younes.benmoussa@pm.me**
+**younes.benmoussa@bit-crafts.com**
 
 Include:
 

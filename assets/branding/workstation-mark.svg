@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Workstation Edition mark">
+  <!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com> -->
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 168 L204 346 L256 250 L308 346 L362 168" stroke="#047857" stroke-width="38"/>
+    <path d="M172 394 H340" stroke="#047857" stroke-opacity="0.55" stroke-width="12"/>
+  </g>
+</svg>

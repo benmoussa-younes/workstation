@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Replace a plaintext Wi-Fi passphrase with the key the radio stores.
 

@@ -6,7 +6,7 @@ name: workstation
 version: "0.8.0"
 readme: README.md
 authors:
-  - Younes BENMOUSSA <younes.benmoussa@pm.me>
+  - Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 description: >-
   Ansible collection benmoussa.workstation: turns a Debian 13 (trixie) or
   Debian 14 (forky) amd64 machine into a hardened GNOME desktop on Wayland
