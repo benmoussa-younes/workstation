@@ -190,8 +190,9 @@ TEST-NET-1 values only. The main knobs are `workstation_user`,
 ### Your own branding
 
 The product ships its default visual set under `LicenseRef-Proprietary`: a
-dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark and a GRUB image;
-the Plymouth theme is `GPL-2.0-or-later`. The displayed name is
+dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark, a GRUB image and
+the Plymouth theme's images; the Plymouth theme script and manifest are
+`GPL-2.0-or-later`. The displayed name is
 `Workstation Edition`; a site overrides `identity_name`. A fork or a site that
 wants its own marks does not patch a role: every visual is a variable. GNOME
 draws the light-scheme wallpaper through `picture-uri` and the dark-scheme
@@ -239,9 +240,10 @@ mv workstation.script acme.script
 sed -i 's|/usr/share/plymouth/themes/workstation|/usr/share/plymouth/themes/acme|g; s|workstation.script|acme.script|g' acme.plymouth
 ```
 
-The images the script loads are yours. The Workstation script derives from
-Debian's `softwaves`; the emerald images are new work, and the whole theme is
-`GPL-2.0-or-later`, so a fork that starts from it keeps that licence.
+The images the script loads are yours. The Workstation script and manifest
+derive from Debian's `softwaves` and are `GPL-2.0-or-later`, so a fork that
+starts from them keeps that licence; the emerald images are new work under
+`LicenseRef-Proprietary`.
 
 ## Architecture
 
@@ -297,8 +299,10 @@ welcome and is yours to maintain.
 ## Licence
 
 The product code is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`;
-the default visuals are `LicenseRef-Proprietary`; the Plymouth theme is
-`GPL-2.0-or-later` and is never relicensed. `LICENSE` is the AGPL text, `LICENSES/` holds every licence text,
+the default visuals, including the Plymouth images, are
+`LicenseRef-Proprietary`; the Plymouth theme script and manifest are
+`GPL-2.0-or-later` and are never relicensed. `LICENSE` is the AGPL text,
+`LICENSES/` holds every licence text,
 `NOTICE` states the layers and `REUSE.toml` maps every path. `reuse lint` proves
 the map.
 
