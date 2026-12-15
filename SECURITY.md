@@ -37,8 +37,7 @@ Include:
 
 Reports are read on a best-effort basis; there is no response-time guarantee.
 When a fix is agreed, the disclosure date is agreed with the reporter. If you
-need an encrypted channel, ask for the current security contact key in the first
-message.
+need an encrypted channel, ask for one in the first message.
 
 ## Scope
 
@@ -64,8 +63,9 @@ Out of scope:
   `Defaults timestamp_timeout=5`.
 - It does not send telemetry.
 - It does not reboot a machine silently: a reboot happens only when the site
-  sets `workstation_reboot_after: true` and declares `network_boot_address`,
-  and the play logs it before it fires.
+  sets `workstation_reboot_after: true`, declares `network_boot_address` and
+  the link change waits for a boot (`network_effective_apply` is `boot` or
+  `boot_pending`).
 - It does not store a secret outside the site vault and the root-only files the
   roles create.
 - It does not install a Flatpak by default.
@@ -78,7 +78,7 @@ The product declares:
 - sshd hardened, with a declared password and lockout policy;
 - sysctl, module, auditd and resource-limit hardening;
 - NetworkManager owning the link, with the Wi-Fi keyfile root-only;
-- a Wayland-only session, with GDM's policy in a drop-in.
+- a Wayland-only session, with GDM's policy in `/etc/gdm3/daemon.conf`.
 
 The exact values are in `roles/*/defaults/main.yml`, each role's
 `meta/argument_specs.yml` and `roles/README.md`.

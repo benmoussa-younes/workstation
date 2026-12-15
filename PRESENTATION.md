@@ -62,8 +62,8 @@ secret or customer name is stored in a role.
 - A GRUB menu with the product title, the declared keymap, an optional
   password (`hardening_grub_password`, hashed as PBKDF2-HMAC-SHA512) and a
   declared resolution (`branding_grub_gfxmode`).
-- A Plymouth theme with the product's mark and background, compiled into the
-  initramfs.
+- A Plymouth theme with the product's fixed mark and background, compiled into
+  the initramfs.
 
 **Applications**
 - Ptyxis, LibreOffice, Evolution, Inkscape, GIMP, GNOME Secrets, GNOME
@@ -76,7 +76,12 @@ secret or customer name is stored in a role.
   ansible, database, python, network, packaging, bench, test, shell, docs,
   jre, vscodium and scripts.
 - The .NET 10 SDK when `developer_dotnet_enabled` is true.
-- No editor is installed by default, and no dotfile or service is written.
+- No editor is installed by default, and the `developer` role writes no dotfile
+  or service.
+- The `git` role writes the human account's minimal Git configuration: the
+  system defaults (`init.defaultBranch=main`, `user.useConfigOnly=true`,
+  `fetch.prune`, `pull.rebase`, `push.autoSetupRemote`, `color.ui`) and the
+  account's `user.name`/`user.email` from the site, read back.
 
 **Security baseline**
 - nftables with an input default-deny policy, SSH and mDNS restricted to the
@@ -96,7 +101,7 @@ secret or customer name is stored in a role.
 ## Measured compliance
 
 The figures below come from a read-only audit of the production infrastructure,
-with Lynis, `debsecan`, OpenSCAP/OVAL (SSG 0.1.82 datastream, CIS Debian 13
+using Lynis, `debsecan`, OpenSCAP/OVAL (SSG 0.1.82 datastream, CIS Debian 13
 level 1 and ANSSI-BP-028 enhanced profiles) and an inspection of the effective
 state.
 
@@ -104,10 +109,13 @@ state.
 |---|---|---|
 | Lynis | 82/100 | 80/100 |
 | `debsecan`: fixed CVEs pending | 0 | 0 |
-| CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % (307 pass) | not evaluated: no datastream for Debian 14 |
-| ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % (185 pass) | not evaluated |
+| CIS Debian 13 level 1 (OpenSCAP/OVAL) | 99.99 % weighted score (307 pass) | not evaluated: no datastream for Debian 14 |
+| ANSSI-BP-028 enhanced (OpenSCAP/OVAL) | 100 % weighted score (185 pass) | not evaluated |
 | auditd | active and immutable, 20 rules | active and immutable, 55 rules |
 | AppArmor | active | active |
+
+The percentages are OpenSCAP's weighted scores, not pass-to-total ratios; the
+parenthesised count is the number of passing rules.
 
 On the fixed workstation, OpenSCAP reported 0 true positives; the other
 results were classified as 84 false positives, 55 accepted deviations, 7 audit
@@ -192,7 +200,7 @@ give another result.
 | Layer | Licence |
 |---|---|
 | Product code | `AGPL-3.0-or-later` |
-| Documentation | `CC-BY-SA-4.0` |
+| Documentation and screenshots | `CC-BY-SA-4.0` |
 | Branding visuals and Plymouth theme | `GPL-2.0-or-later` |
 
 `galaxy.yml` lists the three licences, `NOTICE` states the layers and

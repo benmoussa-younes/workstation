@@ -2,16 +2,16 @@
 
 Workstation Edition ships the default visual set under `GPL-2.0-or-later`: a
 dark-scheme wallpaper, a light-scheme wallpaper, a GDM mark, a GRUB image and
-the Plymouth theme. The SVG sources sit next to the rendered PNGs, so the set
-can be regenerated. The files live under `assets/branding/`; the `File` column
-below is relative to that directory.
+the Plymouth theme. The branding SVG sources sit next to their rendered PNGs;
+the Plymouth password and dot images ship as PNGs only. The files live under
+`assets/branding/`; the `File` column below is relative to that directory.
 
 | File | Size | Used by | Installed as |
 |---|---|---|---|
 | `workstation-wallpaper.svg` / `workstation-wallpaper.png` | 3840×2160 | the dark-scheme desktop wallpaper (`picture-uri-dark`) | `/usr/share/backgrounds/workstation-wallpaper.png` |
 | `workstation-wallpaper-light.svg` / `workstation-wallpaper-light.png` | 3840×2160 | the light-scheme desktop wallpaper (`picture-uri`) | `/usr/share/backgrounds/workstation-wallpaper-light.png` |
 | `workstation-logo.svg` | 512×512 | the main dark-tile vector source | (not installed) |
-| `workstation-logo-64.png` | 64×64 | GDM's login logo, at the native size GDM draws | `/etc/gdm3/assets/logo.png` |
+| `workstation-logo-64.png` | 64×64 | GDM's login logo | `/etc/gdm3/assets/logo.png` |
 | `workstation-logo-256.png`, `workstation-logo-512.png` | 256, 512 | raster exports of the main mark | (not installed) |
 | `workstation-logo-bright.svg` / `workstation-logo-bright-64.png`, `-256.png`, `-512.png` | 512, 64, 256, 512 | the flat emerald-tile variant for lighter contexts | (not installed) |
 | `workstation-mark.svg` / `workstation-mark-256.png`, `-512.png` | 512, 256, 512 | the glyph on a transparent background | (not installed) |
@@ -44,5 +44,5 @@ A fork or a site that wants its own marks does not edit this directory or a
 role: it overrides `branding_wallpaper_source`,
 `branding_wallpaper_light_source`, `branding_logo_source`,
 `branding_grub_image_source` and `identity_name`, and supplies its own files
-from its own path. `README.md` ("Your own branding") gives the sizes and the
+from its own path. `README.md` ("Your own branding") gives the variables and the
 Plymouth steps.

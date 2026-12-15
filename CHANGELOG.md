@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README and PRESENTATION present the product without a release version,
   versioned release asset names or a dated compliance snapshot; the gate no
   longer requires the README to carry the current version.
+- The docs match the implementation: accurate gate, log and release notes,
+  GDM configuration path and reboot conditions, weighted OpenSCAP score
+  explanation, the Git role and screenshot licence; template rationale comments
+  are recorded in `AGENTS.md`, and the README no longer embeds stale screenshots
+  or static compliance badges.
 
 ## [0.8.0] - 2026-12-14
 

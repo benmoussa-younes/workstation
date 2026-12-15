@@ -2,19 +2,11 @@
 
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
-[![CIS Debian 13 L1](https://img.shields.io/badge/CIS_Debian_13_L1-99.99%25-brightgreen)](#compliance)
-[![ANSSI-BP-028 enhanced](https://img.shields.io/badge/ANSSI--BP--028_enhanced-100%25-brightgreen)](#compliance)
-[![OpenSCAP true positives](https://img.shields.io/badge/OpenSCAP_true_positives-0-brightgreen)](#compliance)
-[![debsecan pending CVEs](https://img.shields.io/badge/debsecan_pending_CVEs-0-brightgreen)](#compliance)
-[![Lynis score](https://img.shields.io/badge/Lynis-80%E2%80%9385%2F100-yellowgreen)](#compliance)
-[![auditd and AppArmor](https://img.shields.io/badge/auditd_AppArmor-immutable_active-brightgreen)](#compliance)
 
 Ansible roles that turn a **Debian 13 (trixie) or Debian 14 (forky) amd64**
 machine into a GNOME desktop on Wayland — the session, the link, the identity,
 the boot splash and the declared applications — shipped as the collection
 `benmoussa.workstation`.
-
-![The Workstation Edition desktop](assets/screenshots/desktop.png)
 
 `Workstation Edition` is the desktop counterpart of `benmoussa.server`. The
 product owns the desktop machine; it does **not** create the human account: the
@@ -45,6 +37,8 @@ locale. GNOME on Wayland is the only desktop it ships.
   release, the .NET 10 SDK through `developer_dotnet_enabled`, VSCodium and the
   rest through `developer_tools`. A coding agent is the user's: install the
   OpenCode CLI and desktop yourself.
+- **A minimal Git configuration**: the system defaults and the account's
+  `user.name`/`user.email` from the site, read back.
 - **A security baseline**: nftables input default-deny with SSH restricted to
   your sources, a hardened sshd (no compression) and SSH client — with the GCR
   session agent and its unlock dialog, an opt-in bounded agent cache and
@@ -84,20 +78,13 @@ What makes it different:
   second converge must print `changed=0`.
 - **A measured baseline**: the CIS Debian 13 L1 / ANSSI-BP-028 figures in
   [Compliance](#compliance) come from a read-only audit of the production
-  machines running this product, not from the roles' own assertions.
+  infrastructure, not from the roles' own assertions; they describe that
+  audited site and are not a certification.
 - **A layered licence**: the code is `AGPL-3.0-or-later`, the documentation
   `CC-BY-SA-4.0` and the branding visuals and Plymouth theme are
   `GPL-2.0-or-later` (see [Licence](#licence)).
 
 The full product presentation is in [`PRESENTATION.md`](PRESENTATION.md).
-
-## Screenshots
-
-| The application grid | The system panel |
-|---|---|
-| ![Applications grouped into folders](assets/screenshots/app-grid.png) | ![The About panel: Workstation Edition on Wayland](assets/screenshots/about.png) |
-| **The workspace switcher** | **A GNOME desktop, not a skin** |
-| ![Workspaces over the emerald wallpaper](assets/screenshots/workspaces.png) | ![The desktop with the product wallpaper](assets/screenshots/desktop.png) |
 
 ## Requirements
 
@@ -242,9 +229,9 @@ wallpaper through `picture-uri-dark`; both keys are declared and locked by
 
 The installed paths are variables too (`branding_wallpaper`,
 `branding_wallpaper_light`, `branding_gdm_logo`, `branding_grub_image`), and the
-roles that consume them read them: `dconf`
-selects the wallpaper, `display` points the greeter at the logo and `hardening`
-owns `/etc/default/grub`.
+roles that consume them read them: `dconf` selects the wallpaper, `display`
+points the greeter at the logo, and `branding` and `hardening` each declare
+their keys in `/etc/default/grub`.
 
 Declare them in the site's inventory, never in the roles:
 
@@ -260,16 +247,16 @@ plymouth_theme_dir: /usr/share/plymouth/themes/acme
 ```
 
 A theme is a directory named like its manifest, and the manifest names the script
-and the image directory by their installed paths. Copy the product's theme as
-the skeleton and keep the `ImageDir`, `ScriptFile` and `ImageFile` lines of the
-`[script]` section consistent with `plymouth_theme_dir`:
+and the image directory by their installed paths. From a source checkout, copy
+the product's theme as the skeleton and keep the `ImageDir` and `ScriptFile`
+lines of the `[script]` section consistent with `plymouth_theme_dir`:
 
 ```sh
 cp -r assets/branding/theme/workstation files/theme/acme
 cd files/theme/acme
 mv workstation.plymouth acme.plymouth
 mv workstation.script acme.script
-sed -i 's|/usr/share/plymouth/themes/workstation|/usr/share/plymouth/themes/acme|g; s|workstation.script|acme.script|g' acme.plymouth
+sed -i 's|/usr/share/plymouth/themes/workstation|/usr/share/plymouth/themes/acme|g; s|workstation.script|acme.script|g; s|^Name=.*|Name=ACME Workstation|; s|^Description=.*|Description=ACME Workstation boot theme|' acme.plymouth
 ```
 
 The images the script loads are yours. The Workstation script and manifest
@@ -289,10 +276,11 @@ and its status.
 - `--check --diff` is a forecast, not proof.
 - A real converge is proved by a second real converge at `changed=0`.
 - A declared address is proved by the boot that uses it: with
-  `network_boot_address` declared and `workstation_reboot_after: true`, the
-  playbook reboots when it is handing the link over, reconnects at the declared
-  address and fails if the link comes back on a DHCP lease. Without the
-  variable, nothing reboots.
+  `network_boot_address` declared, `workstation_reboot_after: true` and a link
+  change that waits for a boot (`network_effective_apply` is `boot` or
+  `boot_pending`), the playbook reboots, reconnects at the declared address and
+  fails if the link comes back on a DHCP lease. Without the variable, nothing
+  reboots.
 - The visual proof is a console check: the GDM screen, the wallpaper, the boot
   splash and the boot menu are not proved by `--check`.
 - After login, the session proof covers the Wayland session, NetworkManager,
@@ -300,10 +288,9 @@ and its status.
 
 ## Compliance
 
-The figures below come from a read-only audit of the production infrastructure,
-using four complementary, replayable measurements: Lynis, `debsecan`,
-OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
-`systemd-analyze cat-config`, `auditctl -l`, PAM, units and timers).
+The figures below come from a read-only audit of the production infrastructure
+using Lynis, `debsecan`, OpenSCAP/OVAL and effective-state inspection (sysctl,
+`sshd -T`, `systemd-analyze cat-config`, `auditctl -l`, PAM, units and timers).
 
 - **Scope**: two Debian 13 (trixie) servers and the trixie desktop were
   evaluated with OpenSCAP/OVAL against the CIS Debian 13 level 1 and the
@@ -313,15 +300,18 @@ OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
   inspection instead. The measured hosts also ran the site's own compliance
   controls, which are outside this product; the figures describe that site and
   are not a certification.
-- **CIS Debian 13 L1: 99.99 %** on both servers and the desktop (305, 303 and
-  307 passing rules). **ANSSI-BP-028 enhanced: 100 %** on the same three hosts
-  (198, 197 and 185 passing rules).
+- **CIS Debian 13 L1: 99.99 % weighted score** on both servers and the desktop
+  (305, 303 and 307 passing rules). **ANSSI-BP-028 enhanced: 100 % weighted
+  score** on the same three hosts (198, 197 and 185 passing rules). The
+  percentages are OpenSCAP's weighted scores, not pass-to-total ratios; the
+  parenthesised count is the number of passing rules.
 - **0 OpenSCAP true positives** on every evaluated host. The remaining
   non-passing rules are each classified with a justification (false positive,
   accepted deviation, audit limit, not applicable, false negative); two rules
-  are `notchecked` by SSG 0.1.82 itself — `pam_pwquality` is confirmed active
-  (`minlen = 14`) and `debsecan` is the source of truth for patch state,
-  reporting **0 pending fixed CVEs** on all four hosts.
+  are `notchecked` by SSG 0.1.82 itself —
+  `accounts_password_pam_pwquality_enabled`, confirmed active
+  (`minlen = 14`), and `security_patches_up_to_date`, for which `debsecan`
+  reports **0 pending fixed CVEs** on all four hosts.
 - **Lynis: 85/100** on each server, **82/100** on the desktop, **80/100** on
   the forky laptop.
 - **Effective state**: no runtime or persistent sysctl drift; **auditd**
@@ -341,10 +331,9 @@ External contributions are not accepted at this time; unsolicited pull requests
 and patches may be closed without review. This policy does not limit the rights
 the licences grant you.
 
-The contribution terms are in
-[`CONTRIBUTING.md`](CONTRIBUTING.md);
-the gate and the release process are described in
-[`AGENTS.md`](AGENTS.md).
+In the source repository, the contribution terms are in
+[`CONTRIBUTING.md`](CONTRIBUTING.md); the gate and the release process are
+described in [`AGENTS.md`](AGENTS.md).
 For help, start with this README and [`PRESENTATION.md`](PRESENTATION.md);
 report a vulnerability privately through [`SECURITY.md`](SECURITY.md).
 No support, service level or warranty is provided beyond the licences. A fork is
@@ -352,11 +341,11 @@ welcome and is yours to maintain.
 
 ## Licence
 
-The product code is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`;
-the branding visuals and the Plymouth theme are `GPL-2.0-or-later` and are
-never relicensed. `LICENSE` is the AGPL text, `LICENSES/` holds every licence
-text, `NOTICE` states the layers and `REUSE.toml` maps every path. `reuse lint`
-proves the map.
+The product code is `AGPL-3.0-or-later`; the documentation and its screenshots
+are `CC-BY-SA-4.0`; the branding visuals and the Plymouth theme are
+`GPL-2.0-or-later` and are never relicensed. `LICENSE` is the AGPL text,
+`LICENSES/` holds every licence text, `NOTICE` states the layers and
+`REUSE.toml` maps every path. `reuse lint` proves the map.
 
 ## Security
 
