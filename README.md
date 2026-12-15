@@ -1,6 +1,5 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.8.1-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.1)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 [![CIS Debian 13 L1](https://img.shields.io/badge/CIS_Debian_13_L1-99.99%25-brightgreen)](#compliance)
@@ -96,7 +95,7 @@ The full product presentation is in [`PRESENTATION.md`](PRESENTATION.md).
 
 | The application grid | The system panel |
 |---|---|
-| ![Applications grouped into folders](assets/screenshots/app-grid.png) | ![The About panel: Workstation Edition, GNOME 48, Wayland](assets/screenshots/about.png) |
+| ![Applications grouped into folders](assets/screenshots/app-grid.png) | ![The About panel: Workstation Edition on Wayland](assets/screenshots/about.png) |
 | **The workspace switcher** | **A GNOME desktop, not a skin** |
 | ![Workspaces over the emerald wallpaper](assets/screenshots/workspaces.png) | ![The desktop with the product wallpaper](assets/screenshots/desktop.png) |
 
@@ -133,10 +132,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.8.1.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-*.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.8.1-src.tar.gz` (the source tree with the
+The release also carries `workstation-*-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -301,8 +300,8 @@ and its status.
 
 ## Compliance
 
-The production infrastructure was audited on **2026-12-14** with four
-complementary, read-only and replayable measurements: Lynis, `debsecan`,
+The figures below come from a read-only audit of the production infrastructure,
+using four complementary, replayable measurements: Lynis, `debsecan`,
 OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
 `systemd-analyze cat-config`, `auditctl -l`, PAM, units and timers).
 
@@ -312,8 +311,8 @@ OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
   site. The Debian 14 (forky) laptop has no SSG datastream and no CIS Debian
   14 profile, so it is covered by Lynis, `debsecan` and effective-state
   inspection instead. The measured hosts also ran the site's own compliance
-  controls, which are outside this product; the figures describe that site on
-  that date and are not a certification.
+  controls, which are outside this product; the figures describe that site and
+  are not a certification.
 - **CIS Debian 13 L1: 99.99 %** on both servers and the desktop (305, 303 and
   307 passing rules). **ANSSI-BP-028 enhanced: 100 %** on the same three hosts
   (198, 197 and 185 passing rules).
@@ -329,17 +328,9 @@ OpenSCAP/OVAL and effective-state inspection (sysctl, `sshd -T`,
   active and immutable (49 loaded rules on each server, 20 on the desktop, 55
   on the laptop); **AppArmor** active on all four hosts.
 
-Caveats recorded at audit time: the two servers carry the full ANSSI kernel
-command line in their GRUB configuration, but their running kernel had not
-yet booted with it (a reboot was pending); the desktop had not yet received
-the 0.8.0 hardening convergence, although its OpenSCAP result already showed
-0 true positives.
-
 ## Project status
 
-Maintained by Younes BENMOUSSA; the current release is `0.8.1` (Debian 13
-trixie or Debian 14 forky amd64; GNOME 48 on trixie, Wayland). Known limits
-and status details are in
+Maintained by Younes BENMOUSSA. Known limits and status details are in
 [`PRESENTATION.md`](PRESENTATION.md#status-and-known-limits).
 
 ## Contributing
@@ -376,4 +367,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release and the upgrade notes; the current line is `0.8.1`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release and the upgrade notes.

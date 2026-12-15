@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the boot progress globals are removed, and the refresh callback is empty
   while `Plymouth.SetRefreshFunction` stays registered so Plymouth still
   updates the screen.
+- The README and PRESENTATION present the product without a release version,
+  versioned release asset names or a dated compliance snapshot; the gate no
+  longer requires the README to carry the current version.
 
 ## [0.8.0] - 2026-12-14
 

@@ -21,14 +21,7 @@ public function check_version(root: path) -> list<string> {
         result.append(problem)
     }
     let agents = support.read_text(root, "AGENTS.md")
-    let readme = support.read_text(root, "README.md")
     for problem in support.note(agents.contains("version `" + version + "`"), "AGENTS version", "AGENTS.md does not name version {version}") {
-        result.append(problem)
-    }
-    for problem in support.note(readme.contains("release-" + version + "-blue") and readme.contains("current release is `" + version + "`"), "README version", "README.md does not name the current release {version}") {
-        result.append(problem)
-    }
-    for problem in support.note(readme.contains("benmoussa-workstation-" + version + ".tar.gz") and readme.contains("workstation-" + version + "-src.tar.gz"), "README release assets", "README.md does not name the {version} release assets") {
         result.append(problem)
     }
     return result
