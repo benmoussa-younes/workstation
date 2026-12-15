@@ -81,7 +81,7 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
 
 ## Repository facts
 
-- The collection is `benmoussa.workstation`, version `0.8.0`.
+- The collection is `benmoussa.workstation`, version `0.8.1`.
 - The product code is `AGPL-3.0-or-later`; the documentation is
   `CC-BY-SA-4.0`; the branding visuals and the Plymouth theme are
   `GPL-2.0-or-later`.

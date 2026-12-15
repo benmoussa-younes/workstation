@@ -1,6 +1,6 @@
 # Workstation Edition
 
-[![Release](https://img.shields.io/badge/release-0.8.0-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.0)
+[![Release](https://img.shields.io/badge/release-0.8.1-blue)](https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.1)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![CI](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml/badge.svg)](https://github.com/benmoussa-younes/workstation/actions/workflows/ci.yml)
 [![CIS Debian 13 L1](https://img.shields.io/badge/CIS_Debian_13_L1-99.99%25-brightgreen)](#compliance)
@@ -133,10 +133,10 @@ collection.
 From the release tarball:
 
 ```sh
-ansible-galaxy collection install benmoussa-workstation-0.8.0.tar.gz -p ./collections
+ansible-galaxy collection install benmoussa-workstation-0.8.1.tar.gz -p ./collections
 ```
 
-The release also carries `workstation-0.8.0-src.tar.gz` (the source tree with the
+The release also carries `workstation-0.8.1-src.tar.gz` (the source tree with the
 example inventory and the repository tooling) and `SHA256SUMS`:
 
 ```sh
@@ -337,7 +337,7 @@ the 0.8.0 hardening convergence, although its OpenSCAP result already showed
 
 ## Project status
 
-Maintained by Younes BENMOUSSA; the current release is `0.8.0` (Debian 13
+Maintained by Younes BENMOUSSA; the current release is `0.8.1` (Debian 13
 trixie or Debian 14 forky amd64; GNOME 48 on trixie, Wayland). Known limits
 and status details are in
 [`PRESENTATION.md`](PRESENTATION.md#status-and-known-limits).
@@ -376,4 +376,4 @@ cryptographic policy; the exact values are in `roles/*/defaults/main.yml`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) records every release and the upgrade notes; the current line is `0.8.0`.
+[`CHANGELOG.md`](CHANGELOG.md) records every release and the upgrade notes; the current line is `0.8.1`.

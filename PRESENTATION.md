@@ -2,7 +2,7 @@
 
 Ansible roles that turn a freshly installed Debian 13 (trixie) or Debian 14
 (forky) amd64 machine into a GNOME desktop on Wayland, shipped as the
-collection `benmoussa.workstation`. Current release: `0.8.0` (2026-12-14).
+collection `benmoussa.workstation`. Current release: `0.8.1` (2026-12-15).
 
 ## In one paragraph
 
@@ -159,7 +159,7 @@ certification, and another site's values give another result.
 1. Install the release collection and verify the digests:
 
    ```sh
-   ansible-galaxy collection install benmoussa-workstation-0.8.0.tar.gz -p ./collections
+   ansible-galaxy collection install benmoussa-workstation-0.8.1.tar.gz -p ./collections
    sha256sum -c SHA256SUMS
    ```
 
@@ -206,7 +206,7 @@ redistributes nor relicenses them.
 
 ## Status and known limits
 
-- The current release is `0.8.0`. Only the `0.8.x` line receives security
+- The current release is `0.8.1`. Only the `0.8.x` line receives security
   fixes, on a best-effort basis.
 - External contributions are not accepted at this time, and no support,
   service level or warranty is provided.
