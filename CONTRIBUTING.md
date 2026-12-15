@@ -1,15 +1,16 @@
 # Contributing
 
 Workstation Edition is a set of Ansible roles that turn a Debian 13 (trixie)
-or Debian 14 (forky) amd64 machine into a GNOME desktop on Wayland. A change is accepted when it
-keeps that promise and passes the gate.
+or Debian 14 (forky) amd64 machine into a GNOME desktop on Wayland. A change
+is accepted when it keeps that promise and passes the gate.
 
 ## Before you write
 
 - Read `roles/README.md`: one role per concern, one catalog entry per role.
 - Keep the invariants: no account creation, NetworkManager owns the link,
   Wayland only, no site data, idempotence. `AGENTS.md` states the conventions;
-  `roles/README.md` the contracts.
+  each role's `meta/argument_specs.yml` is its contract and `roles/README.md`
+  is the catalog.
 - The human account is the site's. The product adds its desktop groups, its
   locale and the declared applications.
 
@@ -66,23 +67,21 @@ same `scripts check`/`format` on all three binaries and every module.
 
 The gate takes `all` (default), one of the contract's check names, or `self`;
 `--list` prints the check names and `--help` the usage. It writes the PASS and
-FAIL lines to `$TMPDIR/opencode/workstation/logs/gate.log` (`--log <path>`
-overrides it) and prints one verdict line. `self` proves that every mandatory
-check ran and that the executed count matches the contract.
+FAIL lines to `${TMPDIR:-/tmp}/opencode/workstation/logs/gate.log`
+(`--log <path>` overrides it) and prints one verdict line. `self` proves that
+every mandatory check ran and that the executed count matches the contract.
 
-The CI's ansible-lint floor is 26.11.0, the version it pins:
-`meta/runtime.yml` declares `requires_ansible: >=2.19.0,<2.23.0`, the range CI
-tests (2.19–2.22); older linters report an unknown version as
-`meta-runtime[unsupported-version]`, so the whole-repository `ansible-lint` is
-the check.
+The CI pins `ansible-lint` 26.11.0 and tests the collection with
+`ansible-core` 2.19 to 2.22, the range `meta/runtime.yml` declares
+(`>=2.19.0,<2.23.0`); the whole-repository `ansible-lint` is the check.
 
 The gate's `archive` check inspects the shell-built `dist/` tarball: the
 required files, the forbidden paths and the version and identity strings. The CI
 builds the tarball before the gate and refuses one that still carries
 `roles/coding_agents/`. The playbook syntax, `ansible-lint`, `yamllint`,
 `reuse lint`, `ansible-test sanity` and the `scripts check`/`format` routes run
-in the CI shell; scripts 0.7.1 refuses a Python shebang target, so the gate
-itself runs only binaries and `.scs` programs.
+in the CI shell; scripts 0.7.1 parses a Python shebang target as a `.scs`
+program and fails, so the gate itself runs only binaries and `.scs` programs.
 
 A change that touches the link, GDM, GRUB, Plymouth or the account groups is
 **not** proven by `--check`. Say what was measured, on which machine, and keep a
@@ -99,8 +98,8 @@ console path.
 ## Licence of a contribution
 
 The product is `AGPL-3.0-or-later`; the documentation is `CC-BY-SA-4.0`; the
-branding visuals and the Plymouth theme are `GPL-2.0-or-later`. By sending a
-change you agree that it is distributed under those terms.
+branding visuals and the Plymouth theme are `GPL-2.0-or-later`. Any contribution
+the maintainer accepts is distributed under those terms.
 
 ## Reporting a vulnerability
 

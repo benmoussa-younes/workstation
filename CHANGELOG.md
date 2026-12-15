@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2026-12-15
+
+### Changed
+
+- `plymouth`: the boot splash keeps the fixed emerald badge and stops rotating
+  it: `rotate_img`, `update_glow_anim`, the animation constants and counters
+  and the boot progress globals are removed, and the refresh callback is empty
+  while `Plymouth.SetRefreshFunction` stays registered so Plymouth still
+  updates the screen.
+- The README and PRESENTATION present the product without a release version,
+  versioned release asset names or a dated compliance snapshot; the gate no
+  longer requires the README to carry the current version.
+- The docs match the implementation: accurate gate, log and release notes,
+  GDM configuration path and reboot conditions, weighted OpenSCAP score
+  explanation, the Git role and screenshot licence; template rationale comments
+  are recorded in `AGENTS.md`, and the README no longer embeds stale screenshots
+  or static compliance badges.
+- `assets`: the Bitcrafts lockups, bright and mark logo exports, extra logo
+  sizes and transparent placeholder are removed; the project carries only the
+  wallpaper pair, GDM logo, GRUB image and Plymouth theme, all
+  `GPL-2.0-or-later`.
+- `hardening`: a drop-in for `smartmontools.service` sets `smartd_opts=` empty
+  (`hardening_smartd_unit_dropin_dir`, `hardening_smartd_unit_dropin`) and the
+  effective unit environment is read back, so systemd no longer warns about the
+  referenced-but-unset variable; `PRESENTATION.md` records that the `augenrules`
+  old-style watch warning is a performance advisory and `auditctl -s`
+  `failure 1` is the audit failure mode, not a failed rule.
+
 ## [0.8.0] - 2026-12-14
 
 ### Added
@@ -657,6 +685,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.8.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.1
 [0.8.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.0
 [0.7.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.7.0
 [0.6.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.6.2

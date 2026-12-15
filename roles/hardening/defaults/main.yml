@@ -71,6 +71,8 @@ hardening_system_limits_file: /etc/systemd/system.conf.d/50-workstation.conf
 
 hardening_smartd_manage: false
 hardening_smartd_conf: /etc/smartd.conf
+hardening_smartd_unit_dropin_dir: /etc/systemd/system/smartmontools.service.d
+hardening_smartd_unit_dropin: "{{ hardening_smartd_unit_dropin_dir }}/10-workstation.conf"
 
 hardening_grub_default: /etc/default/grub
 
