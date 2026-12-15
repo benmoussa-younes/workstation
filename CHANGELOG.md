@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explanation, the Git role and screenshot licence; template rationale comments
   are recorded in `AGENTS.md`, and the README no longer embeds stale screenshots
   or static compliance badges.
+- `assets`: the Bitcrafts lockups, bright and mark logo exports, extra logo
+  sizes and transparent placeholder are removed; the project carries only the
+  wallpaper pair, GDM logo, GRUB image and Plymouth theme, all
+  `GPL-2.0-or-later`.
 
 ## [0.8.0] - 2026-12-14
 

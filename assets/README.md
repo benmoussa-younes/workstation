@@ -10,15 +10,8 @@ the Plymouth password and dot images ship as PNGs only. The files live under
 |---|---|---|---|
 | `workstation-wallpaper.svg` / `workstation-wallpaper.png` | 3840×2160 | the dark-scheme desktop wallpaper (`picture-uri-dark`) | `/usr/share/backgrounds/workstation-wallpaper.png` |
 | `workstation-wallpaper-light.svg` / `workstation-wallpaper-light.png` | 3840×2160 | the light-scheme desktop wallpaper (`picture-uri`) | `/usr/share/backgrounds/workstation-wallpaper-light.png` |
-| `workstation-logo.svg` | 512×512 | the main dark-tile vector source | (not installed) |
-| `workstation-logo-64.png` | 64×64 | GDM's login logo | `/etc/gdm3/assets/logo.png` |
-| `workstation-logo-256.png`, `workstation-logo-512.png` | 256, 512 | raster exports of the main mark | (not installed) |
-| `workstation-logo-bright.svg` / `workstation-logo-bright-64.png`, `-256.png`, `-512.png` | 512, 64, 256, 512 | the flat emerald-tile variant for lighter contexts | (not installed) |
-| `workstation-mark.svg` / `workstation-mark-256.png`, `-512.png` | 512, 256, 512 | the glyph on a transparent background | (not installed) |
-| `workstation-lockup-dark.svg` / `.png` | 1200×280 | horizontal lockup for dark surfaces | (not installed) |
-| `workstation-lockup-light.svg` / `.png` | 1200×280 | horizontal lockup for light surfaces | (not installed) |
-| `workstation-grub.svg` / `workstation-grub.png` | 1920×1080 | the GRUB menu's image | `/boot/grub/workstation-grub.png` |
-| `transparent.png` | 1×1 | a neutral placeholder | (not installed) |
+| `workstation-logo.svg` / `workstation-logo-64.png` | 512×512, 64×64 | the GDM login logo and its vector source | `/etc/gdm3/assets/logo.png` |
+| `workstation-grub.svg` / `workstation-grub.png` | 1920×1080 | the GRUB menu's image and its vector source | `/boot/grub/workstation-grub.png` |
 
 GNOME uses `org.gnome.desktop.background picture-uri` for the light scheme and
 `picture-uri-dark` for the dark scheme; `dconf` declares both, and the theme's
