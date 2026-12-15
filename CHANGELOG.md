@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sizes and transparent placeholder are removed; the project carries only the
   wallpaper pair, GDM logo, GRUB image and Plymouth theme, all
   `GPL-2.0-or-later`.
+- `hardening`: a drop-in for `smartmontools.service` sets `smartd_opts=` empty
+  (`hardening_smartd_unit_dropin_dir`, `hardening_smartd_unit_dropin`) and the
+  effective unit environment is read back, so systemd no longer warns about the
+  referenced-but-unset variable; `PRESENTATION.md` records that the `augenrules`
+  old-style watch warning is a performance advisory and `auditctl -s`
+  `failure 1` is the audit failure mode, not a failed rule.
 
 ## [0.8.0] - 2026-12-14
 

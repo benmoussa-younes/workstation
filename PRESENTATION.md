@@ -227,6 +227,9 @@ redistributes nor relicenses them.
 - The SSH client drop-in leaves root, and an account with no session, without
   an agent.
 - A `--check` run proves nothing about GDM, GRUB or Plymouth.
+- `augenrules` reports `Old style watch rules are slower` for the declared
+  `-w` audit rules; it is a performance advisory, not a failure. `failure 1`
+  from `auditctl -s` is the audit failure mode, not a failed rule.
 
 ## Maintainer
 
