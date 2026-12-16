@@ -8,7 +8,7 @@
 # `Pin-Priority: -1` puts a version below "never", so apt answers "no installable
 # version" instead of resolving the package. A `dpkg -i` still works for the root
 # operator: this is a refusal, not a jail.
-{% for package in common_refused_packages %}
+{% for package in common_refused_packages_effective %}
 Package: {{ package }}
 Pin: version *
 Pin-Priority: -1
