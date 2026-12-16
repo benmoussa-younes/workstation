@@ -22,7 +22,7 @@ locale. GNOME on Wayland is the only desktop it ships.
   with a static address you declare, a resolver that always has an upstream, and
   a Wi-Fi key stored derived from the passphrase, never in clear.
 - **An identity and a boot experience**: the product's name in os-release and on
-  the login banner, the Verdant Signal wallpaper, GDM's logo, the GRUB menu — with its
+  the login banner, the BitCrafts wallpaper, GDM's logo, the GRUB menu — with its
   product title (`hardening_grub_title`) — and a Plymouth theme that also asks
   for the LUKS passphrase.
 - **A declared application set**: Ptyxis, Firefox from Mozilla, LibreOffice,
@@ -261,7 +261,7 @@ sed -i 's|/usr/share/plymouth/themes/workstation|/usr/share/plymouth/themes/acme
 
 The images the script loads are yours. The Workstation script and manifest
 derive from Debian's `softwaves` and are `GPL-2.0-or-later`, so a fork that
-starts from them keeps that licence; the Verdant Signal images are new work
+starts from them keeps that licence; the BitCrafts images are new work
 under the same `GPL-2.0-or-later`.
 
 ## Architecture

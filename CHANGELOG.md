@@ -46,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `branding`: the default visual set uses the Verdant Signal flat marks and the
+- `branding`: the default visual set uses the BitCrafts flat marks and the
   branded dark and light wave wallpapers; `branding_wallpaper_light_source`
   installs the light-scheme wallpaper beside the dark-scheme one, GRUB and
   Plymouth carry the new mark and background, Plymouth keeps the default mark,
