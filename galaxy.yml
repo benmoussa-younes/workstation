@@ -3,7 +3,7 @@
 # mismatch, and the release workflow checks it against the pushed tag.
 namespace: benmoussa
 name: workstation
-version: "0.8.1"
+version: "0.8.2"
 readme: README.md
 authors:
   - Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
