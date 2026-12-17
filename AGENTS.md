@@ -101,6 +101,7 @@ contract named in `contract.scs` and the exact `Gate profile:` line above.
 
 - One branch per task, `work/<slug>`; one concern per commit; English,
   imperative subject; the body says why.
+- Delegated under the skill gates: branch push, auto-merge after a fresh review bound to the head sha with all checks green, signed-tag release and pending-deployment approval per `OWNER.md`; any missing precondition stops for the owner.
 - Commits and tags are GPG-signed. CI runs the gate on every pull request; a red
   gate blocks the merge. A release is the maintainer's decision: pushing a
   signed `v<version>` tag triggers the release workflow.
