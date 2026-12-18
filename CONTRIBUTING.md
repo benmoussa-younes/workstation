@@ -8,7 +8,7 @@ is accepted when it keeps that promise and passes the gate.
 
 - Read `roles/README.md`: one role per concern, one catalog entry per role.
 - Keep the invariants: no account creation, NetworkManager owns the link,
-  Wayland only, no site data, idempotence. `AGENTS.md` states the conventions;
+  Wayland only, no site data, idempotence. the gate states the conventions;
   each role's `meta/argument_specs.yml` is its contract and `roles/README.md`
   is the catalog.
 - The human account is the site's. The product adds its desktop groups, its
