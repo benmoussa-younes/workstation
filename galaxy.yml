@@ -1,6 +1,4 @@
 ---
-# The collection contract. `version` must equal VERSION: the gate refuses a
-# mismatch, and the release workflow checks it against the pushed tag.
 namespace: benmoussa
 name: workstation
 version: "0.8.2"
@@ -31,10 +29,6 @@ homepage: https://bit-crafts.com/projets/workstation/
 repository: https://github.com/benmoussa-younes/workstation
 documentation: https://github.com/benmoussa-younes/workstation#readme
 
-# What a collection consumer must not receive: the repository tooling, the
-# example inventory (a collection never carries an inventory), the CI and the
-# development configuration. The brand assets ARE included: the `branding` and
-# `plymouth` roles read them from the collection root.
 build_ignore:
   - .git
   - .git/**
@@ -62,8 +56,6 @@ build_ignore:
   - .idea/**
   - docs
   - docs/**
-  - AGENTS.md
-  - "**/AGENTS.md"
   - CONTRIBUTING.md
   - SECURITY.md
   - PRESENTATION.md
