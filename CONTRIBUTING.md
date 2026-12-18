@@ -71,7 +71,7 @@ FAIL lines to `${TMPDIR:-/tmp}/opencode/workstation/logs/gate.log`
 (`--log <path>` overrides it) and prints one verdict line. `self` proves that
 every mandatory check ran and that the executed count matches the contract.
 
-The CI pins `ansible-lint` 26.11.0 and tests the collection with
+The CI pins `ansible-lint` 26.11.1 and tests the collection with
 `ansible-core` 2.19 to 2.22, the range `meta/runtime.yml` declares
 (`>=2.19.0,<2.23.0`); the whole-repository `ansible-lint` is the check.
 
