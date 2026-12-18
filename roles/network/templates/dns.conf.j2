@@ -11,7 +11,7 @@
 [main]
 dns={{ network_manager_dns }}
 #
-# The connectivity check is a network request from the desktop stack. AGENTS.md
+# The connectivity check is a network request from the desktop stack. The role
 # forbids one: `none` keeps Debian's default, and every link state is what the
 # kernel and the access point report, not a verdict from a third party.
 {% if network_connectivity_check == 'debian' %}

@@ -20,10 +20,6 @@ public function check_version(root: path) -> list<string> {
     for problem in support.note(changelog.contains("## [" + version + "]"), "CHANGELOG entry", "no `## [{version}]` heading") {
         result.append(problem)
     }
-    let agents = support.read_text(root, "AGENTS.md")
-    for problem in support.note(agents.contains("version `" + version + "`"), "AGENTS version", "AGENTS.md does not name version {version}") {
-        result.append(problem)
-    }
     return result
 }
 
@@ -85,7 +81,6 @@ public function check_archive(root: path) -> list<string> {
                 ".opencode/",
                 "inventories/",
                 "roles/coding_agents/",
-                "AGENTS.md",
                 "CONTRIBUTING.md",
                 "SECURITY.md"
             ]

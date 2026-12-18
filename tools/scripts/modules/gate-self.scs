@@ -4,14 +4,8 @@ import "./contract.scs" as contract
 import "./report.scs" as support
 
 public function check(root: path, executed: list<string>) -> list<string> {
-    let profile = contract.profile()
     let mandatory = contract.mandatory()
-    let agents = support.read_text(root, "AGENTS.md")
     let mutable result: list<string> = []
-    let declared = "Gate profile: " + profile + " (" + mandatory.join(", ") + ")"
-    for problem in support.note(agents.contains(declared), "gate profile", "AGENTS.md does not declare `{declared}`") {
-        result.append(problem)
-    }
     let mutable names = executed
     names.append("self")
     let mutable seen: list<string> = []

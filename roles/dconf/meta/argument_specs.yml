@@ -88,7 +88,7 @@ argument_specs:
         required: false
         description: >-
           The GNOME accent colour (`green`). GNOME accepts named colours only;
-          `green` is the nearest named colour to BitCrafts' emerald.
+          `green` is the nearest named colour to the emerald accent.
       dconf_gtk_theme:
         type: str
         required: false
