@@ -4,15 +4,15 @@
 
 | Version | Supported |
 |---|---|
-| 0.8.x | yes |
+| 0.9.x | yes |
 | older | no |
 
-Only the current `0.8.x` release is supported; a later release replaces it.
+Only the current `0.9.x` release is supported; a later release replaces it.
 Debian 13 (trixie) and Debian 14 (forky) amd64 are the supported bases; the
 site declares which suite each machine runs in `identity_debian_suite`, and the
 play refuses a machine whose release marker names another suite.
 
-Security fixes are considered on a **best-effort** basis for the current 0.8.x
+Security fixes are considered on a **best-effort** basis for the current 0.9.x
 tree. There is no long-term support branch, support contract, response-time
 guarantee or warranty, express or implied. The product is distributed under
 **AGPL-3.0-or-later**, the documentation under **CC-BY-SA-4.0** and the
@@ -69,6 +69,8 @@ Out of scope:
 - It does not store a secret outside the site vault and the root-only files the
   roles create.
 - It does not install a Flatpak by default.
+- It does not relay mail: Exim is configured for local delivery only on
+  loopback, with reports addressed to local root or the validated local alias.
 
 ## Hardening baseline
 
@@ -78,7 +80,12 @@ The product declares:
 - sshd hardened, with a declared password and lockout policy;
 - sysctl, module, auditd and resource-limit hardening;
 - NetworkManager owning the link, with the Wi-Fi keyfile root-only;
-- a Wayland-only session, with GDM's policy in `/etc/gdm3/daemon.conf`.
+- local-only Exim mail, fail2ban over the product firewall, and a scoped AIDE
+  integrity check with local-root change and error mail;
+- pinned default released apps installed only from their GitHub release assets
+  with `SHA256SUMS` verification;
+- a Wayland-only session, with Greetings as the login manager in
+  `/etc/benmoussa/greetings/config.json`.
 
 The exact values are in `roles/*/defaults/main.yml`, each role's
 `meta/argument_specs.yml` and `roles/README.md`.

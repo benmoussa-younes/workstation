@@ -43,8 +43,8 @@ the code.
 3. **No site data.** No address, host name, domain, SSID, secret or customer
    name. The example inventory carries documentation values only.
 4. **A second run that changes nothing.** Idempotence is a gate, not a goal.
-5. **A console proof for the graphical layer.** GDM, GRUB and Plymouth are not
-   proved by `--check`.
+5. **A console proof for the graphical layer.** Greetings, GRUB and Plymouth
+   are not proved by `--check`.
 
 ## Build and test
 
@@ -83,8 +83,8 @@ builds the tarball before the gate and refuses one that still carries
 in the CI shell; scripts 0.7.1 parses a Python shebang target as a `.scs`
 program and fails, so the gate itself runs only binaries and `.scs` programs.
 
-A change that touches the link, GDM, GRUB, Plymouth or the account groups is
-**not** proven by `--check`. Say what was measured, on which machine, and keep a
+A change that touches the link, Greetings, GRUB, Plymouth or the account
+groups is **not** proven by `--check`. Say what was measured, on which machine, and keep a
 console path.
 
 ## Commits

@@ -4,11 +4,12 @@ Ansible roles that turn a Debian 13 (trixie) or Debian 14 (forky) amd64 machine 
 
 ## Why
 
-- A GNOME desktop on Wayland from Debian's own packages: the shell, GDM, PipeWire, the fonts and the declared applications.
+- A GNOME desktop on Wayland from Debian's own packages: the shell, Greetings as the login manager, PipeWire, the fonts and the declared applications, including LibreOffice's GTK backends and workstation language pack.
+- Default released apps installed from their pinned GitHub release assets with `SHA256SUMS` verification: scripts, identity, vpn-manager, mailbell, diagnostics and greetings.
 - NetworkManager owns the wired or Wi-Fi link, with a static address you declare, a resolver with an upstream, and a Wi-Fi key derived from the passphrase.
-- An identity and boot experience: the product name in os-release and on the login banner, the wallpaper, GDM's logo, the GRUB menu and a Plymouth theme that also asks for the LUKS passphrase.
-- Developer tools on demand: the `scripts` interpreter from its public release, the .NET 10 SDK via `developer_dotnet_enabled`, VSCodium and the rest via `developer_tools`.
-- A security baseline: nftables input default-deny with SSH restricted to your sources, hardened sshd and SSH client, a password and lockout policy, kernel and audit hardening, and hibernation disabled by default.
+- An identity and boot experience: the product name in os-release and on the login banner, the wallpaper, Greetings' login branding, the GRUB menu and a Plymouth theme that also asks for the LUKS passphrase.
+- Developer tools on demand: the .NET 10 SDK via `developer_dotnet_enabled`, VSCodium and the rest via `developer_tools`.
+- A security baseline: nftables input default-deny with SSH restricted to your sources, hardened sshd and SSH client, a password and lockout policy, kernel and audit hardening, fail2ban, local-only Exim mail, a scoped AIDE integrity check, and hibernation disabled by default.
 - No tray and no shell extension by decision: an application must work without a tray.
 - One role per concern, each with its `meta/argument_specs.yml` contract; shipped as the collection `benmoussa.workstation`.
 
@@ -20,7 +21,7 @@ Prerequisites:
 - `ansible-core` 2.19 or later, before 2.23; a forky target needs 2.20 or later.
 - An existing human account named by `workstation_user`; the product does not create it.
 - A privilege-escalation password (`--ask-become-pass`); the human account's public key already in `authorized_keys`.
-- Network access to `packages.mozilla.org`, plus the vendor hosts for the selected developer tools.
+- Network access to `packages.mozilla.org`, GitHub release downloads for the default apps, plus the vendor hosts for the selected developer tools.
 
 Verify the checksums and install the collection tarball:
 
@@ -38,7 +39,7 @@ ansible-playbook -i inventories/acme/hosts.yml benmoussa.workstation.site \
   --limit workstation --ask-become-pass
 ```
 
-The site may also import `benmoussa.workstation.site` from its own playbook. The play's host is `{{ target | default('all') }}`, so pass `--limit` or `-e target=<pattern>`. The first converge restarts GDM; run it over SSH, never from the session it may restart, and keep the console within reach. `--check --diff` is a forecast, not proof.
+The site may also import `benmoussa.workstation.site` from its own playbook. The play's host is `{{ target | default('all') }}`, so pass `--limit` or `-e target=<pattern>`. The first converge retires GDM and starts Greetings; run it over SSH, never from the session it may replace, and keep the console within reach. `--check --diff` is a forecast, not proof.
 
 ## Help
 

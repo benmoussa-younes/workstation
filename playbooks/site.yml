@@ -193,7 +193,7 @@
 
     - name: The machine reboots into the declared network
       ansible.builtin.command:
-        cmd: systemctl reboot
+        argv: [/usr/bin/systemctl, reboot]
       async: 1
       poll: 0
       changed_when: true
