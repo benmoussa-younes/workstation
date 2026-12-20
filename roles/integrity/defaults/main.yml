@@ -18,7 +18,6 @@ integrity_paths:
   - path: "/etc/systemd/system/serial-getty@ttyS0.service.d/10-workstation-autologin.conf"
     optional: true
   - { path: /etc/modprobe.d/60-hardening.conf }
-  - { path: /var/log/sudo.log, optional: true }
   - { path: "/etc/sysctl.d/50-performance.conf" }
   - { path: "/etc/sysctl.d/51-performance-network.conf" }
   - { path: "/etc/tmpfiles.d/50-performance.conf" }
