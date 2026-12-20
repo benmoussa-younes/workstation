@@ -61,7 +61,7 @@
   ansible.builtin.meta: flush_handlers
 
 - name: The kernel performance paranoia is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: /usr/sbin/sysctl -n kernel.perf_event_paranoid
   register: hardening_perf_event_paranoid_state
   changed_when: false
@@ -175,7 +175,27 @@
     - { key: max_log_file, value: "{{ hardening_audit_max_log_file }}" }
     - { key: num_logs, value: "{{ hardening_audit_num_logs }}" }
     - { key: max_log_file_action, value: "{{ hardening_audit_max_log_file_action }}" }
+    - { key: space_left_action, value: "{{ hardening_audit_space_left_action }}" }
+    - { key: action_mail_acct, value: "{{ hardening_audit_action_mail_acct }}" }
   notify: Restart auditd
+
+- name: The auditd configuration is read back
+  ansible.builtin.slurp:
+    src: "{{ hardening_audit_conf }}"
+  register: hardening_audit_conf_read
+  when: not ansible_check_mode
+
+- name: The auditd bound and low-space mail settings are in place
+  vars:
+    hardening_audit_conf_lines: "{{ (hardening_audit_conf_read.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    that:
+      - "('space_left_action = ' ~ hardening_audit_space_left_action) in hardening_audit_conf_lines"
+      - "('action_mail_acct = ' ~ hardening_audit_action_mail_acct) in hardening_audit_conf_lines"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ hardening_audit_conf }} does not carry the
+      declared auditd capacity-mail settings.
+  when: not ansible_check_mode
 
 - name: The audit rules and settings are applied now
   ansible.builtin.meta: flush_handlers
@@ -188,7 +208,7 @@
   failed_when: false
 
 - name: Unprivileged user namespaces are confined
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: "{{ hardening_userns_tool }} {{ hardening_userns_profile }}"
   when: hardening_userns_complain.stdout | int > 0
   changed_when: true
@@ -233,7 +253,7 @@
   notify: Update grub
 
 - name: The declared GRUB password hash is computed
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     argv:
       - /usr/bin/python3
       - -c
@@ -275,7 +295,7 @@
   ansible.builtin.meta: flush_handlers
 
 - name: The boot menu title is read back
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: grep -c GNU/Linux /boot/grub/grub.cfg
   register: hardening_boot_menu
   changed_when: false
@@ -299,7 +319,7 @@
   when: not ansible_check_mode
 
 - name: The boot menu password is read back
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     argv:
       - grep
       - -c
@@ -328,7 +348,7 @@
     - hardening_grub_password | length > 0
 
 - name: The unrestricted boot entries are read back
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     argv:
       - grep
       - -c
@@ -433,8 +453,12 @@
   notify: Reload systemd
 
 - name: The /tmp mount is remounted without execution
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: mount -o remount,nosuid,nodev,noexec /tmp
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/mount
+      - -o
+      - remount,nosuid,nodev,noexec
+      - /tmp
   when:
     - hardening_tmp_target.stdout == '/tmp'
     - "'noexec' not in hardening_tmp_mount.stdout"
@@ -447,8 +471,12 @@
   changed_when: false
 
 - name: /dev/shm is not executable
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: mount -o remount,nosuid,nodev,noexec /dev/shm
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/mount
+      - -o
+      - remount,nosuid,nodev,noexec
+      - /dev/shm
   when: "'noexec' not in hardening_shm_opts.stdout"
   changed_when: true
 
@@ -630,8 +658,6 @@
 - name: The console autologin is rendered
   ansible.builtin.copy:
     content: |
-      # Managed by Ansible; do not edit.
-      # SPDX-License-Identifier: AGPL-3.0-or-later
       [Service]
       ExecStart=
       ExecStart=-/sbin/agetty --autologin root --login-options '-' --keep-baud 115200,57600,38400,9600 %I $TERM
