@@ -28,6 +28,14 @@ argument_specs:
           The product-owned paths, as `{path, optional}`. An optional path is a
           valid absence (GRUB's keymap when the layout is empty, the one-time
           password marker); a required path that is missing fails the role.
+          The baseline excludes mutable runtime logs (`/var/log/sudo.log`), CUPS
+          runtime printer state (`/etc/cups/printers.conf`), generated boot
+          images/menus, the AIDE database (`/var/lib/aide/aide.db`), the
+          manifest itself, vendor and cache trees, the `/etc/default/locale`
+          symlink (its target `/etc/locale.conf` is listed), and site-owned
+          package sources (`/etc/apt/sources.list` edited only by the opt-in
+          gaming role); a site declares its own paths through
+          `integrity_aide_extra_paths`.
       integrity_manifest_file:
         type: str
         required: false

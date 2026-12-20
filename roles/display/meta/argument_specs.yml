@@ -10,6 +10,10 @@ argument_specs:
         back, retires gdm3, enables and starts greetingsd and
         greetings-console, resolves display-manager.service through the
         Greetings unit alias, and reads the seat and default target back.
+        Rollback: reinstall gdm3, restore display-manager.service to
+        gdm.service, enable gdm.service and disable or remove Greetings; the
+        Greetings package restores the alias on removal only when another
+        display manager is installed.
     author: Younes BENMOUSSA
     options:
       display_greetings_package:

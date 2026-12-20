@@ -39,15 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/etc/benmoussa/greetings/config.json`, retires `gdm3`, resolves
   `display-manager.service` through the Greetings unit alias, and reads the
   seat back.
+### Changed
+
 - `docs`: the Verdant Signal palette name is removed from names and
   documentation.
 - The legacy brand wording is retired from documentation and role metadata;
   the owner copyright and contact domain remain.
 - The release workflow's publishing job requires the protected `release`
   environment.
-
-### Changed
-
 - `branding` installs the product badge for Greetings at
   `/usr/share/benmoussa/greetings/workstation-logo.png` instead of the GDM logo.
 - `gnome` drops `gdm3` from its declared package set.
