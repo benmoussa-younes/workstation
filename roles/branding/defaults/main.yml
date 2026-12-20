@@ -1,5 +1,4 @@
 ---
-
 branding_asset_dir: "{{ role_path }}/../../assets/branding"
 
 branding_wallpaper_source: "{{ branding_asset_dir }}/workstation-wallpaper.png"
@@ -9,8 +8,8 @@ branding_wallpaper_light_source: "{{ branding_asset_dir }}/workstation-wallpaper
 branding_wallpaper_light: /usr/share/backgrounds/workstation-wallpaper-light.png
 
 branding_logo_source: "{{ branding_asset_dir }}/workstation-logo-64.png"
-branding_gdm_logo_dir: /etc/gdm3/assets
-branding_gdm_logo: /etc/gdm3/assets/logo.png
+branding_greetings_badge_dir: /usr/share/benmoussa/greetings
+branding_greetings_badge: "{{ branding_greetings_badge_dir }}/workstation-logo.png"
 
 branding_grub_image_source: "{{ branding_asset_dir }}/workstation-grub.png"
 branding_grub_image_dir: /boot/grub

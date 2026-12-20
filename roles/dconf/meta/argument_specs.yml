@@ -11,8 +11,9 @@ argument_specs:
         the favorites stay the account's), compiles the database through a
         handler, then reads every declared value back from the compiled database
         through the profile a session uses. It also refuses a lock file it does
-        not declare, and proves the idle delay is not locked. GDM's logo is NOT
-        declared here: it is a greeter key owned by the `display` role.
+        not declare, and proves the idle delay is not locked. The login
+        manager's branding is NOT declared here: it is owned by the `display`
+        and `branding` roles.
     author: Younes BENMOUSSA
     options:
       dconf_package:

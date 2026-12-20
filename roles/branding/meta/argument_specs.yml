@@ -4,10 +4,10 @@ argument_specs:
     short_description: The product's visuals, applied.
     description:
       - >-
-        Installs this product's wallpaper, GDM logo and GRUB image from its own
-        `assets/`, and points the boot menu at the image. The dconf keys that
-        SELECT the wallpaper belong to the `dconf` role; this role owns the
-        files they name.
+        Installs this product's wallpaper, Greetings badge and GRUB image from
+        its own `assets/`, and points the boot menu at the image. The dconf
+        keys that SELECT the wallpaper belong to the `dconf` role; this role
+        owns the files they name.
     author: Younes BENMOUSSA
     options:
       branding_asset_dir:
@@ -37,15 +37,15 @@ argument_specs:
       branding_logo_source:
         type: str
         required: false
-        description: The mark as shipped, used for GDM's logo.
-      branding_gdm_logo_dir:
+        description: The mark as shipped, used for Greetings' badge.
+      branding_greetings_badge_dir:
         type: str
         required: false
-        description: The directory GDM reads its own assets from.
-      branding_gdm_logo:
+        description: The Greetings asset directory.
+      branding_greetings_badge:
         type: str
         required: false
-        description: GDM's logo as installed.
+        description: The product badge installed for Greetings.
       branding_grub_image_source:
         type: str
         required: false

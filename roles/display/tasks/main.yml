@@ -1,238 +1,221 @@
 ---
+- name: The Greetings package state is read
+  ansible.builtin.command:
+    argv: [/usr/bin/dpkg-query, -W, "-f=${Status}|${Version}", "{{ display_greetings_package }}"]
+  register: display_greetings_state
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: The Greetings package files are listed
+  ansible.builtin.command:
+    argv: [/usr/bin/dpkg-query, -L, "{{ display_greetings_package }}"]
+  register: display_greetings_files
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Greetings is installed with the benmoussa paths
+  ansible.builtin.assert:
+    that:
+      - display_greetings_state.rc == 0
+      - display_greetings_state.stdout | trim == ('install ok installed|' ~ display_greetings_version)
+      - display_greetings_config_file in display_greetings_files.stdout_lines
+      - display_greetings_daemon_binary in display_greetings_files.stdout_lines
+    fail_msg: >-
+      {{ inventory_hostname }}: greetings must be {{ display_greetings_version }}
+      and install {{ display_greetings_config_file }} and
+      {{ display_greetings_daemon_binary }}; found
+      {{ display_greetings_state.stdout | default('missing') }}. Converge the
+      apps role with the pinned release.
+  when: not ansible_check_mode
 
 - name: Another display manager does not own the seat
   ansible.builtin.command:
-    cmd: dpkg-query -W -f='${db:Status-Status}' {{ item }}
-  loop:
-    - lightdm
-    - sddm
-    - greetd
-    - lxdm
-    - xdm
+    argv: [/usr/bin/dpkg-query, -W, "-f=${db:Status-Status}", "{{ item }}"]
+  loop: "{{ display_greetings_other_managers }}"
   register: display_other_managers
   changed_when: false
   failed_when: false
+  check_mode: false
 
-- name: No second display manager is installed
+- name: No competing display manager is installed
   ansible.builtin.assert:
     that:
-      - display_other_managers.results | selectattr('stdout', 'equalto', 'installed') | list | length == 0
+      - >-
+        display_other_managers.results
+        | selectattr('stdout', 'equalto', 'installed') | list | length == 0
     fail_msg: >-
       {{ inventory_hostname }} carries another display manager
-      ({{ display_other_managers.results | selectattr('stdout', 'equalto', 'installed')
-          | map(attribute='item') | list }}). This product's seat belongs to GDM;
-      two managers take turns on `display-manager.service`.
+      ({{ display_other_managers.results
+          | selectattr('stdout', 'equalto', 'installed')
+          | map(attribute='item') | list }}). This product's seat belongs to
+      Greetings; two managers take turns on `{{ display_greetings_alias }}`.
 
-- name: GDM is installed
-  ansible.builtin.apt:
-    name: "{{ display_manager_package }}"
-    state: present
-    cache_valid_time: 3600
-
-- name: The display manager configuration directory exists
+- name: The Greetings configuration directory exists
   ansible.builtin.file:
-    path: "{{ display_manager_config_dir }}"
+    path: "{{ display_greetings_config_dir }}"
     state: directory
     owner: root
     group: root
     mode: "0755"
 
-- name: The session type is declared where GDM reads it
-  ansible.builtin.lineinfile:
-    path: "{{ display_manager_config }}"
-    regexp: '^\s*WaylandEnable\s*='
-    line: 'WaylandEnable=true'
-    insertafter: '^\[daemon\]'
-    create: true
+- name: The Greetings branding configuration is declared
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "{{ display_greetings_config_file }}"
     owner: root
     group: root
     mode: "0644"
-  notify: Restart GDM
+  register: display_greetings_config_declared
+  notify: Restart Greetings
 
-- name: A session drop-in GDM never read is withdrawn
-  ansible.builtin.file:
-    path: "{{ display_manager_config_dir }}/00-workstation-session.conf"
+- name: The GDM package is retired
+  ansible.builtin.apt:
+    name: "{{ display_greetings_retired_manager_package }}"
     state: absent
-  notify: Restart GDM
-
-- name: The session declaration is read back
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: grep -E '^WaylandEnable=true$' {{ display_manager_config }}
-  register: display_session_declared
-  changed_when: false
-  failed_when: false
+    purge: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  register: display_gdm_retired
   when: not ansible_check_mode
+  notify: Reload systemd
 
-- name: GDM declares the Wayland session
-  ansible.builtin.assert:
-    that:
-      - display_session_declared.rc == 0
-    fail_msg: >-
-      {{ inventory_hostname }}: `{{ display_manager_config }}` does not carry
-      `WaylandEnable=true`. Read the file; the session type is the one key GDM
-      actually reads.
-  when: not ansible_check_mode
-
-- name: The display manager configuration is read
+- name: The display manager alias is inspected
   ansible.builtin.stat:
-    path: "{{ display_manager_config }}"
-  register: display_manager_config_state
-  when: ansible_check_mode
+    path: "/etc/systemd/system/{{ display_greetings_alias }}"
+    follow: false
+  register: display_alias_file
+  when: not ansible_check_mode
 
-- name: The autologin is declared in the file GDM reads
-  ansible.builtin.lineinfile:
-    path: "{{ display_manager_config }}"
-    regexp: "^#?\\s*{{ item.key }}"
-    line: "{{ item.key }}={{ item.value }}"
-  loop:
-    - { key: AutomaticLoginEnable, value: "true" }
-    - { key: AutomaticLogin, value: "{{ display_manager_autologin_user }}" }
+- name: The display manager alias is restored from the Greetings unit
+  ansible.builtin.command:
+    argv: [systemctl, reenable, "{{ display_greetings_service }}"]
   when:
-    - display_manager_autologin | bool
-    - not ansible_check_mode or display_manager_config_state.stat.exists
-  notify: Restart GDM
+    - not ansible_check_mode
+    - >-
+      (not display_alias_file.stat.exists | default(false))
+      or ((display_alias_file.stat.lnk_source | default('')) != display_greetings_unit_path)
+  changed_when: true
 
-- name: An autologin the site no longer wants is withdrawn from daemon.conf
-  ansible.builtin.lineinfile:
-    path: "{{ display_manager_config }}"
-    regexp: "^#?\\s*{{ item.key }}"
-    line: "{{ item.key }}="
-  loop:
-    - { key: AutomaticLoginEnable }
-    - { key: AutomaticLogin }
-  when:
-    - not display_manager_autologin | bool
-    - not ansible_check_mode or display_manager_config_state.stat.exists
-  notify: Restart GDM
-
-- name: The inert autologin drop-in is absent
-  ansible.builtin.file:
-    path: "{{ display_manager_config_dir }}/90-workstation-autologin.conf"
-    state: absent
-  notify: Restart GDM
-
-- name: GDM is enabled and started through its own unit
+- name: Greetings is enabled and started through its own unit
   ansible.builtin.systemd_service:
-    name: "{{ display_manager_service }}"
+    name: "{{ display_greetings_service }}"
     enabled: true
     state: started
   when: not ansible_check_mode
 
-- name: GDM's own logo is declared
-  ansible.builtin.lineinfile:
-    path: "{{ display_manager_greeter_defaults }}"
-    regexp: '^logo=.*$'
-    line: "logo='{{ display_manager_logo }}'"
-    insertafter: '^\[org/gnome/login-screen\]'
-    create: true
-    owner: root
-    group: root
-    mode: "0644"
-  register: display_greeter_logo
-
-- name: GDM's background is declared
-  ansible.builtin.blockinfile:
-    path: "{{ display_manager_greeter_defaults }}"
-    marker: "# {mark} ANSIBLE MANAGED: Workstation greeter background"
-    block: |
-      [org/gnome/desktop/background]
-      picture-uri='file://{{ display_manager_wallpaper }}'
-      picture-uri-dark='file://{{ display_manager_wallpaper }}'
-      picture-options='zoom'
-      color-shading-type='solid'
-      primary-color='{{ display_manager_background_color }}'
-      secondary-color='{{ display_manager_background_color }}'
-    owner: root
-    group: root
-    mode: "0644"
-    create: true
-  register: display_greeter_background
-
-- name: The greeter database is compiled when a setting changed
+- name: The Greetings console unit is enabled
   ansible.builtin.systemd_service:
-    name: "{{ display_manager_service }}"
-    state: reloaded
-  when:
-    - not ansible_check_mode
-    - display_greeter_logo is changed or display_greeter_background is changed
+    name: "{{ display_greetings_console_service }}"
+    enabled: true
+  when: not ansible_check_mode
 
-- name: The greeter's compiled settings are read
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: dconf read {{ item }}
-  environment:
-    DCONF_PROFILE: "{{ display_manager_greeter_profile }}"
-  loop:
-    - /org/gnome/login-screen/logo
-    - /org/gnome/desktop/background/picture-uri
-  register: display_greeter_compiled
+- name: The Greetings handlers are applied
+  ansible.builtin.meta: flush_handlers
+
+- name: The Greetings configuration is read back
+  ansible.builtin.slurp:
+    src: "{{ display_greetings_config_file }}"
+  register: display_greetings_config_read
+  when: not ansible_check_mode
+
+- name: The Greetings configuration matches the branding
+  vars:
+    display_greetings_read: "{{ display_greetings_config_read.content | b64decode | from_json }}"
+  ansible.builtin.assert:
+    that:
+      - display_greetings_read.title == display_greetings_title
+      - display_greetings_read.backgroundPath == display_greetings_background
+      - display_greetings_read.logoPath == display_greetings_logo
+      - display_greetings_read.accentColor == display_greetings_accent_color
+      - display_greetings_read.textColor == display_greetings_text_color
+      - display_greetings_read.footer == display_greetings_footer
+      - display_greetings_read.badgePath == display_greetings_badge
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ display_greetings_config_file }} does not
+      match the declared Greetings branding.
+  when: not ansible_check_mode
+
+- name: The Greetings service state is read
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ display_greetings_service }}"]
+  register: display_greetings_active
   changed_when: false
+  check_mode: false
   failed_when: false
   when: not ansible_check_mode
 
-- name: The greeter shows the product's mark and wallpaper
-  ansible.builtin.assert:
-    that:
-      - >-
-        (display_greeter_compiled.results[0].stdout | trim)
-        == "'" ~ display_manager_logo ~ "'"
-      - >-
-        (display_greeter_compiled.results[1].stdout | trim)
-        == "'file://" ~ display_manager_wallpaper ~ "'"
-    fail_msg: >-
-      {{ inventory_hostname }}: the greeter profile
-      `{{ display_manager_greeter_profile }}` answers
-      `{{ display_greeter_compiled.results[0].stdout | trim }}` and
-      `{{ display_greeter_compiled.results[1].stdout | trim }}`, not the
-      product's logo and wallpaper. The profile reads
-      /var/lib/gdm3/greeter-dconf-defaults, which GDM compiles from
-      /usr/share/gdm/dconf when it reloads; check that the packaged
-      `90-debian-settings` symlink still points at
-      {{ display_manager_greeter_defaults }}.
+- name: The Greetings service enablement is read
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ display_greetings_service }}"]
+  register: display_greetings_enabled
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: The Greetings console service enablement is read
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ display_greetings_console_service }}"]
+  register: display_greetings_console_enabled
+  changed_when: false
+  check_mode: false
+  failed_when: false
   when: not ansible_check_mode
 
 - name: The display seat is read back
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: systemctl show -p Id -p ActiveState {{ display_manager_alias }}
+  ansible.builtin.command:
+    argv: [systemctl, show, -p, Id, "{{ display_greetings_alias }}"]
   register: display_alias_state
   changed_when: false
+  failed_when: false
+  check_mode: false
   when: not ansible_check_mode
 
-- name: The seat belongs to GDM
-  ansible.builtin.assert:
-    that:
-      - "'Id=' ~ display_manager_service in display_alias_state.stdout"
-      - "'ActiveState=' in display_alias_state.stdout"
-    fail_msg: >-
-      {{ inventory_hostname }}: `{{ display_manager_alias }}` does not resolve
-      to {{ display_manager_service }}. Read back:
-      {{ display_alias_state.stdout }}. GDM's own package creates the alias; do
-      not create it by hand.
-  when: not ansible_check_mode
-
-- name: The display manager is running
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: systemctl is-active {{ display_manager_alias }}
-  register: display_active
+- name: The display manager alias target is read back
+  ansible.builtin.command:
+    argv: [readlink, -f, "/etc/systemd/system/{{ display_greetings_alias }}"]
+  register: display_alias_target
   changed_when: false
   failed_when: false
+  check_mode: false
   when: not ansible_check_mode
 
-- name: GDM is active
+- name: The retired GDM package state is read
+  ansible.builtin.command:
+    argv: [/usr/bin/dpkg-query, -W, "-f=${db:Status-Status}", "{{ display_greetings_retired_manager_package }}"]
+  register: display_gdm_state
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Greetings owns the seat and GDM is retired
   ansible.builtin.assert:
     that:
-      - display_active.stdout | trim == 'active'
+      - display_greetings_active.stdout | trim == 'active'
+      - display_greetings_enabled.stdout | trim == 'enabled'
+      - display_greetings_console_enabled.stdout | trim == 'enabled'
+      - "'Id=' ~ display_greetings_service in display_alias_state.stdout"
+      - display_alias_target.stdout | trim == display_greetings_unit_path
+      - display_gdm_state.rc != 0 or (display_gdm_state.stdout | trim) != 'installed'
     fail_msg: >-
-      {{ inventory_hostname }}: `{{ display_manager_alias }}` is
-      `{{ display_active.stdout | trim }}`. Read `journalctl -u
-      {{ display_manager_service }}`; a seat that does not start is a desktop
-      nobody sees.
+      {{ inventory_hostname }}: Greetings is
+      {{ display_greetings_active.stdout | default('missing') }} /
+      {{ display_greetings_enabled.stdout | default('missing') }}, console
+      {{ display_greetings_console_enabled.stdout | default('missing') }},
+      alias {{ display_alias_state.stdout | default('missing') }}
+      ({{ display_alias_target.stdout | default('missing') }}), GDM
+      {{ display_gdm_state.stdout | default('absent') }}.
   when: not ansible_check_mode
 
 - name: The default target is read back
   ansible.builtin.command:
-    cmd: systemctl get-default
+    argv: [systemctl, get-default]
   register: display_default_target
   changed_when: false
+  check_mode: false
   when: not ansible_check_mode
 
 - name: The host boots to the desktop
@@ -241,6 +224,6 @@
       - display_default_target.stdout | trim == 'graphical.target'
     fail_msg: >-
       {{ inventory_hostname }} boots to `{{ display_default_target.stdout | trim }}`,
-      so GDM never starts. The `hardening` role declares
+      so Greetings never starts. The `hardening` role declares
       `hardening_default_target: graphical.target`; converge it.
   when: not ansible_check_mode

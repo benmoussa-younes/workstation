@@ -1,5 +1,4 @@
 ---
-
 - name: The wallpaper is installed
   ansible.builtin.copy:
     src: "{{ branding_wallpaper_source }}"
@@ -16,18 +15,18 @@
     group: root
     mode: "0644"
 
-- name: The GDM asset directory exists
+- name: The Greetings asset directory exists
   ansible.builtin.file:
-    path: "{{ branding_gdm_logo_dir }}"
+    path: "{{ branding_greetings_badge_dir }}"
     state: directory
     owner: root
     group: root
     mode: "0755"
 
-- name: GDM shows the product's mark
+- name: Greetings shows the product's mark
   ansible.builtin.copy:
     src: "{{ branding_logo_source }}"
-    dest: "{{ branding_gdm_logo }}"
+    dest: "{{ branding_greetings_badge }}"
     owner: root
     group: root
     mode: "0644"
@@ -39,7 +38,6 @@
     owner: root
     group: root
     mode: "0644"
-
 
 - name: The boot menu names the product's image
   ansible.builtin.lineinfile:
@@ -74,7 +72,7 @@
   loop:
     - "{{ branding_wallpaper }}"
     - "{{ branding_wallpaper_light }}"
-    - "{{ branding_gdm_logo }}"
+    - "{{ branding_greetings_badge }}"
     - "{{ branding_grub_image }}"
   register: branding_files
   when: not ansible_check_mode
