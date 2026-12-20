@@ -271,6 +271,9 @@
     - role: mail
       tags: [mail]
 
+    - role: fail2ban
+      tags: [fail2ban]
+
   post_tasks:
     - name: The desktop services are finalized
       ansible.builtin.import_role:
