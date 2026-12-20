@@ -26,6 +26,7 @@ apps_packages:
     asset: vpn-manager_0.3.0-1_amd64.deb
     binary: /usr/bin/vpn-manager
     version_output: "VPN Manager 0.3.0"
+    version_contains: true
   - name: mailbell
     repo: benmoussa-younes/mailbell
     tag: v0.3.0
@@ -40,6 +41,7 @@ apps_packages:
     asset: diagnostics_0.1.0-1_amd64.deb
     binary: /usr/bin/diagnostics
     version_output: "Diagnostics 0.1.0"
+    version_contains: true
     self_test: true
   - name: greetings
     repo: benmoussa-younes/greetings
