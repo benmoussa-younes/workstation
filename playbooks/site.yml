@@ -259,6 +259,9 @@
     - role: printing
       tags: [printing]
 
+    - role: apps
+      tags: [apps]
+
     - role: display
       tags: [display]
 
