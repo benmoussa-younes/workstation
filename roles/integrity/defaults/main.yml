@@ -72,7 +72,6 @@ integrity_paths:
   - { path: "/etc/dconf/db/local" }
   - { path: "/etc/udev/rules.d/90-alsa-restore.rules", optional: true }
   - { path: /etc/cups/cupsd.conf, optional: true }
-  - { path: /etc/cups/printers.conf, optional: true }
   - { path: "/etc/benmoussa/greetings/config.json" }
   - { path: "/etc/plymouth/plymouthd.conf" }
   - { path: "/usr/share/plymouth/themes/workstation/debian.png" }
