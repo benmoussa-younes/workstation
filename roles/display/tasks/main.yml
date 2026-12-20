@@ -70,6 +70,16 @@
   register: display_greetings_config_declared
   notify: Restart Greetings
 
+- name: The retired display manager service is stopped
+  ansible.builtin.command:
+    argv: [/usr/bin/systemctl, stop, "{{ item }}"]
+  loop:
+    - gdm.service
+    - gdm3.service
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
 - name: The GDM package is retired
   ansible.builtin.apt:
     name: "{{ display_greetings_retired_manager_package }}"
