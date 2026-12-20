@@ -277,6 +277,9 @@
     - role: fail2ban
       tags: [fail2ban]
 
+    - role: integrity
+      tags: [integrity]
+
   post_tasks:
     - name: The desktop services are finalized
       ansible.builtin.import_role:
@@ -351,3 +354,14 @@
       when:
         - workstation_boot_proof | default(false) | bool
         - not ansible_check_mode
+
+    - name: The integrity database is built after the last write
+      ansible.builtin.import_role:
+        name: integrity
+        tasks_from: aide.yml
+      tags: [integrity]
+
+    - name: The integrity baseline includes the last write
+      ansible.builtin.import_role:
+        name: integrity
+      tags: [integrity]

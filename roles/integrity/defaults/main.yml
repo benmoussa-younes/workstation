@@ -1,0 +1,155 @@
+---
+integrity_paths:
+  - { path: "{{ hardening_sysctl_file }}" }
+  - { path: "{{ hardening_needrestart_conf }}" }
+  - { path: "{{ hardening_audit_rules_file }}" }
+  - { path: "{{ hardening_audit_conf }}" }
+  - { path: "{{ hardening_grub_default }}" }
+  - { path: "{{ hardening_grub_script }}" }
+  - { path: "{{ hardening_grub_password_script }}", optional: true }
+  - { path: "{{ hardening_tmp_mount_dropin }}", optional: true }
+  - { path: "{{ hardening_limits_file }}" }
+  - { path: "{{ hardening_system_limits_file }}" }
+  - { path: "{{ hardening_reboot_check_script }}", optional: true }
+  - { path: /etc/systemd/system/workstation-reboot-check.service, optional: true }
+  - { path: /etc/systemd/system/workstation-reboot-check.timer, optional: true }
+  - { path: "{{ hardening_smartd_unit_dropin }}" }
+  - { path: "{{ hardening_smartd_conf }}", optional: true }
+  - path: "/etc/systemd/system/{{ hardening_console_autologin_unit }}.d/10-workstation-autologin.conf"
+    optional: true
+  - { path: /etc/modprobe.d/60-hardening.conf }
+  - { path: /var/log/sudo.log, optional: true }
+  - { path: "{{ performance_sysctl_file }}" }
+  - { path: "{{ performance_network_sysctl_file }}" }
+  - { path: "{{ performance_tmpfiles_file }}" }
+  - { path: "{{ performance_modules_load_file }}", optional: true }
+  - { path: "{{ power_sleep_conf }}" }
+  - { path: /etc/initramfs-tools/conf.d/resume, optional: true }
+  - { path: "{{ power_initramfs_marker }}", optional: true }
+  - { path: "{{ network_manager_main_conf }}" }
+  - { path: "{{ network_manager_conf_dir }}/10-workstation-unmanaged.conf" }
+  - { path: "{{ network_manager_conf_dir }}/20-workstation-wifi-powersave.conf" }
+  - { path: "{{ network_manager_dns_conf }}" }
+  - { path: "{{ network_wpa_psk_helper }}" }
+  - { path: "{{ network_boot_profile }}", optional: true }
+  - { path: "{{ network_handover_profile }}", optional: true }
+  - { path: "{{ network_ifupdown_file }}", optional: true }
+  - { path: "{{ network_ifupdown_backup }}", optional: true }
+  - { path: "{{ network_handover_script }}", optional: true }
+  - { path: "{{ network_handover_unit }}", optional: true }
+  - { path: /etc/modprobe.d/70-workstation-regulatory.conf, optional: true }
+  - { path: "{{ resolver_dropin }}" }
+  - { path: "{{ resolver_resolv_conf_backup }}", optional: true }
+  - { path: "{{ time_timesyncd_conf }}", optional: true }
+  - { path: "{{ time_chrony_dropin }}", optional: true }
+  - { path: /etc/locale.conf, optional: true }
+  - { path: /etc/locale.gen }
+  - { path: "{{ applications_mimeapps_file }}" }
+  - { path: "{{ applications_mozilla_key_path }}" }
+  - { path: "{{ applications_mozilla_repo_file }}" }
+  - { path: /etc/firefox/policies/policies.json }
+  - { path: "{{ developer_dotnet_repo_file }}", optional: true }
+  - { path: "{{ developer_dotnet_key_path }}", optional: true }
+  - { path: "{{ developer_dotnet_profile_file }}", optional: true }
+  - { path: /etc/environment.d/90-workstation-dotnet.conf, optional: true }
+  - { path: "{{ developer_vscodium_key_path }}", optional: true }
+  - { path: "{{ developer_vscodium_repo_file }}", optional: true }
+  - { path: /etc/gitconfig, optional: true }
+  - { path: "{{ gaming_userns_sysctl }}", optional: true }
+  - { path: "{{ branding_wallpaper }}" }
+  - { path: "{{ branding_wallpaper_light }}" }
+  - { path: "{{ branding_greetings_badge }}" }
+  - { path: "{{ branding_grub_image }}" }
+  - { path: "{{ dconf_profile_dir }}/{{ dconf_profile_file }}" }
+  - { path: "{{ dconf_db_dir }}/00-workstation" }
+  - { path: "{{ dconf_db_dir }}/01-workstation-lock" }
+  - { path: "{{ dconf_db_dir }}/02-workstation-privacy" }
+  - { path: "{{ dconf_db_dir }}/03-workstation-extensions" }
+  - { path: "{{ dconf_db_dir }}/04-workstation-app-folders" }
+  - { path: "{{ dconf_locks_dir }}/01-workstation-lock" }
+  - { path: "{{ dconf_locks_dir }}/02-workstation-appearance" }
+  - { path: "{{ dconf_locks_dir }}/03-workstation-privacy" }
+  - { path: "{{ dconf_locks_dir }}/04-workstation-extensions" }
+  - { path: "{{ dconf_database }}" }
+  - { path: "{{ audio_alsa_restore_override }}", optional: true }
+  - { path: /etc/cups/cupsd.conf, optional: true }
+  - { path: /etc/cups/printers.conf, optional: true }
+  - { path: "{{ display_greetings_config_file }}" }
+  - { path: "{{ plymouth_selection_file }}" }
+  - { path: "{{ plymouth_theme_dir }}/debian.png" }
+  - { path: "{{ plymouth_theme_dir }}/logo_circle.png" }
+  - { path: "{{ plymouth_theme_dir }}/password_dot16.png" }
+  - { path: "{{ plymouth_theme_dir }}/password_dot.png" }
+  - { path: "{{ plymouth_theme_dir }}/password_field16.png" }
+  - { path: "{{ plymouth_theme_dir }}/password_field.png" }
+  - { path: "{{ plymouth_theme_dir }}/plymouth_background_waves.png" }
+  - { path: "{{ plymouth_theme_dir }}/plymouth_background_waves.svg" }
+  - { path: "{{ plymouth_theme_dir }}/workstation.plymouth" }
+  - { path: "{{ plymouth_theme_dir }}/workstation.script" }
+  - { path: "{{ security_nftables_file }}" }
+  - { path: "{{ security_nftables_service_dropin }}" }
+  - { path: "{{ security_ruleset_snapshot }}" }
+  - { path: /etc/ssh/sshd_config.d/60-security.conf }
+  - { path: "{{ security_ssh_client_config_file }}" }
+  - { path: /etc/security/pwquality.conf }
+  - { path: /etc/login.defs }
+  - { path: /etc/pam.d/common-auth, optional: true }
+  - { path: /usr/share/pam-configs/workstation-faillock }
+  - { path: /usr/share/pam-configs/workstation-faillock-preauth }
+  - { path: /usr/share/pam-configs/workstation-pwhistory }
+  - { path: "{{ security_faillock_conf }}" }
+  - { path: /etc/security/pwhistory.conf }
+  - { path: /etc/sudoers.d/10-workstation }
+  - { path: /usr/local/sbin/workstation-firewall-check }
+  - { path: /etc/systemd/system/workstation-firewall-check.service }
+  - { path: "{{ common_refused_pin_file }}" }
+  - { path: /etc/profile.d/10-workstation-editor.sh }
+  - { path: /etc/environment }
+  - { path: "{{ common_auto_upgrades_file }}" }
+  - { path: "{{ common_unattended_upgrades_file }}" }
+  - { path: /etc/default/sysstat, optional: true }
+  - { path: /root/.bashrc, optional: true }
+  - { path: "{{ common_geoclue_config }}", optional: true }
+  - { path: "{{ journald_dropin_dir }}/{{ journald_dropin_name }}" }
+  - { path: "{{ identity_os_release_file }}" }
+  - { path: "{{ identity_os_release_divert }}", optional: true }
+  - { path: /etc/issue }
+  - { path: /etc/issue.net }
+  - { path: /etc/motd }
+  - { path: /etc/hostname, optional: true }
+  - { path: "{{ identity_update_motd_scripts }}/10-uname", optional: true }
+  - { path: /etc/default/keyboard }
+  - { path: "{{ keyboard_grub_keymap }}", optional: true }
+  - { path: "{{ keyboard_grub_script }}", optional: true }
+  - { path: "{{ mail_mailname_file }}" }
+  - { path: "{{ mail_exim_config_file }}" }
+  - { path: "{{ mail_exim_localmacros_file }}" }
+  - { path: "{{ mail_exim_dropin_file }}" }
+  - { path: "{{ mail_mailrc_file }}" }
+  - { path: "{{ mail_sendmail_wrapper }}" }
+  - { path: "{{ mail_aliases_file }}" }
+  - { path: "{{ mail_listchanges_config }}" }
+  - { path: "{{ mail_failure_service }}" }
+  - { path: "{{ mail_failure_script }}" }
+  - { path: "{{ fail2ban_config_file }}" }
+  - { path: "{{ integrity_aide_config }}", optional: true }
+  - { path: "{{ integrity_aide_check_script }}", optional: true }
+  - { path: /etc/systemd/system/workstation-aide-check.service, optional: true }
+  - { path: /etc/systemd/system/workstation-aide-check.timer, optional: true }
+
+integrity_manifest_file: /var/lib/workstation/manifest.sha256
+integrity_manifest_dir: /var/lib/workstation
+
+integrity_aide_packages:
+  - aide
+  - aide-common
+integrity_aide_database: /var/lib/aide/aide.db
+integrity_aide_config: /etc/workstation/aide.conf
+integrity_aide_paths: "{{ integrity_paths }}"
+integrity_aide_extra_paths: []
+integrity_aide_rebuild: true
+integrity_aide_check: true
+integrity_aide_check_script: /usr/local/sbin/workstation-aide-check
+integrity_aide_check_on_calendar: "*-*-* 03:40:00"
+integrity_aide_distribution_timer: dailyaidecheck.timer
+integrity_aide_mail_recipient: root

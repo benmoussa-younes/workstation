@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the file integrity database daily
+
+[Timer]
+OnCalendar={{ integrity_aide_check_on_calendar }}
+RandomizedDelaySec=30min
+Persistent=true
+Unit=workstation-aide-check.service
+
+[Install]
+WantedBy=timers.target
