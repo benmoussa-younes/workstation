@@ -413,6 +413,52 @@ public function check_ssh_port(root: path) -> list<string> {
     return support.note(read_back and ignored_case, "sshd port is read back case-insensitively", "roles/security/tasks/main.yml compares the effective sshd port with a case-sensitive match: OpenSSH 10.4 dumps `Port 22` where 10.0 dumped `port 22`, so the play fails on a healthy daemon")
 }
 
+public function check_libreoffice_apparmor(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/applications/defaults/main.yml")
+    let specs = support.read_text(root, "roles/applications/meta/argument_specs.yml")
+    let tasks = support.read_text(root, "roles/applications/tasks/main.yml")
+    let handlers = support.read_text(root, "roles/applications/handlers/main.yml")
+    let soffice = support.read_text(root, "roles/applications/templates/libreoffice-soffice.j2")
+    let glycin = support.read_text(root, "roles/applications/templates/glycin-bwrap.j2")
+    let readme = support.read_text(root, "roles/README.md")
+    let mutable result: list<string> = []
+    let contract = defaults.contains("applications_libreoffice_tmpdirs: []") and specs.contains("applications_libreoffice_tmpdirs:") and defaults.contains("applications_libreoffice_apparmor_local_override: /etc/apparmor.d/local/libreoffice-soffice") and defaults.contains("applications_libreoffice_apparmor_glycin_bwrap_local: /etc/apparmor.d/local/glycin.bwrap") and defaults.contains("/etc/apparmor.d/disable/libreoffice-soffice.bin") and defaults.contains("/etc/apparmor.d/disable/libreoffice-oosplash")
+    for problem in support.note(contract, "LibreOffice AppArmor contract", "roles/applications does not declare the empty tmpdir parameter, the override paths and the disable links in its defaults and argument specs") {
+        result.append(problem)
+    }
+    let soffice_template = soffice.contains("\{% for tmpdir in applications_libreoffice_tmpdirs %\}") and soffice.contains("\{\{ tmpdir \}\}/ rw,") and soffice.contains("owner \{\{ tmpdir \}\}/** rwkl,") and soffice.contains("include <abstractions/dconf>") and soffice.contains("applications_libreoffice_apparmor_glycin_available") and soffice.contains("include <abstractions/glycin>") and soffice.contains("/user/*/dconf/ rwk,") and soffice.contains("/user/*/dconf/** rwk,") and soffice.contains(".local/share/gvfs-metadata/** rwk,")
+    let glycin_template = glycin.contains("\{% for tmpdir in applications_libreoffice_tmpdirs %\}") and glycin.contains("owner \{\{ tmpdir \}\}/gdk-pixbuf-glycin-tmp.* rw,")
+    let no_site_data = not defaults.contains("/srv/tmp") and not tasks.contains("/srv/tmp") and not handlers.contains("/srv/tmp") and not soffice.contains("/srv/tmp") and not glycin.contains("/srv/tmp")
+    let no_bypass = not defaults.contains("GLYCIN_DISABLE_SANDBOX") and not tasks.contains("GLYCIN_DISABLE_SANDBOX") and not handlers.contains("GLYCIN_DISABLE_SANDBOX") and not soffice.contains("GLYCIN_DISABLE_SANDBOX") and not glycin.contains("GLYCIN_DISABLE_SANDBOX")
+    for problem in support.note(soffice_template and glycin_template and no_site_data and no_bypass, "LibreOffice AppArmor templates", "the LibreOffice AppArmor templates do not render the declared tmpdirs, dconf, conditional glycin and gvfs rules, or hardcode a site path or the glycin sandbox bypass") {
+        result.append(problem)
+    }
+    let validate_block = ansible.task_block(tasks.lines(), "The LibreOffice AppArmor temporary directories are absolute paths")
+    let validated = ansible.block_contains(validate_block, "is match('^(/[A-Za-z0-9._-]+)+$')")
+    let guarded = tasks.contains("applications_libreoffice_apparmor_glycin_available") and tasks.contains("applications_libreoffice_apparmor_available | bool") and tasks.contains("applications_libreoffice_apparmor_glycin_stats.results")
+    for problem in support.note(validated and guarded, "LibreOffice AppArmor guards", "the role does not validate absolute tmpdirs or guard missing shipped profiles and glycin files") {
+        result.append(problem)
+    }
+    let enable_block = ansible.task_block(tasks.lines(), "The shipped LibreOffice profiles are enabled")
+    let disabled_links_removed = ansible.block_contains(enable_block, "state: absent") and ansible.block_contains(enable_block, "applications_libreoffice_apparmor_disabled_links")
+    let reloaded = handlers.contains("apparmor_parser") and handlers.contains("-r") and handlers.contains("applications_libreoffice_apparmor_reload_profiles")
+    let enforce_block = ansible.task_block(tasks.lines(), "The LibreOffice AppArmor profiles are put in enforce mode")
+    let enforced = ansible.block_contains(enforce_block, "aa-enforce")
+    let status_block = ansible.task_block(tasks.lines(), "The AppArmor state is read back")
+    let read_status = ansible.block_contains(status_block, "--json") and ansible.block_contains(status_block, "aa-status")
+    let assert_block = ansible.task_block(tasks.lines(), "The LibreOffice AppArmor profiles are enforced")
+    let asserted = ansible.block_contains(assert_block, "== 'enforce'") and ansible.block_contains(assert_block, "applications_libreoffice_apparmor_required_profiles")
+    for problem in support.note(disabled_links_removed and reloaded and enforced and read_status and asserted, "LibreOffice AppArmor enable, reload and enforce", "the role does not remove the disable links, reload a present profile file, enforce the profiles or read aa-status --json back") {
+        result.append(problem)
+    }
+    let override_read = tasks.contains("The LibreOffice AppArmor override content is read back") and tasks.contains("The glycin bwrap AppArmor override content is read back") and tasks.contains("The LibreOffice AppArmor override carries each declared temporary directory") and tasks.contains("The glycin bwrap AppArmor override carries each declared temporary directory")
+    let catalogued = readme.contains("applications_libreoffice_tmpdirs") and readme.contains("AppArmor")
+    for problem in support.note(override_read and catalogued, "LibreOffice AppArmor override read-back", "the role does not read both override files back against the declared tmpdirs, or the role catalog does not record the behaviour") {
+        result.append(problem)
+    }
+    return result
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
     for problem in check_ssh_keyring(root) {
@@ -434,6 +480,9 @@ public function check(root: path) -> list<string> {
         result.append(problem)
     }
     for problem in check_firewall(root) {
+        result.append(problem)
+    }
+    for problem in check_libreoffice_apparmor(root) {
         result.append(problem)
     }
     return result
