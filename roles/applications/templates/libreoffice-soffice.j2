@@ -1,0 +1,13 @@
+# Managed by Ansible; do not edit.
+# SPDX-License-Identifier: AGPL-3.0-or-later
+{% for tmpdir in applications_libreoffice_tmpdirs %}
+{{ tmpdir }}/ rw,
+owner {{ tmpdir }}/** rwkl,
+{% endfor %}
+owner @{run}/user/*/dconf/ rwk,
+owner @{run}/user/*/dconf/** rwk,
+include <abstractions/dconf>
+{% if applications_libreoffice_apparmor_glycin_available | default(false) | bool %}
+include <abstractions/glycin>
+{% endif %}
+owner @{HOME}/.local/share/gvfs-metadata/** rwk,

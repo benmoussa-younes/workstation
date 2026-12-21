@@ -30,6 +30,28 @@ applications_libreoffice_locale_language: >-
 applications_libreoffice_l10n_package: >-
   libreoffice-l10n-{{ applications_libreoffice_locale_language }}
 
+applications_libreoffice_tmpdirs: []
+
+applications_libreoffice_apparmor_shipped_profiles:
+  - path: /etc/apparmor.d/libreoffice-soffice.bin
+    name: libreoffice-soffice
+  - path: /etc/apparmor.d/libreoffice-oosplash
+    name: libreoffice-oosplash
+
+applications_libreoffice_apparmor_disabled_links:
+  - /etc/apparmor.d/disable/libreoffice-soffice.bin
+  - /etc/apparmor.d/disable/libreoffice-oosplash
+
+applications_libreoffice_apparmor_local_override: /etc/apparmor.d/local/libreoffice-soffice
+applications_libreoffice_apparmor_glycin_abstraction: /etc/apparmor.d/abstractions/glycin
+applications_libreoffice_apparmor_glycin_bwrap_profile: /etc/apparmor.d/glycin.bwrap
+applications_libreoffice_apparmor_glycin_loaders_profile: /etc/apparmor.d/glycin.loaders
+applications_libreoffice_apparmor_glycin_bwrap_local: /etc/apparmor.d/local/glycin.bwrap
+
+applications_libreoffice_apparmor_glycin_profiles:
+  - ":glycin:bwrap"
+  - ":glycin:loaders"
+
 applications_mimeapps_file: /etc/xdg/mimeapps.list
 applications_mimeapps_defaults:
   image/png: org.gnome.Loupe.desktop
