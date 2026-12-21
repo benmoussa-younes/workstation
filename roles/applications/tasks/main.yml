@@ -34,7 +34,7 @@
   register: applications_mozilla_key
 
 - name: The Mozilla signing key fingerprint is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: gpg --batch --show-keys --with-colons {{ applications_mozilla_key_path }}
   register: applications_mozilla_key_read
   changed_when: false
@@ -87,7 +87,7 @@
       or (applications_mozilla_old_removed.changed | default(false))
 
 - name: The Mozilla Firefox package is available
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: apt-cache madison {{ applications_browser }}
   environment:
     LC_ALL: C
@@ -136,6 +136,47 @@
     state: present
     cache_valid_time: 3600
   when: not ansible_check_mode or applications_firefox_available | bool
+
+- name: The LibreOffice GTK backends and language pack are installed
+  ansible.builtin.apt:
+    name: "{{ applications_libreoffice_gtk_packages + [applications_libreoffice_l10n_package] }}"
+    state: present
+    cache_valid_time: 3600
+
+- name: The installed LibreOffice integration is read
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/dpkg-query
+      - -W
+      - "-f=${Status}|${Version}"
+      - "{{ item }}"
+  loop: "{{ ['libreoffice'] + applications_libreoffice_gtk_packages + [applications_libreoffice_l10n_package] }}"
+  loop_control:
+    label: "{{ item }}"
+  register: applications_libreoffice_states
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: The LibreOffice GTK backends and language pack are present
+  ansible.builtin.assert:
+    that:
+      - item.rc == 0
+      - item.stdout.startswith('install ok installed|')
+      - item.stdout.split('|')[1] | trim | length > 0
+    fail_msg: >-
+      {{ inventory_hostname }}: `{{ item.item }}` is not installed
+      (`{{ item.stdout | default('missing') }}`). The
+      `applications` role installs libreoffice, libreoffice-gtk3,
+      libreoffice-gtk4 and the language pack derived from workstation_locale
+      (`{{ applications_libreoffice_l10n_package }}`); check the
+      `applications_libreoffice_l10n_package` declaration if the locale has
+      no Debian language pack.
+  loop: "{{ applications_libreoffice_states.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not ansible_check_mode
 
 - name: The Firefox policy directory exists
   ansible.builtin.file:
@@ -240,7 +281,7 @@
     - not ansible_check_mode
 
 - name: The duplicate GNOME terminal is absent
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: dpkg-query -W -f='${db:Status-Status}' gnome-terminal
   register: applications_gnome_terminal_after
   changed_when: false

@@ -84,7 +84,7 @@
     - not ansible_check_mode
 
 - name: The Microsoft key package is unpacked
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: >-
       dpkg-deb -x {{ developer_dotnet_deb }}
       {{ developer_dotnet_cache_dir }}/microsoft-prod
@@ -106,7 +106,7 @@
     - not ansible_check_mode
 
 - name: The Microsoft repository key fingerprint is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: gpg --batch --show-keys --with-colons {{ developer_dotnet_key_path }}
   register: developer_dotnet_key_read
   changed_when: false
@@ -147,7 +147,7 @@
           and developer_dotnet_deb_file.changed)
 
 - name: The .NET SDK candidate is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: apt-cache madison {{ developer_dotnet_package }}
   environment:
     LC_ALL: C
@@ -204,7 +204,7 @@
     - not developer_dotnet_use_repository | bool
 
 - name: The .NET SDK is installed by the vendor script
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: >-
       /bin/bash {{ developer_dotnet_install_script }}
       --channel {{ developer_dotnet_channel }}
@@ -228,8 +228,6 @@
 - name: The .NET root is exported to every session
   ansible.builtin.copy:
     content: |
-      # Managed by Ansible; do not edit.
-      # SPDX-License-Identifier: AGPL-3.0-or-later
       DOTNET_ROOT={{ developer_dotnet_install_dir }}
       PATH="$PATH:{{ developer_dotnet_install_dir }}"
     dest: "{{ developer_dotnet_profile_file }}"
@@ -241,7 +239,7 @@
     - not developer_dotnet_use_repository | bool
 
 - name: The installed .NET SDKs are read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: "{{ developer_dotnet_binary }} --list-sdks"
   register: developer_dotnet_sdks
   changed_when: false
@@ -267,8 +265,6 @@
 - name: The .NET telemetry is refused in every session
   ansible.builtin.copy:
     content: |
-      # Managed by Ansible; do not edit.
-      # SPDX-License-Identifier: AGPL-3.0-or-later
       DOTNET_CLI_TELEMETRY_OPTOUT=1
       DOTNET_NOLOGO=1
     dest: /etc/environment.d/90-workstation-dotnet.conf
@@ -298,7 +294,7 @@
   when: "'vscodium' in developer_tools"
 
 - name: The VSCodium key fingerprint is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: gpg --batch --show-keys --with-colons {{ developer_vscodium_key_path }}
   register: developer_vscodium_key_read
   changed_when: false
@@ -338,7 +334,7 @@
     - developer_vscodium_key.changed or developer_vscodium_repo.changed
 
 - name: The VSCodium package is available
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: apt-cache madison {{ developer_vscodium_package }}
   environment:
     LC_ALL: C
@@ -376,7 +372,7 @@
     - not ansible_check_mode or developer_vscodium_available | bool
 
 - name: The VSCodium package state is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: dpkg-query -W -f='${db:Status-Status}' {{ developer_vscodium_package }}
   register: developer_vscodium_state
   changed_when: false
@@ -398,110 +394,8 @@
     - "'vscodium' in developer_tools"
     - not ansible_check_mode
 
-- name: The Scripts release is read
-  ansible.builtin.uri:
-    url: >-
-      {{ developer_scripts_api }}/{{ 'latest' if developer_scripts_version == 'latest'
-         else 'tags/v' ~ developer_scripts_version }}
-    return_content: true
-  register: developer_scripts_release
-  check_mode: false
-  when: "'scripts' in developer_tools"
-
-- name: The Scripts release facts are known
-  ansible.builtin.set_fact:
-    developer_scripts_tag: "{{ developer_scripts_release.json.tag_name }}"
-    developer_scripts_number: >-
-      {{ developer_scripts_release.json.tag_name | regex_replace('^v', '') }}
-    developer_scripts_deb_name: >-
-      scripts_{{ developer_scripts_release.json.tag_name | regex_replace('^v', '') }}_{{ developer_scripts_arch }}.deb
-    developer_scripts_base_url: >-
-      https://github.com/{{ developer_scripts_repo }}/releases/download/{{ developer_scripts_release.json.tag_name }}
-  when: "'scripts' in developer_tools"
-
-- name: The Scripts cache directory exists
-  ansible.builtin.file:
-    path: "{{ developer_scripts_cache_dir }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-- name: The Scripts release checksums are downloaded
-  ansible.builtin.get_url:
-    url: "{{ developer_scripts_base_url }}/SHA256SUMS"
-    dest: "{{ developer_scripts_cache_dir }}/SHA256SUMS-{{ developer_scripts_tag }}"
-    mode: "0644"
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-- name: The Scripts release checksums are read
-  ansible.builtin.slurp:
-    src: "{{ developer_scripts_cache_dir }}/SHA256SUMS-{{ developer_scripts_tag }}"
-  register: developer_scripts_sums
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-- name: The Scripts package checksum is known
-  ansible.builtin.set_fact:
-    developer_scripts_deb_checksum: >-
-      {{ (developer_scripts_sums.content | b64decode).splitlines()
-         | select('match', '^[0-9a-f]{64}  ' ~ developer_scripts_deb_name ~ '$')
-         | first | split(' ') | first }}
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-- name: The Scripts package is downloaded and verified
-  ansible.builtin.get_url:
-    url: "{{ developer_scripts_base_url }}/{{ developer_scripts_deb_name }}"
-    dest: "{{ developer_scripts_cache_dir }}/{{ developer_scripts_deb_name }}"
-    checksum: "sha256:{{ developer_scripts_deb_checksum }}"
-    mode: "0644"
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-- name: The Scripts package is installed
-  ansible.builtin.apt:
-    deb: "{{ developer_scripts_cache_dir }}/{{ developer_scripts_deb_name }}"
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-- name: The installed Scripts interpreter answers
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: /usr/bin/scripts --version
-  register: developer_scripts_version_state
-  changed_when: false
-  failed_when: false
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-- name: The Scripts interpreter is installed and runs
-  ansible.builtin.assert:
-    that:
-      - developer_scripts_version_state.rc == 0
-      - developer_scripts_version_state.stdout | trim | length > 0
-    fail_msg: >-
-      {{ inventory_hostname }}: `/usr/bin/scripts --version` answered
-      rc={{ developer_scripts_version_state.rc | default('?') }}
-      `{{ developer_scripts_version_state.stdout | default('') | trim }}`.
-      The release package is {{ developer_scripts_deb_name }} from
-      {{ developer_scripts_tag }}.
-  when:
-    - "'scripts' in developer_tools"
-    - not ansible_check_mode
-
-
 - name: The developer package states are read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: dpkg-query -W -f='${db:Status-Status}' {{ item }}
   loop: "{{ developer_packages }}"
   loop_control:

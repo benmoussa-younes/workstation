@@ -1,0 +1,70 @@
+---
+- name: The integrity policy is declared
+  ansible.builtin.template:
+    src: workstation-aide.conf.j2
+    dest: "{{ integrity_aide_config }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: integrity_aide_policy
+  when: integrity_aide_check
+
+- name: The baseline directory exists
+  ansible.builtin.file:
+    path: "{{ integrity_manifest_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: The product-owned paths are inspected
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+    checksum_algorithm: sha256
+    get_checksum: true
+    follow: false
+  loop: "{{ integrity_paths }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: integrity_paths_stat
+
+- name: A required product file is present
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg | default(false)
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.item.path }} is missing or not a regular
+      file. It is a required part of this product's state; the manifest cannot
+      be built.
+  loop: "{{ integrity_paths_stat.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+  when:
+    - not ansible_check_mode
+    - not (item.item.optional | default(false))
+
+- name: The manifest accumulator starts empty
+  ansible.builtin.set_fact:
+    integrity_manifest_lines: []
+
+- name: The manifest lines are built
+  ansible.builtin.set_fact:
+    integrity_manifest_lines: >-
+      {{ (integrity_manifest_lines | default([]))
+         + [item.stat.checksum ~ '  ' ~ item.item.path] }}
+  loop: "{{ integrity_paths_stat.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+  when:
+    - item.stat.exists
+    - item.stat.checksum is defined
+
+- name: The manifest is written
+  ansible.builtin.copy:
+    content: "{{ integrity_manifest_lines | join('\n') }}\n"
+    dest: "{{ integrity_manifest_file }}"
+    owner: root
+    group: root
+    mode: "0640"
+  when: not ansible_check_mode

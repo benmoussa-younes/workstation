@@ -121,7 +121,7 @@
           does not create the account.
 
     - name: The declared account exists
-      ansible.builtin.command:  # noqa: command-instead-of-module
+      ansible.builtin.command:
         cmd: getent passwd {{ workstation_user | quote }}
       register: workstation_account
       changed_when: false
@@ -192,8 +192,8 @@
       ansible.builtin.meta: flush_handlers
 
     - name: The machine reboots into the declared network
-      ansible.builtin.command:  # noqa: command-instead-of-module
-        cmd: systemctl reboot
+      ansible.builtin.command:
+        argv: [/usr/bin/systemctl, reboot]
       async: 1
       poll: 0
       changed_when: true
@@ -259,6 +259,9 @@
     - role: printing
       tags: [printing]
 
+    - role: apps
+      tags: [apps]
+
     - role: display
       tags: [display]
 
@@ -267,6 +270,15 @@
 
     - role: security
       tags: [security]
+
+    - role: mail
+      tags: [mail]
+
+    - role: fail2ban
+      tags: [fail2ban]
+
+    - role: integrity
+      tags: [integrity]
 
   post_tasks:
     - name: The desktop services are finalized
@@ -286,7 +298,7 @@
           firewall), or neither. Set them together.
 
     - name: The final unprivileged user namespace value is read
-      ansible.builtin.command:  # noqa: command-instead-of-module
+      ansible.builtin.command:
         cmd: /usr/sbin/sysctl -n kernel.unprivileged_userns_clone
       register: workstation_userns_clone
       changed_when: false
@@ -307,7 +319,7 @@
       when: not ansible_check_mode
 
     - name: The link of the booted machine is read
-      ansible.builtin.command:  # noqa: command-instead-of-module
+      ansible.builtin.command:
         cmd: ip -o -4 addr show dev {{ workstation_boot_device }} scope global
       register: workstation_boot_link
       changed_when: false
@@ -316,7 +328,7 @@
         - not ansible_check_mode
 
     - name: The default route of the booted machine is read
-      ansible.builtin.command:  # noqa: command-instead-of-module
+      ansible.builtin.command:
         cmd: ip -4 route show default
       register: workstation_boot_route
       changed_when: false
@@ -342,3 +354,14 @@
       when:
         - workstation_boot_proof | default(false) | bool
         - not ansible_check_mode
+
+    - name: The integrity database is built after the last write
+      ansible.builtin.import_role:
+        name: integrity
+        tasks_from: aide.yml
+      tags: [integrity]
+
+    - name: The integrity baseline includes the last write
+      ansible.builtin.import_role:
+        name: integrity
+      tags: [integrity]

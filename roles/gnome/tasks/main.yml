@@ -7,7 +7,7 @@
     fail_msg: >-
       {{ inventory_hostname }} declares gnome_session_type
       `{{ gnome_session_type }}`. This product's session is a Wayland session,
-      read back from a running GDM and from the desktop itself.
+      read back from the running login manager and from the desktop itself.
 
 - name: The current GNOME viewers are present
   ansible.builtin.apt:
@@ -45,8 +45,8 @@
       - gnome_wayland_session.stat.exists
     fail_msg: >-
       {{ inventory_hostname }} has no
-      /usr/share/wayland-sessions/gnome.desktop. GDM would have nothing to start
-      but X11, which this product does not ship; converge on a host whose
+      /usr/share/wayland-sessions/gnome.desktop. The login manager would have
+      nothing to start but X11, which this product does not ship; converge on a host whose
       GNOME package set install has completed.
   when: not ansible_check_mode
 

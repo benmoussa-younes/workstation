@@ -86,7 +86,6 @@ developer_tool_groups:
   jre:
     - default-jre
   vscodium: []
-  scripts: []
 
 developer_package_cache_valid_time: 3600
 
@@ -129,9 +128,3 @@ developer_vscodium_repo_url: https://download.vscodium.com/debs
 developer_vscodium_repo_suite: vscodium
 developer_vscodium_repo_component: main
 developer_vscodium_repo_file: /etc/apt/sources.list.d/vscodium.list
-
-developer_scripts_version: "latest"
-developer_scripts_repo: "benmoussa-younes/scripts"
-developer_scripts_api: "https://api.github.com/repos/{{ developer_scripts_repo }}/releases"
-developer_scripts_arch: amd64
-developer_scripts_cache_dir: /var/cache/workstation/scripts

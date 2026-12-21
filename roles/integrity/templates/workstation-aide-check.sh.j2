@@ -1,0 +1,14 @@
+{{ '#!/bin/sh' }}
+output="$(/usr/bin/aide --config={{ integrity_aide_config }} --check 2>&1)"
+rc=$?
+printf '%s\n' "$output"
+host="$(hostname -f 2>/dev/null || hostname)"
+case "$rc" in
+  1|2|3|4|5|6|7)
+    printf '%s\n' "$output" | /usr/bin/mail -s "[workstation] AIDE changes on ${host} (rc ${rc})" {{ integrity_aide_mail_recipient }} || true
+    ;;
+  14|15|16|17|18|19|20|21|22|23|24|25)
+    printf '%s\n' "$output" | /usr/bin/mail -s "[workstation] AIDE error on ${host} (rc ${rc})" {{ integrity_aide_mail_recipient }} || true
+    ;;
+esac
+exit "$rc"

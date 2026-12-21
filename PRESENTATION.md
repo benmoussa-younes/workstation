@@ -7,10 +7,12 @@ collection `benmoussa.workstation`.
 ## In one paragraph
 
 Workstation Edition is the desktop counterpart of `benmoussa.server`. One
-declared run sets up the whole desktop machine: GNOME on Wayland with GDM,
-PipeWire audio, fonts, printing, the declared applications, the network link
-under NetworkManager, the resolver, time, the machine's identity, the boot
-chain (GRUB, Plymouth) and a security baseline. A second run changes nothing.
+declared run sets up the whole desktop machine: GNOME on Wayland with
+Greetings as the login manager, PipeWire audio, fonts, printing, the declared
+applications and default released apps, the network link under NetworkManager,
+the resolver, time, the machine's identity, local-only mail, fail2ban, a
+scoped AIDE integrity check, the boot chain (GRUB, Plymouth) and a security
+baseline. A second run changes nothing.
 The product owns the desktop machine but does not create the human account:
 the installer or the site creates it, and the product adds its desktop groups
 and its locale. GNOME on Wayland is the only desktop it ships.
@@ -39,8 +41,9 @@ secret or customer name is stored in a role.
 **Desktop stack**
 - An explicit GNOME package set equivalent to `gnome-core` and the desktop
   task dependencies, without Loupe. A Wayland session must exist.
-- GDM with `WaylandEnable`, a login logo and a greeter background, read back
-  from GDM's own dconf database.
+- Greetings as the login manager: the pinned package with its `benmoussa`
+  paths, the branded `/etc/benmoussa/greetings/config.json` read back, the
+  seat owned through `greetingsd.service`, and GDM retired.
 - PipeWire with `alsa-ucm-conf` and the GStreamer codecs, the declared font
   families, and CUPS with a virtual PDF queue and network printer discovery
   over Avahi/mDNS.
@@ -66,15 +69,19 @@ secret or customer name is stored in a role.
   the initramfs.
 
 **Applications**
-- Ptyxis, LibreOffice, Evolution, Inkscape, GIMP, GNOME Secrets, GNOME
+- Ptyxis, LibreOffice with `libreoffice-gtk3`, `libreoffice-gtk4` and the
+  workstation language pack, Evolution, Inkscape, GIMP, GNOME Secrets, GNOME
   Seahorse, GNOME Music, VLC, Foliate, GNOME Logs, EOG and Mozilla Firefox
   from Mozilla's pinned apt repository.
+- Default released apps installed from their pinned GitHub release assets
+  with `SHA256SUMS` verification: scripts, identity, vpn-manager, mailbell,
+  diagnostics and greetings.
 - EOG is the default image handler and VLC the default media handler.
 
 **Developer tools**
 - The groups selected in `developer_tools`: build, debug, clang, search, lint,
   ansible, database, python, network, packaging, bench, test, shell, docs,
-  jre, vscodium and scripts.
+  jre and vscodium.
 - The .NET 10 SDK when `developer_dotnet_enabled` is true.
 - No editor is installed by default, and the `developer` role writes no dotfile
   or service.
@@ -89,8 +96,10 @@ secret or customer name is stored in a role.
 - A hardened sshd (no compression, password and lockout policy, password
   history, `MaxStartups 10:30:60`).
 - An SSH client drop-in with the GCR session agent and its unlock dialog.
-- sysctl, module, auditd and resource-limit hardening, and `/tmp` mounted
-  `noexec`.
+- sysctl, module, auditd (with capacity mail to local root) and
+  resource-limit hardening, and `/tmp` mounted `noexec`.
+- Local-only Exim mail, fail2ban over the product firewall, and a scoped AIDE
+  integrity check that mails local root on changes or errors.
 - Hibernation, hybrid sleep and suspend-then-hibernate disabled by default.
 
 **Opt-in**
@@ -189,9 +198,9 @@ give another result.
      --ask-become-pass
    ```
 
-5. Check the console: the GDM screen, the wallpaper, the boot splash and the
-   boot menu. The first converge restarts GDM, so run it over SSH and keep the
-   console within reach.
+5. Check the console: the Greetings screen, the wallpaper, the boot splash
+   and the boot menu. The first converge switches the login manager to
+   Greetings, so run it over SSH and keep the console within reach.
 
 `--check --diff` is a forecast, not a proof.
 
@@ -226,7 +235,7 @@ redistributes nor relicenses them.
 - The end-of-play assertions carry no tag, so a `--tags` run skips them.
 - The SSH client drop-in leaves root, and an account with no session, without
   an agent.
-- A `--check` run proves nothing about GDM, GRUB or Plymouth.
+- A `--check` run proves nothing about Greetings, GRUB or Plymouth.
 - `augenrules` reports `Old style watch rules are slower` for the declared
   `-w` audit rules; it is a performance advisory, not a failure. `failure 1`
   from `auditctl -s` is the audit failure mode, not a failed rule.

@@ -77,20 +77,20 @@ public function check_greeter_readback(root: path) -> list<string> {
     let specs = support.read_text(root, "roles/display/meta/argument_specs.yml")
     let tasks = support.read_text(root, "roles/display/tasks/main.yml")
     let mutable result: list<string> = []
-    let profile = defaults.contains("display_manager_greeter_profile: Debian-gdm") and specs.contains("display_manager_greeter_profile:")
-    for problem in support.note(profile, "greeter dconf profile", "the display role does not declare the greeter's dconf profile, Debian-gdm") {
+    let config = defaults.contains("display_greetings_config_dir: /etc/benmoussa/greetings") and defaults.contains("display_greetings_config_file:") and specs.contains("display_greetings_config_file:")
+    for problem in support.note(config, "greeter config path", "the display role does not declare the Greetings configuration path under /etc/benmoussa/greetings") {
         result.append(problem)
     }
-    let read_back = tasks.contains("DCONF_PROFILE:") and tasks.contains("dconf read \{\{ item \}\}") and tasks.contains("/org/gnome/login-screen/logo") and tasks.contains("/org/gnome/desktop/background/picture-uri")
-    for problem in support.note(read_back, "greeter compiled read-back", "the display role does not read the greeter's compiled dconf keys back") {
+    let read_back = tasks.contains("b64decode | from_json") and tasks.contains("display_greetings_read.title") and tasks.contains("display_greetings_read.backgroundPath") and tasks.contains("display_greetings_read.badgePath")
+    for problem in support.note(read_back, "greeter config read-back", "the display role does not read the Greetings configuration JSON back and compare the branding keys") {
         result.append(problem)
     }
-    let keyfile = tasks.contains("grep -F \"logo=")
-    for problem in support.note(not keyfile, "greeter keyfile is not the proof", "the display role greps the keyfile instead of reading the compiled database") {
+    let seat = defaults.contains("display_greetings_service: greetingsd.service") and tasks.contains("display_greetings_console_service") and tasks.contains("readlink") and tasks.contains("reenable")
+    for problem in support.note(seat, "greeter seat ownership", "the display role does not own the Greetings units and read the display-manager alias back") {
         result.append(problem)
     }
-    let reloaded = tasks.contains("state: reloaded")
-    for problem in support.note(reloaded, "greeter database is compiled", "the display role does not reload GDM to compile the greeter database") {
+    let retired = defaults.contains("display_greetings_retired_manager_package: gdm3") and tasks.contains("purge: true")
+    for problem in support.note(retired, "greeter retires GDM", "the display role does not retire the gdm3 package") {
         result.append(problem)
     }
     return result

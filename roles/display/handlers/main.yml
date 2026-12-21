@@ -1,6 +1,11 @@
 ---
-- name: Restart GDM
+- name: Restart Greetings
   ansible.builtin.systemd_service:
-    name: "{{ display_manager_service }}"
+    name: "{{ display_greetings_service }}"
     state: restarted
+  when: not ansible_check_mode
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
   when: not ansible_check_mode

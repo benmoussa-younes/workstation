@@ -34,6 +34,28 @@ argument_specs:
         elements: str
         required: false
         description: The application packages; the full list is in `defaults/main.yml`.
+      applications_libreoffice_gtk_packages:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The LibreOffice GTK integration packages installed explicitly
+          (`libreoffice-gtk3`, `libreoffice-gtk4`). The Debian `libreoffice`
+          metapackage only suggests them, so the role declares them.
+      applications_libreoffice_locale_language:
+        type: str
+        required: false
+        description: >-
+          The LibreOffice language code derived from the primary language of
+          `workstation_locale` (`fr_FR.UTF-8` becomes `fr`).
+      applications_libreoffice_l10n_package:
+        type: str
+        required: false
+        description: >-
+          The LibreOffice language pack installed for the workstation locale,
+          derived from `applications_libreoffice_locale_language`
+          (`libreoffice-l10n-fr` by default); a site overrides it when its
+          locale uses a different Debian package name.
       applications_favorite_desktops:
         type: list
         elements: str

@@ -6,7 +6,6 @@ gnome_packages:
   - desktop-base
   - evolution-data-server
   - fonts-cantarell
-  - gdm3
   - glib-networking
   - gnome-backgrounds
   - gnome-bluetooth-sendto

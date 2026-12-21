@@ -5,8 +5,40 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-20
 
+### Added
+
+- `applications`: LibreOffice installs `libreoffice-gtk3`,
+  `libreoffice-gtk4` and the language pack derived from `workstation_locale`
+  (`fr_FR.UTF-8` -> `libreoffice-l10n-fr`), with `dpkg-query` readback.
+- `mail`: local-only Exim transport (`exim4-daemon-light`, `exim4-config`,
+  `bsd-mailx`) with `/etc/mailname`, loopback-only `update-exim4.conf.conf`,
+  `MAIN_TLS_ADVERTISE_HOSTS =`, the hardened `exim4.service` drop-in, the
+  synchronous `/usr/local/sbin/mail-sendmail` wrapper and `/etc/mail.rc`, the
+  owned `/etc/aliases` with a strictly validated local `mail_root_alias`,
+  `apt-listchanges` mail to local root, the product `mail-failure@.service`
+  and `/usr/local/sbin/mail-failure.sh`.
+- `hardening`: auditd capacity alerts declare `space_left_action = email` and
+  `action_mail_acct = root`, read back.
+- `fail2ban`: the `sshd` jail on the systemd journal with the `nftables`
+  actions, the declared SSH sources joined into `ignoreip`, local-root ban
+  mail through `action_mw`, and readbacks keeping the product `inet workstation`
+  table separate from `inet f2b-table`.
+- `apps`: the default released apps `scripts` v0.8.0, `identity` 0.3.1,
+  `vpn-manager` v0.3.0, `mailbell` v0.3.0, `diagnostics` v0.1.0 and
+  `greetings` v0.1.5 installed only from their pinned GitHub release assets
+  after `SHA256SUMS` verification, scripts first, with version and display-free
+  self-test readbacks.
+- `integrity`: a SHA-256 manifest and scoped AIDE policy over every
+  product-written path plus site `integrity_aide_extra_paths`, a daily root
+  check mailing local root on changes or errors, the Debian
+  `dailyaidecheck.timer` masked, and a tail rebuild.
+- `display`: Greetings replaces GDM as the login manager; the role asserts the
+  pinned package with its `benmoussa` paths, renders and reads back
+  `/etc/benmoussa/greetings/config.json`, retires `gdm3`, resolves
+  `display-manager.service` through the Greetings unit alias, and reads the
+  seat back.
 ### Changed
 
 - `docs`: the Verdant Signal palette name is removed from names and
@@ -15,6 +47,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the owner copyright and contact domain remain.
 - The release workflow's publishing job requires the protected `release`
   environment.
+- `branding` installs the product badge for Greetings at
+  `/usr/share/benmoussa/greetings/workstation-logo.png` instead of the GDM logo.
+- `gnome` drops `gdm3` from its declared package set.
+- `developer` no longer owns the `scripts` group or installs Scripts; the
+  `apps` role owns `/usr/bin/scripts`.
+- `common` declares `common_unattended_mail` and
+  `common_unattended_mail_report` in its argument contract; unattended,
+  reboot-check and smartd wording no longer claims the product has no mail
+  path.
+
+### Fixed
+
+- Workstations without the GTK LibreOffice backends or their language pack no
+  longer open LibreOffice without the workstation integration or UI language.
 
 ## [0.8.2] - 2026-12-16
 
@@ -705,6 +751,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.9.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.0
 [0.8.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.2
 [0.8.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.1
 [0.8.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.0

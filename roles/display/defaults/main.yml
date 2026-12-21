@@ -1,17 +1,35 @@
 ---
-
-display_manager_package: gdm3
-display_manager_service: gdm.service
-display_manager_alias: display-manager.service
-display_manager_config_dir: /etc/gdm3
-display_manager_config: /etc/gdm3/daemon.conf
-display_manager_greeter_defaults: /etc/gdm3/greeter.dconf-defaults
-display_manager_greeter_profile: Debian-gdm
-display_manager_autologin: false
-display_manager_autologin_user: ""
-
-display_manager_logo_dir: /etc/gdm3/assets
-display_manager_logo: "{{ branding_gdm_logo | default('/etc/gdm3/assets/logo.png') }}"
-
-display_manager_wallpaper: "{{ branding_wallpaper | default('/usr/share/backgrounds/workstation-wallpaper.png') }}"
-display_manager_background_color: "#020d09"
+display_greetings_package: greetings
+display_greetings_version: "0.1.5-1"
+display_greetings_binary: /usr/bin/greetings
+display_greetings_daemon_binary: /usr/lib/greetings/greetingsd
+display_greetings_service: greetingsd.service
+display_greetings_console_service: greetings-console.service
+display_greetings_alias: display-manager.service
+display_greetings_unit_path: /usr/lib/systemd/system/greetingsd.service
+display_greetings_config_dir: /etc/benmoussa/greetings
+display_greetings_config_file: "{{ display_greetings_config_dir }}/config.json"
+display_greetings_title: Workstation Edition
+display_greetings_background: >-
+  {{ branding_wallpaper | default('/usr/share/backgrounds/workstation-wallpaper.png') }}
+display_greetings_logo: /usr/share/benmoussa/greetings/logo.png
+display_greetings_accent_color: "#10B981"
+display_greetings_text_color: "#E6F1EC"
+display_greetings_footer: "Workstation Edition - DEBIAN · SYSTEMD · WAYLAND · GNOME"
+display_greetings_badge: >-
+  {{ branding_greetings_badge | default('/usr/share/benmoussa/greetings/workstation-logo.png') }}
+display_greetings_retired_manager_package: gdm3
+display_greetings_other_managers:
+  - lightdm
+  - sddm
+  - greetd
+  - lxdm
+  - xdm
+display_greetings_config:
+  title: "{{ display_greetings_title }}"
+  backgroundPath: "{{ display_greetings_background }}"
+  logoPath: "{{ display_greetings_logo }}"
+  accentColor: "{{ display_greetings_accent_color }}"
+  textColor: "{{ display_greetings_text_color }}"
+  footer: "{{ display_greetings_footer }}"
+  badgePath: "{{ display_greetings_badge }}"

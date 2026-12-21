@@ -7,15 +7,13 @@ argument_specs:
         Installs the Debian packages of the selected developer tool groups and
         reads each one back. The catalogue covers build, debug, clang,
         search, lint, ansible, database, python, network, packaging, bench,
-        test, shell, docs, jre, vscodium and scripts. The
-        `developer_dotnet_enabled` boolean installs the .NET 10 SDK, separate
-        from the groups because Microsoft publishes no Debian 14 repository;
-        the `vscodium` group adds VSCodium's official repository and installs
-        `codium`; the `scripts` group installs the latest release of the
-        Scripts interpreter from its public GitHub release, after verifying the
-        release's SHA256SUMS. No editor is installed by default; `nano` remains
-        common's editor. There is no LaTeX group: a LaTeX stack is a site
-        choice.
+        test, shell, docs, jre and vscodium. The `developer_dotnet_enabled`
+        boolean installs the .NET 10 SDK, separate from the groups because
+        Microsoft publishes no Debian 14 repository; the `vscodium` group adds
+        VSCodium's official repository and installs `codium`. The product
+        `apps` role owns `/usr/bin/scripts`. No editor is installed by default;
+        `nano` remains common's editor. There is no LaTeX group: a LaTeX stack
+        is a site choice.
     author: Younes BENMOUSSA
     options:
       developer_tools:
@@ -188,26 +186,3 @@ argument_specs:
         type: str
         required: false
         description: The apt source file the role writes.
-
-      developer_scripts_version:
-        type: str
-        required: false
-        description: >-
-          The Scripts release to install: `latest` (resolved through the GitHub
-          API) or a pinned version such as `0.7.1`.
-      developer_scripts_repo:
-        type: str
-        required: false
-        description: The GitHub repository that publishes the release.
-      developer_scripts_api:
-        type: str
-        required: false
-        description: The GitHub releases API base URL.
-      developer_scripts_arch:
-        type: str
-        required: false
-        description: The Debian package architecture to download.
-      developer_scripts_cache_dir:
-        type: str
-        required: false
-        description: Where the release package and its checksums are cached.

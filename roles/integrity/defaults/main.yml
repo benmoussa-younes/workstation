@@ -1,0 +1,155 @@
+---
+integrity_paths:
+  - { path: "/etc/sysctl.d/60-hardening.conf" }
+  - { path: "/etc/needrestart/conf.d/50-workstation.conf" }
+  - { path: "/etc/audit/rules.d/60-hardening.rules" }
+  - { path: "/etc/audit/auditd.conf" }
+  - { path: "/etc/default/grub" }
+  - { path: "/etc/fstab" }
+  - { path: "/etc/grub.d/10_linux" }
+  - { path: "/etc/grub.d/01-password", optional: true }
+  - { path: "/etc/systemd/system/tmp.mount.d/10-workstation.conf", optional: true }
+  - { path: "/etc/security/limits.d/50-workstation.conf" }
+  - { path: "/etc/systemd/system.conf.d/50-workstation.conf" }
+  - { path: "/usr/local/sbin/workstation-reboot-check", optional: true }
+  - { path: /etc/systemd/system/workstation-reboot-check.service, optional: true }
+  - { path: /etc/systemd/system/workstation-reboot-check.timer, optional: true }
+  - { path: "/etc/systemd/system/smartmontools.service.d/10-workstation.conf" }
+  - { path: "/etc/smartd.conf", optional: true }
+  - path: "/etc/systemd/system/serial-getty@ttyS0.service.d/10-workstation-autologin.conf"
+    optional: true
+  - { path: /etc/modprobe.d/60-hardening.conf }
+  - { path: "/etc/sysctl.d/50-performance.conf" }
+  - { path: "/etc/sysctl.d/51-performance-network.conf" }
+  - { path: "/etc/tmpfiles.d/50-performance.conf" }
+  - { path: "/etc/modules-load.d/50-performance.conf", optional: true }
+  - { path: "/etc/systemd/sleep.conf.d/50-workstation.conf" }
+  - { path: /etc/initramfs-tools/conf.d/resume, optional: true }
+  - { path: "/var/lib/power/initramfs-resume", optional: true }
+  - { path: "/etc/NetworkManager/conf.d/05-workstation-main.conf" }
+  - { path: "/etc/NetworkManager/conf.d/10-workstation-unmanaged.conf" }
+  - { path: "/etc/NetworkManager/conf.d/20-workstation-wifi-powersave.conf" }
+  - { path: "/etc/NetworkManager/conf.d/90-workstation-dns.conf" }
+  - { path: "/usr/local/sbin/wpa-psk-hash.py" }
+  - { path: "/etc/NetworkManager/system-connections/workstation-wifi.nmconnection", optional: true }
+  - { path: "/etc/NetworkManager/system-connections/workstation-adopted.nmconnection", optional: true }
+  - { path: "/etc/network/interfaces", optional: true }
+  - { path: "/etc/network/interfaces.workstation-bak", optional: true }
+  - { path: "/usr/local/sbin/workstation-network-handover", optional: true }
+  - { path: "/etc/systemd/system/workstation-network-handover.service", optional: true }
+  - { path: /etc/modprobe.d/70-workstation-regulatory.conf, optional: true }
+  - { path: "/etc/systemd/resolved.conf.d/10-workstation.conf" }
+  - { path: "/etc/resolv.conf.workstation-bak", optional: true }
+  - { path: "/etc/systemd/timesyncd.conf.d/50-workstation.conf", optional: true }
+  - { path: "/etc/chrony/conf.d/50-workstation.conf", optional: true }
+  - { path: /etc/locale.conf }
+  - { path: /etc/locale.gen }
+  - { path: "/etc/xdg/mimeapps.list" }
+  - { path: "/etc/apt/keyrings/packages.mozilla.org.asc" }
+  - { path: "/etc/apt/sources.list.d/mozilla.list" }
+  - { path: /etc/firefox/policies/policies.json }
+  - { path: "/etc/apt/sources.list.d/microsoft-dotnet.list", optional: true }
+  - { path: "/etc/apt/keyrings/microsoft-dotnet.gpg", optional: true }
+  - { path: "/etc/profile.d/dotnet.sh", optional: true }
+  - { path: /etc/environment.d/90-workstation-dotnet.conf, optional: true }
+  - { path: "/etc/apt/keyrings/vscodium.gpg", optional: true }
+  - { path: "/etc/apt/sources.list.d/vscodium.list", optional: true }
+  - { path: /etc/gitconfig, optional: true }
+  - { path: "/etc/sysctl.d/61-gaming-userns.conf", optional: true }
+  - { path: "/usr/share/backgrounds/workstation-wallpaper.png" }
+  - { path: "/usr/share/backgrounds/workstation-wallpaper-light.png" }
+  - { path: "/usr/share/benmoussa/greetings/workstation-logo.png" }
+  - { path: "/boot/grub/workstation-grub.png" }
+  - { path: "/etc/dconf/profile/user" }
+  - { path: "/etc/dconf/db/local.d/00-workstation" }
+  - { path: "/etc/dconf/db/local.d/01-workstation-lock" }
+  - { path: "/etc/dconf/db/local.d/02-workstation-privacy" }
+  - { path: "/etc/dconf/db/local.d/03-workstation-extensions" }
+  - { path: "/etc/dconf/db/local.d/04-workstation-app-folders" }
+  - { path: "/etc/dconf/db/local.d/locks/01-workstation-lock" }
+  - { path: "/etc/dconf/db/local.d/locks/02-workstation-appearance" }
+  - { path: "/etc/dconf/db/local.d/locks/03-workstation-privacy" }
+  - { path: "/etc/dconf/db/local.d/locks/04-workstation-extensions" }
+  - { path: "/etc/dconf/db/local" }
+  - { path: "/etc/udev/rules.d/90-alsa-restore.rules", optional: true }
+  - { path: /etc/cups/cupsd.conf, optional: true }
+  - { path: "/etc/benmoussa/greetings/config.json" }
+  - { path: "/etc/plymouth/plymouthd.conf" }
+  - { path: "/usr/share/plymouth/themes/workstation/debian.png" }
+  - { path: "/usr/share/plymouth/themes/workstation/logo_circle.png" }
+  - { path: "/usr/share/plymouth/themes/workstation/password_dot16.png" }
+  - { path: "/usr/share/plymouth/themes/workstation/password_dot.png" }
+  - { path: "/usr/share/plymouth/themes/workstation/password_field16.png" }
+  - { path: "/usr/share/plymouth/themes/workstation/password_field.png" }
+  - { path: "/usr/share/plymouth/themes/workstation/plymouth_background_waves.png" }
+  - { path: "/usr/share/plymouth/themes/workstation/plymouth_background_waves.svg" }
+  - { path: "/usr/share/plymouth/themes/workstation/workstation.plymouth" }
+  - { path: "/usr/share/plymouth/themes/workstation/workstation.script" }
+  - { path: "/etc/nftables.d/workstation.nft" }
+  - { path: "/etc/systemd/system/nftables.service.d/10-workstation.conf" }
+  - { path: "/var/lib/workstation/nftables.applied" }
+  - { path: /etc/ssh/sshd_config.d/60-security.conf }
+  - { path: "/etc/ssh/ssh_config.d/99-workstation.conf" }
+  - { path: /etc/security/pwquality.conf }
+  - { path: /etc/login.defs }
+  - { path: /etc/pam.d/common-auth, optional: true }
+  - { path: /usr/share/pam-configs/workstation-faillock }
+  - { path: /usr/share/pam-configs/workstation-faillock-preauth }
+  - { path: /usr/share/pam-configs/workstation-pwhistory }
+  - { path: "/etc/security/faillock.conf" }
+  - { path: /etc/security/pwhistory.conf }
+  - { path: /etc/sudoers.d/10-workstation }
+  - { path: /usr/local/sbin/workstation-firewall-check }
+  - { path: /etc/systemd/system/workstation-firewall-check.service }
+  - { path: "/etc/apt/preferences.d/90-workstation-refused.pref" }
+  - { path: "/etc/aliases.db", optional: true }
+  - { path: /etc/profile.d/10-workstation-editor.sh }
+  - { path: /etc/environment }
+  - { path: "/etc/apt/apt.conf.d/20auto-upgrades" }
+  - { path: "/etc/apt/apt.conf.d/50unattended-upgrades" }
+  - { path: /etc/default/sysstat, optional: true }
+  - { path: /root/.bashrc, optional: true }
+  - { path: "/etc/geoclue/geoclue.conf", optional: true }
+  - { path: "/etc/systemd/journald.conf.d/zz-journald.conf" }
+  - { path: "/usr/lib/os-release" }
+  - { path: "/usr/lib/os-release.distrib", optional: true }
+  - { path: /etc/issue }
+  - { path: /etc/issue.net }
+  - { path: /etc/motd }
+  - { path: /etc/hostname, optional: true }
+  - { path: "/etc/update-motd.d/10-uname", optional: true }
+  - { path: /etc/default/keyboard }
+  - { path: "/boot/grub/keymap/fr.gkb", optional: true }
+  - { path: "/etc/grub.d/05_keymap", optional: true }
+  - { path: "/etc/mailname" }
+  - { path: "/etc/exim4/update-exim4.conf.conf" }
+  - { path: "/etc/exim4/exim4.conf.localmacros" }
+  - { path: "/etc/systemd/system/exim4.service.d/10-mail.conf" }
+  - { path: "/etc/mail.rc" }
+  - { path: "/usr/local/sbin/mail-sendmail" }
+  - { path: "/etc/aliases" }
+  - { path: "/etc/apt/listchanges.conf" }
+  - { path: "/etc/systemd/system/mail-failure@.service" }
+  - { path: "/usr/local/sbin/mail-failure.sh" }
+  - { path: "/etc/fail2ban/jail.d/50-workstation.local" }
+  - { path: "/etc/workstation/aide.conf", optional: true }
+  - { path: "/usr/local/sbin/workstation-aide-check", optional: true }
+  - { path: /etc/systemd/system/workstation-aide-check.service, optional: true }
+  - { path: /etc/systemd/system/workstation-aide-check.timer, optional: true }
+
+integrity_manifest_file: /var/lib/workstation/manifest.sha256
+integrity_manifest_dir: /var/lib/workstation
+
+integrity_aide_packages:
+  - aide
+  - aide-common
+integrity_aide_database: /var/lib/aide/aide.db
+integrity_aide_config: /etc/workstation/aide.conf
+integrity_aide_paths: "{{ integrity_paths }}"
+integrity_aide_extra_paths: []
+integrity_aide_rebuild: true
+integrity_aide_check: true
+integrity_aide_check_script: /usr/local/sbin/workstation-aide-check
+integrity_aide_check_on_calendar: "*-*-* 03:40:00"
+integrity_aide_distribution_timer: dailyaidecheck.timer
+integrity_aide_mail_recipient: root

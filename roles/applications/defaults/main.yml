@@ -15,6 +15,17 @@ applications_packages:
   - eog
 
 
+applications_libreoffice_gtk_packages:
+  - libreoffice-gtk3
+  - libreoffice-gtk4
+
+applications_libreoffice_locale_language: >-
+  {{ (workstation_locale | default('fr_FR.UTF-8')).split('.') | first
+     | split('_') | first | lower }}
+
+applications_libreoffice_l10n_package: >-
+  libreoffice-l10n-{{ applications_libreoffice_locale_language }}
+
 applications_mimeapps_file: /etc/xdg/mimeapps.list
 applications_mimeapps_defaults:
   image/png: org.gnome.eog.desktop
