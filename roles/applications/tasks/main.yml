@@ -137,20 +137,27 @@
     cache_valid_time: 3600
   when: not ansible_check_mode or applications_firefox_available | bool
 
-- name: The LibreOffice GTK backends and language pack are installed
+- name: The LibreOffice GTK backends, icon themes and language pack are installed
   ansible.builtin.apt:
-    name: "{{ applications_libreoffice_gtk_packages + [applications_libreoffice_l10n_package] }}"
+    name: >-
+      {{ applications_libreoffice_gtk_packages
+         + [applications_libreoffice_l10n_package]
+         + applications_libreoffice_icon_packages }}
     state: present
     cache_valid_time: 3600
 
-- name: The installed LibreOffice integration is read
+- name: The installed LibreOffice packages are read
   ansible.builtin.command:
     argv:
       - /usr/bin/dpkg-query
       - -W
       - "-f=${Status}|${Version}"
       - "{{ item }}"
-  loop: "{{ ['libreoffice'] + applications_libreoffice_gtk_packages + [applications_libreoffice_l10n_package] }}"
+  loop: >-
+    {{ ['libreoffice', 'libreoffice-style-colibre']
+       + applications_libreoffice_gtk_packages
+       + [applications_libreoffice_l10n_package]
+       + applications_libreoffice_icon_packages }}
   loop_control:
     label: "{{ item }}"
   register: applications_libreoffice_states
@@ -159,7 +166,7 @@
   check_mode: false
   when: not ansible_check_mode
 
-- name: The LibreOffice GTK backends and language pack are present
+- name: The LibreOffice packages and icon themes are present
   ansible.builtin.assert:
     that:
       - item.rc == 0
@@ -167,13 +174,40 @@
       - item.stdout.split('|')[1] | trim | length > 0
     fail_msg: >-
       {{ inventory_hostname }}: `{{ item.item }}` is not installed
-      (`{{ item.stdout | default('missing') }}`). The
-      `applications` role installs libreoffice, libreoffice-gtk3,
-      libreoffice-gtk4 and the language pack derived from workstation_locale
-      (`{{ applications_libreoffice_l10n_package }}`); check the
-      `applications_libreoffice_l10n_package` declaration if the locale has
-      no Debian language pack.
+      (`{{ item.stdout | default('missing') }}`). The `applications` role
+      installs libreoffice, libreoffice-style-colibre, libreoffice-gtk3,
+      libreoffice-gtk4, the language pack derived from workstation_locale
+      (`{{ applications_libreoffice_l10n_package }}`) and the LibreOffice icon
+      themes (`{{ applications_libreoffice_icon_packages | join(', ') }}`);
+      check the `applications_libreoffice_l10n_package` or
+      `applications_libreoffice_icon_packages` declaration if a package is
+      missing.
   loop: "{{ applications_libreoffice_states.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not ansible_check_mode
+
+- name: The LibreOffice icon theme archives are read
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/share/libreoffice/share/config/images_sifr_dark.zip
+    - /usr/share/libreoffice/share/config/images_elementary.zip
+  register: applications_libreoffice_icon_archives
+  when: not ansible_check_mode
+
+- name: The LibreOffice icon theme archives are present
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+    fail_msg: >-
+      {{ inventory_hostname }} has no {{ item.item }}. `libreoffice-style-sifr`
+      ships the GNOME dark `sifr_dark` archive and
+      `libreoffice-style-elementary` ships the GNOME light `elementary`
+      archive; check the `applications_libreoffice_icon_packages` declaration
+      if a package is absent.
+  loop: "{{ applications_libreoffice_icon_archives.results | default([]) }}"
   loop_control:
     label: "{{ item.item }}"
   when: not ansible_check_mode

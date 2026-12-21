@@ -5,12 +5,14 @@ argument_specs:
     description:
       - >-
         Installs the declared applications from Debian, adds Mozilla's pinned
-        APT repository, purges `firefox-esr`, installs Mozilla's `firefox`, and
-        proves each favorite desktop id resolves to an installed entry and the
-        default image and media players have their desktop entries. The
-        declared GNOME Shell extensions are read back from their installed
-        directories; `gnome-extensions list` needs a session and is the
-        post-login proof. The dash itself is pinned by the `dconf` role.
+        APT repository, purges `firefox-esr`, installs Mozilla's `firefox`,
+        and proves each favorite desktop id resolves to an installed entry and
+        the default image and media players have their desktop entries. The
+        LibreOffice packages, language pack, icon themes and icon archives are
+        read back through `dpkg-query` and `stat`. The declared GNOME Shell
+        extensions are read back from their installed directories;
+        `gnome-extensions list` needs a session and is the post-login proof.
+        The dash itself is pinned by the `dconf` role.
     author: Younes BENMOUSSA
     options:
       applications_mimeapps_file:
@@ -42,6 +44,17 @@ argument_specs:
           The LibreOffice GTK integration packages installed explicitly
           (`libreoffice-gtk3`, `libreoffice-gtk4`). The Debian `libreoffice`
           metapackage only suggests them, so the role declares them.
+      applications_libreoffice_icon_packages:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The LibreOffice icon theme packages installed explicitly
+          (`libreoffice-style-sifr`, `libreoffice-style-elementary`). They
+          ship the GNOME dark `sifr_dark` archive and the GNOME light
+          `elementary` archive that LibreOffice's automatic icon theme selection
+          requests; `libreoffice-style-colibre` stays installed and the packages
+          and archives are read back.
       applications_libreoffice_locale_language:
         type: str
         required: false

@@ -19,6 +19,10 @@ applications_libreoffice_gtk_packages:
   - libreoffice-gtk3
   - libreoffice-gtk4
 
+applications_libreoffice_icon_packages:
+  - libreoffice-style-sifr
+  - libreoffice-style-elementary
+
 applications_libreoffice_locale_language: >-
   {{ (workstation_locale | default('fr_FR.UTF-8')).split('.') | first
      | split('_') | first | lower }}
