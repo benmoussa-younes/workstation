@@ -212,6 +212,230 @@
     label: "{{ item.item }}"
   when: not ansible_check_mode
 
+- name: The LibreOffice AppArmor temporary directories are absolute paths
+  ansible.builtin.assert:
+    that:
+      - item is match('^(/[A-Za-z0-9._-]+)+$')
+      - "'..' not in item.split('/')"
+    fail_msg: >-
+      {{ inventory_hostname }}: applications_libreoffice_tmpdirs entry
+      `{{ item }}` is not an absolute path. Declare each root as an absolute
+      path without a trailing slash or `..`.
+    quiet: true
+  loop: "{{ applications_libreoffice_tmpdirs }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: The shipped LibreOffice AppArmor profiles are inspected
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop: "{{ applications_libreoffice_apparmor_shipped_profiles }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: applications_libreoffice_apparmor_profile_stats
+
+- name: The glycin AppArmor files are inspected
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ applications_libreoffice_apparmor_glycin_abstraction }}"
+    - "{{ applications_libreoffice_apparmor_glycin_bwrap_profile }}"
+    - "{{ applications_libreoffice_apparmor_glycin_loaders_profile }}"
+  register: applications_libreoffice_apparmor_glycin_stats
+
+- name: The LibreOffice AppArmor availability is derived
+  ansible.builtin.set_fact:
+    applications_libreoffice_apparmor_profiles_present: >-
+      {{ applications_libreoffice_apparmor_profile_stats.results
+         | selectattr('stat.exists') | map(attribute='item') | list }}
+    applications_libreoffice_apparmor_available: >-
+      {{ (applications_libreoffice_apparmor_profile_stats.results
+          | selectattr('stat.exists') | list | length) > 0 }}
+    applications_libreoffice_apparmor_glycin_available: >-
+      {{ (applications_libreoffice_apparmor_profile_stats.results
+          | selectattr('stat.exists') | list | length) > 0
+         and (applications_libreoffice_apparmor_glycin_stats.results
+              | selectattr('stat.exists') | list | length)
+             == (applications_libreoffice_apparmor_glycin_stats.results | length) }}
+    applications_libreoffice_apparmor_reload_profiles: >-
+      {{ (applications_libreoffice_apparmor_profile_stats.results
+          | selectattr('stat.exists') | map(attribute='item') | map(attribute='path') | list)
+         + ([applications_libreoffice_apparmor_glycin_bwrap_profile,
+             applications_libreoffice_apparmor_glycin_loaders_profile]
+            if ((applications_libreoffice_apparmor_profile_stats.results
+                 | selectattr('stat.exists') | list | length) > 0
+                and (applications_libreoffice_apparmor_glycin_stats.results
+                     | selectattr('stat.exists') | list | length)
+                    == (applications_libreoffice_apparmor_glycin_stats.results | length))
+            else []) }}
+    applications_libreoffice_apparmor_required_profiles: >-
+      {{ (applications_libreoffice_apparmor_profile_stats.results
+          | selectattr('stat.exists') | map(attribute='item') | map(attribute='name') | list)
+         + (applications_libreoffice_apparmor_glycin_profiles
+            if ((applications_libreoffice_apparmor_profile_stats.results
+                 | selectattr('stat.exists') | list | length) > 0
+                and (applications_libreoffice_apparmor_glycin_stats.results
+                     | selectattr('stat.exists') | list | length)
+                    == (applications_libreoffice_apparmor_glycin_stats.results | length))
+            else []) }}
+
+- name: The LibreOffice AppArmor local override is declared
+  ansible.builtin.template:
+    src: libreoffice-soffice.j2
+    dest: "{{ applications_libreoffice_apparmor_local_override }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: applications_libreoffice_apparmor_available | bool
+  notify: Reload the LibreOffice AppArmor profiles
+
+- name: The glycin bwrap AppArmor override is declared
+  ansible.builtin.template:
+    src: glycin-bwrap.j2
+    dest: "{{ applications_libreoffice_apparmor_glycin_bwrap_local }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - applications_libreoffice_apparmor_glycin_available | bool
+  notify: Reload the LibreOffice AppArmor profiles
+
+- name: The shipped LibreOffice profiles are enabled
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ applications_libreoffice_apparmor_disabled_links }}"
+  when: applications_libreoffice_apparmor_available | bool
+  notify: Reload the LibreOffice AppArmor profiles
+
+- name: The AppArmor profiles are applied
+  ansible.builtin.meta: flush_handlers
+  when: applications_libreoffice_apparmor_available | bool
+
+- name: The LibreOffice AppArmor profiles are put in enforce mode
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/aa-enforce
+      - "{{ item }}"
+  loop: >-
+    {{ applications_libreoffice_apparmor_profile_stats.results
+       | selectattr('stat.exists') | map(attribute='item') | map(attribute='name') | list }}
+  changed_when: false
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - not ansible_check_mode
+
+- name: The AppArmor state is read back
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/aa-status
+      - --json
+  register: applications_libreoffice_apparmor_status
+  check_mode: false
+  changed_when: false
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - not ansible_check_mode
+
+- name: The LibreOffice AppArmor profiles are enforced
+  ansible.builtin.assert:
+    that:
+      - >-
+        ((applications_libreoffice_apparmor_status.stdout | from_json).profiles
+         | default({})).get(item, '') == 'enforce'
+    fail_msg: >-
+      {{ inventory_hostname }}: AppArmor profile `{{ item }}` is not enforced
+      after the reload.
+    quiet: true
+  loop: "{{ applications_libreoffice_apparmor_required_profiles }}"
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - not ansible_check_mode
+
+- name: The LibreOffice AppArmor override content is read back
+  ansible.builtin.slurp:
+    src: "{{ applications_libreoffice_apparmor_local_override }}"
+  register: applications_libreoffice_apparmor_override_read
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - not ansible_check_mode
+
+- name: The glycin bwrap AppArmor override content is read back
+  ansible.builtin.slurp:
+    src: "{{ applications_libreoffice_apparmor_glycin_bwrap_local }}"
+  register: applications_libreoffice_apparmor_glycin_override_read
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - applications_libreoffice_apparmor_glycin_available | bool
+    - not ansible_check_mode
+
+- name: The LibreOffice AppArmor override carries the dconf, abstraction and gvfs rules
+  ansible.builtin.assert:
+    that:
+      - >-
+        'include <abstractions/dconf>' in
+        (applications_libreoffice_apparmor_override_read.content | b64decode)
+      - >-
+        'owner @{run}/user/*/dconf/ rwk,' in
+        (applications_libreoffice_apparmor_override_read.content | b64decode)
+      - >-
+        'owner @{run}/user/*/dconf/** rwk,' in
+        (applications_libreoffice_apparmor_override_read.content | b64decode)
+      - >-
+        'owner @{HOME}/.local/share/gvfs-metadata/** rwk,' in
+        (applications_libreoffice_apparmor_override_read.content | b64decode)
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ applications_libreoffice_apparmor_local_override }}
+      does not carry the dconf, glycin and gvfs metadata rules.
+    quiet: true
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - not ansible_check_mode
+
+- name: The LibreOffice AppArmor override carries the glycin abstraction
+  ansible.builtin.assert:
+    that:
+      - "'include <abstractions/glycin>' in (applications_libreoffice_apparmor_override_read.content | b64decode)"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ applications_libreoffice_apparmor_local_override }}
+      does not include the packaged glycin abstraction.
+    quiet: true
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - applications_libreoffice_apparmor_glycin_available | bool
+    - not ansible_check_mode
+
+- name: The LibreOffice AppArmor override carries each declared temporary directory
+  ansible.builtin.assert:
+    that:
+      - "(item ~ '/ rw,') in (applications_libreoffice_apparmor_override_read.content | b64decode)"
+      - "('owner ' ~ item ~ '/** rwkl,') in (applications_libreoffice_apparmor_override_read.content | b64decode)"
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ applications_libreoffice_apparmor_local_override }}
+      does not carry the rules for `{{ item }}`.
+    quiet: true
+  loop: "{{ applications_libreoffice_tmpdirs }}"
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - not ansible_check_mode
+
+- name: The glycin bwrap AppArmor override carries each declared temporary directory
+  ansible.builtin.assert:
+    that:
+      - >-
+        ('owner ' ~ item ~ '/gdk-pixbuf-glycin-tmp.* rw,')
+        in (applications_libreoffice_apparmor_glycin_override_read.content | b64decode)
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ applications_libreoffice_apparmor_glycin_bwrap_local }}
+      does not carry the glycin temp rule for `{{ item }}`.
+    quiet: true
+  loop: "{{ applications_libreoffice_tmpdirs }}"
+  when:
+    - applications_libreoffice_apparmor_available | bool
+    - applications_libreoffice_apparmor_glycin_available | bool
+    - not ansible_check_mode
+
 - name: The Firefox policy directory exists
   ansible.builtin.file:
     path: /etc/firefox/policies

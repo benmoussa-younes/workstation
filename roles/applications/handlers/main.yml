@@ -1,0 +1,10 @@
+---
+- name: Reload the LibreOffice AppArmor profiles
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/apparmor_parser
+      - -r
+      - "{{ item }}"
+  loop: "{{ applications_libreoffice_apparmor_reload_profiles | default([]) }}"
+  changed_when: true
+  when: not ansible_check_mode

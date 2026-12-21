@@ -69,6 +69,61 @@ argument_specs:
           derived from `applications_libreoffice_locale_language`
           (`libreoffice-l10n-fr` by default); a site overrides it when its
           locale uses a different Debian package name.
+      applications_libreoffice_tmpdirs:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          Extra absolute temporary roots the LibreOffice and glycin AppArmor
+          overrides must allow. The product validates each entry as an absolute
+          path and renders owner-qualified rules for every root plus the glycin
+          bwrap temp pattern. Empty by default, so a host with the default
+          `/tmp` needs no site value.
+      applications_libreoffice_apparmor_shipped_profiles:
+        type: list
+        elements: dict
+        required: false
+        description: >-
+          The packaged LibreOffice AppArmor profile files and their enforced
+          profile names, as `{path, name}`. Profiles absent from a Debian base
+          are guarded and skipped.
+      applications_libreoffice_apparmor_disabled_links:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The AppArmor disable links left by the temporary workaround, removed
+          so the shipped profiles load again.
+      applications_libreoffice_apparmor_local_override:
+        type: str
+        required: false
+        description: >-
+          The local AppArmor override included by the shipped LibreOffice
+          soffice profile.
+      applications_libreoffice_apparmor_glycin_abstraction:
+        type: str
+        required: false
+        description: The packaged glycin AppArmor abstraction.
+      applications_libreoffice_apparmor_glycin_bwrap_profile:
+        type: str
+        required: false
+        description: The packaged glycin bwrap AppArmor profile file.
+      applications_libreoffice_apparmor_glycin_loaders_profile:
+        type: str
+        required: false
+        description: The packaged glycin loaders AppArmor profile file.
+      applications_libreoffice_apparmor_glycin_bwrap_local:
+        type: str
+        required: false
+        description: >-
+          The local AppArmor override included by the glycin bwrap profile.
+      applications_libreoffice_apparmor_glycin_profiles:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The glycin profile names required enforced when the glycin AppArmor
+          files are present.
       applications_favorite_desktops:
         type: list
         elements: str

@@ -1,0 +1,5 @@
+# Managed by Ansible; do not edit.
+# SPDX-License-Identifier: AGPL-3.0-or-later
+{% for tmpdir in applications_libreoffice_tmpdirs %}
+owner {{ tmpdir }}/gdk-pixbuf-glycin-tmp.* rw,
+{% endfor %}
