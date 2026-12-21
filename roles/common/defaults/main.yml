@@ -50,7 +50,7 @@ common_absent_packages:
   - debian-faq
   - shotwell
   - shotwell-common
-  - loupe
+  - eog
   - gnome-core
   - task-gnome-desktop
   - gnome-shell-extension-appindicator
@@ -72,8 +72,7 @@ common_absent_packages:
   - vim-tiny
 
 common_absent_packages_by_release:
-  "13":
-    - glycin-loaders
+  "13": []
   "14": []
 
 common_absent_packages_effective: >-
@@ -101,11 +100,10 @@ common_unattended_upgrades_file: /etc/apt/apt.conf.d/50unattended-upgrades
 common_refused_packages:
   - gnome-tweaks
   - gnome-shell-extension-prefs
-  - loupe
+  - eog
 
 common_refused_packages_by_release:
-  "13":
-    - glycin-loaders
+  "13": []
   "14": []
 
 common_refused_packages_effective: >-

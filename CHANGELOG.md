@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-21
+
+### Added
+
+- `applications`: GNOME's Loupe image viewer is declared again as the default
+  image handler (`org.gnome.Loupe.desktop`) and the Graphics app folder points
+  at it; `loupe` and `glycin-loaders` are no longer retired or refused on
+  Debian 13 or 14, while `eog` is retired and refused. Loupe's glycin loaders
+  use the default unprivileged user namespaces
+  (`hardening_unprivileged_userns_clone: 1`).
+
+### Fixed
+
+- `applications`: LibreOffice installs the `libreoffice-style-sifr` and
+  `libreoffice-style-elementary` icon themes with its GTK backends and language
+  pack, read back through `dpkg-query` and the `images_sifr_dark.zip` and
+  `images_elementary.zip` archives while `libreoffice-style-colibre` stays
+  installed; GNOME dark now has the automatic `sifr_dark` set and GNOME light
+  the `elementary` set instead of falling back from a missing dark theme.
+
 ## [0.9.0] - 2026-12-20
 
 ### Added
@@ -751,6 +771,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.9.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.1
 [0.9.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.0
 [0.8.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.2
 [0.8.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.8.1
