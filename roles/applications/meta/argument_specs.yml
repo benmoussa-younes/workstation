@@ -28,7 +28,7 @@ argument_specs:
         required: false
         description: >-
           The default handler per MIME type. The product declares the image
-          types for EOG (`org.gnome.eog.desktop`), `application/pdf` for
+          types for Loupe (`org.gnome.Loupe.desktop`), `application/pdf` for
           Papers, and VLC (`vlc.desktop`) for the video and audio types it
           installs.
       applications_packages:

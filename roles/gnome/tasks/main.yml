@@ -70,19 +70,6 @@
       installed.
   when: not ansible_check_mode
 
-- name: The retired image viewer and its sandboxed loaders are absent
-  ansible.builtin.assert:
-    that:
-      - gnome_retired_image_viewer not in ansible_facts.packages
-      - gnome_retired_image_loader not in ansible_facts.packages
-    fail_msg: >-
-      {{ inventory_hostname }} still carries
-      {{ gnome_retired_image_viewer }} or {{ gnome_retired_image_loader }}.
-      The product ships EOG as the image viewer and retires Loupe; purge the
-      retired pair and converge again.
-  when: not ansible_check_mode
-
-
 - name: The shell runs on Wayland
   ansible.builtin.command:
     cmd: /usr/bin/gnome-shell --version

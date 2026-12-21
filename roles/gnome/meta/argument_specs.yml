@@ -5,9 +5,9 @@ argument_specs:
     description:
       - >-
         Installs an explicit GNOME desktop package set equivalent to Debian's
-        `gnome-core` and desktop task without the `loupe` image viewer, and
-        asserts that a Wayland session exists. GNOME is the product's only
-        desktop.
+        `gnome-core` and desktop task, and asserts that a Wayland session
+        exists. GNOME is the product's only desktop; the image viewer Loupe is
+        declared by the `applications` role.
     author: Younes BENMOUSSA
     options:
       gnome_packages:
@@ -16,8 +16,8 @@ argument_specs:
         required: false
         description: >-
           The explicit Debian packages that provide the GNOME desktop, without
-          `gnome-core` or `task-gnome-desktop` so Loupe and its glycin loaders
-          are not pulled. The full list is in `defaults/main.yml`.
+          `gnome-core` or `task-gnome-desktop`. The full list is in
+          `defaults/main.yml`.
       gnome_packages_by_release:
         type: dict
         required: false
@@ -49,17 +49,6 @@ argument_specs:
         type: str
         required: false
         description: The older video player retired after the package set.
-      gnome_retired_image_viewer:
-        type: str
-        required: false
-        description: The retired image viewer that apt must not install.
-      gnome_retired_image_loader:
-        type: str
-        required: false
-        description: >-
-          The sandboxed image loader package the retired viewer pulled. Empty
-          on Debian 14 forky, where `libgdk-pixbuf-2.0-0` depends on it and the
-          loader stays.
       gnome_session_type:
         type: str
         required: false

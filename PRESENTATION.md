@@ -40,7 +40,8 @@ secret or customer name is stored in a role.
 
 **Desktop stack**
 - An explicit GNOME package set equivalent to `gnome-core` and the desktop
-  task dependencies, without Loupe. A Wayland session must exist.
+  task dependencies, with Loupe as the default image viewer. A Wayland session
+  must exist.
 - Greetings as the login manager: the pinned package with its `benmoussa`
   paths, the branded `/etc/benmoussa/greetings/config.json` read back, the
   seat owned through `greetingsd.service`, and GDM retired.
@@ -71,12 +72,12 @@ secret or customer name is stored in a role.
 **Applications**
 - Ptyxis, LibreOffice with `libreoffice-gtk3`, `libreoffice-gtk4` and the
   workstation language pack, Evolution, Inkscape, GIMP, GNOME Secrets, GNOME
-  Seahorse, GNOME Music, VLC, Foliate, GNOME Logs, EOG and Mozilla Firefox
+  Seahorse, GNOME Music, VLC, Foliate, GNOME Logs, Loupe and Mozilla Firefox
   from Mozilla's pinned apt repository.
 - Default released apps installed from their pinned GitHub release assets
   with `SHA256SUMS` verification: scripts, identity, vpn-manager, mailbell,
   diagnostics and greetings.
-- EOG is the default image handler and VLC the default media handler.
+- Loupe is the default image handler and VLC the default media handler.
 
 **Developer tools**
 - The groups selected in `developer_tools`: build, debug, clang, search, lint,
