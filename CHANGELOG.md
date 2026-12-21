@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.2] - 2026-12-22
+
+### Added
+
+- `applications`: generic LibreOffice AppArmor management: the site declares
+  extra temporary roots through `applications_libreoffice_tmpdirs` (empty by
+  default), the role renders the soffice local override with the packaged
+  `abstractions/dconf`, conditional `abstractions/glycin`, `/run/user/*/dconf`
+  and gvfs metadata rules plus owner-qualified rules for every declared root,
+  renders the glycin bwrap temp override when the packaged glycin files are
+  present, removes the temporary disable links, reloads the present shipped
+  profiles, enforces them, and reads `aa-status --json` and both override files
+  back; hosts without the shipped profiles or glycin files skip the guarded
+  parts safely on Debian 13 and 14.
+
 ## [0.9.1] - 2026-12-21
 
 ### Added
