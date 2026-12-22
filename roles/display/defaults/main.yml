@@ -1,6 +1,6 @@
 ---
 display_greetings_package: greetings
-display_greetings_version: "0.1.5-1"
+display_greetings_version: "0.2.0-1"
 display_greetings_binary: /usr/bin/greetings
 display_greetings_daemon_binary: /usr/lib/greetings/greetingsd
 display_greetings_service: greetingsd.service
