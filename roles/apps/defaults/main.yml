@@ -45,10 +45,10 @@ apps_packages:
     self_test: true
   - name: greetings
     repo: benmoussa-younes/greetings
-    tag: v0.1.5
-    version: "0.1.5-1"
-    asset: greetings_0.1.5-1_amd64.deb
+    tag: v0.2.0
+    version: "0.2.0-1"
+    asset: greetings_0.2.0-1_amd64.deb
     binary: /usr/bin/greetings
-    version_output: "Greetings 0.1.5"
+    version_output: "Greetings 0.2.0"
     version_contains: true
     self_test: true
