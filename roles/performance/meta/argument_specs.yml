@@ -5,7 +5,11 @@ argument_specs:
     description:
       - Declares the VM, I/O and TCP tuning and detects the CPU frequency
         interface (skipped on a VM). The size of the swap is the site's day-0
-        decision and is neither created nor checked here.
+        decision and is neither created nor checked here. Optionally exposes
+        read-only RAPL energy counters and amdgpu hwmon PPT attributes to a
+        dedicated system group through a udev rule, with mode 0440 root:group
+        and no write or reset access; disabled by default when the group is
+        empty.
     author: Younes BENMOUSSA
     options:
       performance_sysctl_file:
@@ -94,6 +98,45 @@ argument_specs:
         type: str
         required: false
         description: The governor path; absent on a VM.
+      performance_power_control_plane:
+        type: str
+        required: false
+        description: >-
+          The resolved power control plane, following `power_control_plane`
+          (default `power-profiles-daemon`) and asserted equal to it; declare
+          `power_control_plane`, never override this independently. EPP and
+          boost are managed only when this is `none`; behind PPD the role
+          refuses non-empty values and never writes CPU sysfs.
+        choices: [power-profiles-daemon, none]
+      performance_cpu_epp:
+        type: str
+        required: false
+        choices: ["", performance, balance_performance, balance_power, power]
+        description: >-
+          The energy performance preference applied and read back on every
+          `energy_performance_preference` file when
+          `performance_power_control_plane` is `none`; empty by default
+          (undeclared). Refused behind PPD: PPD is the single control plane.
+      performance_cpu_boost:
+        type: bool
+        required: false
+        description: >-
+          The CPU boost state applied and read back when the control plane is
+          `none`; null/undeclared by default. True enables boost, false is the
+          energy-capped profile; refused behind PPD. The role writes
+          `cpufreq/boost` (1/0) or `intel_pstate/no_turbo` (0/1) as exposed.
+      performance_cpu_epp_search_path:
+        type: str
+        required: false
+        description: The directory searched for `energy_performance_preference` files.
+      performance_cpu_boost_path:
+        type: str
+        required: false
+        description: The AMD/generic CPU boost control path.
+      performance_cpu_no_turbo_path:
+        type: str
+        required: false
+        description: The Intel `no_turbo` control path.
       performance_observe_packages:
         type: list
         elements: str
@@ -113,3 +156,43 @@ argument_specs:
           `dbus-daemon` binary stays installed either way: the accessibility
           bus and `dbus-run-session` use it.
         choices: [broker, daemon]
+      performance_energy_group:
+        type: str
+        required: false
+        description: >-
+          The system group that may read the declared energy counters; empty
+          (default) disables the energy access mechanism and removes the
+          product-owned udev rule. When declared, the group is created and
+          receives read-only 0440 access to the declared powercap `energy_uj`
+          files and, when enabled, `amdgpu` hwmon PPT attributes; no write or
+          reset access.
+      performance_energy_group_members:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The existing accounts added to `performance_energy_group`; empty by
+          default. Requires a declared group; the role reads each account,
+          appends the group, and uses the first member for the read/deny proof.
+      performance_energy_rapl_zones:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          The powercap zone names whose `energy_uj` is exposed read-only; the
+          default is `package-0` and `core`. Names must match the host's
+          `/sys/class/powercap/*/name` values.
+      performance_energy_gpu_hwmon:
+        type: bool
+        required: false
+        description: >-
+          When true (off by default, only with a declared energy group), the
+          rule exposes present `amdgpu` hwmon `power1_input` and
+          `power1_average` attributes read-only 0440 root:group; hosts with no
+          amdgpu hwmon, such as the laptop i915, skip cleanly.
+      performance_energy_udev_rule:
+        type: str
+        required: false
+        description: >-
+          The udev rule file the role owns; absolute path without `..`, removed
+          when `performance_energy_group` is empty.

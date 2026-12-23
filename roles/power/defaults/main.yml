@@ -8,3 +8,25 @@ power_initramfs_marker: /var/lib/power/initramfs-resume
 power_sleep_conf: /etc/systemd/sleep.conf.d/50-workstation.conf
 
 power_grub_default: "{{ hardening_grub_default | default('/etc/default/grub') }}"
+
+power_control_plane: power-profiles-daemon
+
+power_profiles_package: power-profiles-daemon
+
+power_profiles_unit: power-profiles-daemon.service
+
+power_profile_tool: /usr/bin/powerprofilesctl
+
+power_conflict_packages:
+  - tuned
+  - tlp
+  - auto-cpufreq
+
+power_conflict_units:
+  - tuned.service
+  - tlp.service
+  - auto-cpufreq.service
+
+power_profile_default: ""
+
+power_profile_enforce: false

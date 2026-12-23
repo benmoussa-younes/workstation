@@ -38,7 +38,10 @@ argument_specs:
         description: >-
           kernel.perf_event_paranoid. The product declares 3: unprivileged
           performance sampling is refused. A site that profiles the host
-          declares 1; the read-back holds the host to the declared value.
+          declares 1 as the deliberate deviation (per-process user and kernel
+          perf works at 1); never declare 0. System-wide `perf -a` needs root
+          or CAP_PERFMON, not a lower sysctl. The read-back holds the host to
+          the declared value.
       hardening_default_target:
         type: str
         required: false

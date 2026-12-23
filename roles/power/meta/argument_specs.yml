@@ -50,3 +50,60 @@ argument_specs:
           The file `hardening` writes the kernel command line to; this role only
           reads it to prove the `resume=` declaration is there. It follows
           `hardening_grub_default`.
+      power_control_plane:
+        type: str
+        required: false
+        description: >-
+          The single power control plane. `power-profiles-daemon` (default)
+          installs and enables PPD through `power_profiles_package`, reads it
+          back active, and refuses conflicting tuned, TLP and auto-cpufreq
+          packages or units; `none` is the explicit owner opt-out that lets the
+          `performance` role manage EPP and boost instead.
+        choices: [power-profiles-daemon, none]
+      power_profiles_package:
+        type: str
+        required: false
+        description: >-
+          The package that provides the PPD control plane; installed by this
+          role when `power_control_plane` is `power-profiles-daemon`.
+      power_profiles_unit:
+        type: str
+        required: false
+        description: The PPD systemd unit the role enables, starts and reads back.
+      power_profile_tool:
+        type: str
+        required: false
+        description: The `powerprofilesctl` executable used to read and apply profiles.
+      power_conflict_packages:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          Packages refused as conflicting power control planes when PPD is
+          declared (`tuned`, `tlp`, `auto-cpufreq`).
+      power_conflict_units:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          Units refused as active or enabled conflicting power control planes
+          when PPD is declared (`tuned.service`, `tlp.service`,
+          `auto-cpufreq.service`).
+      power_profile_default:
+        type: str
+        required: false
+        choices: ["", balanced, performance, power-saver]
+        description: >-
+          The declared PPD profile: empty (default, no profile policy),
+          `balanced` (the laptop speed/energy tradeoff default recommendation),
+          `performance` (short max-speed work) or `power-saver` (battery and
+          thermal mode). Only applied when `power_profile_enforce` is true; with
+          the default false the role reports the active profile and never
+          overwrites the owner's session choice.
+      power_profile_enforce:
+        type: bool
+        required: false
+        description: >-
+          False (default) reports the active profile against the declared
+          `power_profile_default` without changing it; true applies the declared
+          profile through PPD and reads it back.

@@ -31,8 +31,32 @@ performance_netdev_max_backlog: 4096
 performance_cpu_governor: ""
 performance_cpufreq_path: /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
 
+performance_power_control_plane: "{{ power_control_plane | default('power-profiles-daemon') }}"
+
+performance_cpu_epp: ""
+
+performance_cpu_boost: null
+
+performance_cpu_epp_search_path: /sys/devices/system/cpu/cpufreq
+
+performance_cpu_boost_path: /sys/devices/system/cpu/cpufreq/boost
+
+performance_cpu_no_turbo_path: /sys/devices/system/cpu/intel_pstate/no_turbo
+
 performance_observe_packages:
   - ethtool
 
 performance_dbus_override: /etc/systemd/system/dbus.service
 performance_dbus_provider: broker
+
+performance_energy_group: ""
+
+performance_energy_group_members: []
+
+performance_energy_rapl_zones:
+  - package-0
+  - core
+
+performance_energy_gpu_hwmon: false
+
+performance_energy_udev_rule: /etc/udev/rules.d/70-workstation-energy.rules
