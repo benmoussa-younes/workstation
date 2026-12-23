@@ -103,9 +103,10 @@ argument_specs:
         required: false
         description: >-
           The resolved power control plane, following `power_control_plane`
-          (default `power-profiles-daemon`). EPP and boost are managed only when
-          this is `none`; behind PPD the role refuses non-empty values and
-          never writes CPU sysfs.
+          (default `power-profiles-daemon`) and asserted equal to it; declare
+          `power_control_plane`, never override this independently. EPP and
+          boost are managed only when this is `none`; behind PPD the role
+          refuses non-empty values and never writes CPU sysfs.
         choices: [power-profiles-daemon, none]
       performance_cpu_epp:
         type: str

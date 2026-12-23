@@ -606,8 +606,10 @@ public function check_performance_cpu(root: path) -> list<string> {
     for problem in support.note(keys.length() == 0 and spec_choices, "performance CPU contract", "the performance argument specs do not declare the CPU options and EPP choices") {
         result.append(problem)
     }
+    let derive = ansible.task_block(tasks.lines(), "The performance control plane follows the power control plane")
+    let derive_ok = ansible.block_contains(derive, "performance_power_control_plane == (power_control_plane | default('power-profiles-daemon'))") and ansible.block_start(tasks.lines(), "The performance control plane follows the power control plane") < ansible.block_start(tasks.lines(), "The CPU EPP and boost are not managed behind PPD")
     let guard = ansible.task_block(tasks.lines(), "The CPU EPP and boost are not managed behind PPD")
-    let guard_ok = ansible.block_contains(guard, "performance_cpu_epp | length) == 0") and ansible.block_contains(guard, "performance_cpu_boost is none") and ansible.block_contains(guard, "performance_power_control_plane != 'none'")
+    let guard_ok = derive_ok and ansible.block_contains(guard, "performance_cpu_epp | length) == 0") and ansible.block_contains(guard, "performance_cpu_boost is none") and ansible.block_contains(guard, "performance_power_control_plane != 'none'")
     let epp_apply = ansible.task_block(tasks.lines(), "The declared CPU energy preference is applied when it differs")
     let epp_verify = ansible.task_block(tasks.lines(), "The CPU energy preference is the declared one")
     let boost_apply = ansible.task_block(tasks.lines(), "The declared CPU boost value is applied when it differs")

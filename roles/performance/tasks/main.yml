@@ -6,6 +6,16 @@
       - ansible_facts.service_mgr == 'systemd'
     fail_msg: "{{ inventory_hostname }} does not use systemd."
 
+- name: The performance control plane follows the power control plane
+  ansible.builtin.assert:
+    that:
+      - performance_power_control_plane == (power_control_plane | default('power-profiles-daemon'))
+    fail_msg: >-
+      {{ inventory_hostname }}: performance_power_control_plane is
+      `{{ performance_power_control_plane }}` while power_control_plane is
+      `{{ power_control_plane | default('power-profiles-daemon') }}`; declare
+      power_control_plane instead.
+
 - name: The CPU EPP is a known preference or empty
   ansible.builtin.assert:
     that:
