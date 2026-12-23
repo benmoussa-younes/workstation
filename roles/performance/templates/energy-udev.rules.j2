@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Read-only 0440 access to the declared RAPL zones and amdgpu hwmon PPT.
+{% for zone in performance_energy_rapl_zones %}
+ACTION=="add|change", SUBSYSTEM=="powercap", ATTR{name}=="{{ zone }}", RUN+="/usr/bin/chgrp {{ performance_energy_group }} /sys%p/energy_uj", RUN+="/usr/bin/chmod 0440 /sys%p/energy_uj"
+{% endfor %}
+{% if performance_energy_gpu_hwmon | bool %}
+{% for attribute in ['power1_input', 'power1_average'] %}
+ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="amdgpu", TEST=="/sys%p/{{ attribute }}", RUN+="/usr/bin/chgrp {{ performance_energy_group }} /sys%p/{{ attribute }}", RUN+="/usr/bin/chmod 0440 /sys%p/{{ attribute }}"
+{% endfor %}
+{% endif %}

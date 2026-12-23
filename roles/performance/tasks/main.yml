@@ -72,8 +72,6 @@
 - name: The chosen congestion control module is loaded at boot
   ansible.builtin.copy:
     content: |
-      # Managed by Ansible; do not edit.
-      # SPDX-License-Identifier: AGPL-3.0-or-later
       {{ performance_tcp_congestion_control }}
     dest: "{{ performance_modules_load_file }}"
     owner: root
@@ -202,3 +200,380 @@
       `performance_dbus_provider` ({{ performance_dbus_provider }}). Switching
       takes effect at the next boot.
   when: not ansible_check_mode
+
+- name: The energy access parameters are consistent
+  ansible.builtin.assert:
+    that:
+      - performance_energy_group is match('^([a-z_][a-z0-9_-]*)?$')
+      - (performance_energy_group | length) > 0 or (performance_energy_group_members | length) == 0
+      - (performance_energy_group | length) > 0 or not (performance_energy_gpu_hwmon | bool)
+      - performance_energy_udev_rule is match('^/')
+      - performance_energy_udev_rule is not search('\.\.(/|$)')
+      - (performance_energy_rapl_zones | length) > 0
+      - (performance_energy_rapl_zones | unique | list | length) == (performance_energy_rapl_zones | length)
+      - >-
+        (performance_energy_rapl_zones
+         | reject('match', '^[a-z0-9][a-z0-9_-]*$') | list | length) == 0
+      - >-
+        (performance_energy_group_members
+         | reject('match', '^[a-z_][a-z0-9_-]*$') | list | length) == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: energy access parameters are invalid
+      (performance_energy_group={{ performance_energy_group }},
+      members={{ performance_energy_group_members }},
+      zones={{ performance_energy_rapl_zones }},
+      rule={{ performance_energy_udev_rule }}). Declare a valid group or empty,
+      existing member accounts, unique valid powercap zone names and an
+      absolute rule path without `..`.
+
+- name: The energy udev rule is absent when energy access is disabled
+  ansible.builtin.file:
+    path: "{{ performance_energy_udev_rule }}"
+    state: absent
+  notify: Reload the performance udev rules
+  when: performance_energy_group | length == 0
+
+- name: The energy access group exists
+  ansible.builtin.group:
+    name: "{{ performance_energy_group }}"
+    system: true
+    state: present
+  when: performance_energy_group | length > 0
+
+- name: The energy access members are read
+  ansible.builtin.command:
+    argv: [getent, passwd, "{{ item }}"]
+  loop: "{{ performance_energy_group_members }}"
+  register: performance_energy_member_state
+  changed_when: false
+  failed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy access members exist
+  ansible.builtin.assert:
+    that:
+      - (item.rc | default(1) | int) == 0
+    fail_msg: >-
+      {{ inventory_hostname }} has no account `{{ item.item }}` declared in
+      performance_energy_group_members.
+  loop: "{{ performance_energy_member_state.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy access members belong to the group
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: "{{ performance_energy_group }}"
+    append: true
+  loop: "{{ performance_energy_group_members }}"
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+
+- name: The energy access member groups are read
+  ansible.builtin.command:
+    argv: [id, -nG, "{{ item }}"]
+  loop: "{{ performance_energy_group_members }}"
+  register: performance_energy_member_groups
+  changed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy access members are in the declared group
+  ansible.builtin.assert:
+    that:
+      - performance_energy_group in (item.stdout.split())
+    fail_msg: >-
+      {{ inventory_hostname }}: `{{ item.item }}` is in
+      `{{ item.stdout | trim }}`, not including `{{ performance_energy_group }}`.
+  loop: "{{ performance_energy_member_groups.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy udev rule directory exists
+  ansible.builtin.file:
+    path: "{{ performance_energy_udev_rule | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: performance_energy_group | length > 0
+
+- name: The energy udev rule is declared
+  ansible.builtin.template:
+    src: energy-udev.rules.j2
+    dest: "{{ performance_energy_udev_rule }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload the performance udev rules
+    - Trigger the performance powercap udev rules
+    - Trigger the performance amdgpu hwmon rule
+  when: performance_energy_group | length > 0
+
+- name: The energy udev rules are applied now
+  ansible.builtin.meta: flush_handlers
+
+- name: The powercap name files are found
+  ansible.builtin.command:
+    argv: [/usr/bin/find, -L, /sys/class/powercap, -maxdepth, "2", -type, f, -name, name]
+  register: performance_energy_powercap_name_files
+  changed_when: false
+  failed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - not ansible_check_mode
+
+- name: The powercap zone names are read
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: "{{ performance_energy_powercap_name_files.stdout_lines | default([]) }}"
+  register: performance_energy_powercap_names
+  when:
+    - performance_energy_group | length > 0
+    - not ansible_check_mode
+
+- name: The powercap zone paths are mapped
+  ansible.builtin.set_fact:
+    performance_energy_zone_map: >-
+      {{ (performance_energy_zone_map | default({}))
+         | combine({(item.content | b64decode | trim): (item.source | dirname)}) }}
+  loop: "{{ performance_energy_powercap_names.results | default([]) }}"
+  when:
+    - performance_energy_group | length > 0
+    - not ansible_check_mode
+    - item.content is defined
+
+- name: The declared powercap zones are present
+  ansible.builtin.assert:
+    that:
+      - item in (performance_energy_zone_map | default({}))
+    fail_msg: >-
+      {{ inventory_hostname }} has no powercap zone `{{ item }}` under
+      /sys/class/powercap; declare only the zones this host exposes.
+  loop: "{{ performance_energy_rapl_zones }}"
+  when:
+    - performance_energy_group | length > 0
+    - not ansible_check_mode
+
+- name: The declared powercap energy counters are read
+  ansible.builtin.stat:
+    path: "{{ performance_energy_zone_map[item] }}/energy_uj"
+  loop: "{{ performance_energy_rapl_zones }}"
+  register: performance_energy_zone_stats
+  when:
+    - performance_energy_group | length > 0
+    - item in (performance_energy_zone_map | default({}))
+    - not ansible_check_mode
+
+- name: The declared powercap energy counters are read-only for root and the energy group
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists | default(false)
+      - (item.stat.mode | default('')) == '0440'
+      - (item.stat.pw_name | default('')) == 'root'
+      - (item.stat.gr_name | default('')) == performance_energy_group
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.stat.path | default(item.item) }} is
+      `{{ item.stat.mode | default('missing') }}`
+      `{{ item.stat.pw_name | default('') }}:{{ item.stat.gr_name | default('') }}`,
+      not `0440 root:{{ performance_energy_group }}`.
+  loop: "{{ performance_energy_zone_stats.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - performance_energy_group | length > 0
+    - not ansible_check_mode
+
+- name: The hwmon name files are found
+  ansible.builtin.command:
+    argv: [/usr/bin/find, -L, /sys/class/hwmon, -maxdepth, "2", -type, f, -name, name]
+  register: performance_energy_hwmon_name_files
+  changed_when: false
+  failed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_gpu_hwmon | bool
+    - not ansible_check_mode
+
+- name: The hwmon names are read
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: "{{ performance_energy_hwmon_name_files.stdout_lines | default([]) }}"
+  register: performance_energy_hwmon_names
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_gpu_hwmon | bool
+    - not ansible_check_mode
+
+- name: The amdgpu hwmon paths are collected
+  ansible.builtin.set_fact:
+    performance_energy_amdgpu_paths: >-
+      {{ (performance_energy_amdgpu_paths | default([]))
+         + ([item.source | dirname]
+            if ((item.content | b64decode | trim) == 'amdgpu')
+            else []) }}
+  loop: "{{ performance_energy_hwmon_names.results | default([]) }}"
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_gpu_hwmon | bool
+    - not ansible_check_mode
+    - item.content is defined
+
+- name: The amdgpu hwmon power attributes are read
+  ansible.builtin.stat:
+    path: "{{ item.0 }}/{{ item.1 }}"
+  loop: "{{ performance_energy_amdgpu_paths | default([]) | product(['power1_input', 'power1_average']) | list }}"
+  register: performance_energy_gpu_stats
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_gpu_hwmon | bool
+    - not ansible_check_mode
+
+- name: The present amdgpu hwmon power attributes are read-only for root and the energy group
+  ansible.builtin.assert:
+    that:
+      - (item.stat.mode | default('')) == '0440'
+      - (item.stat.pw_name | default('')) == 'root'
+      - (item.stat.gr_name | default('')) == performance_energy_group
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.stat.path | default('') }} is
+      `{{ item.stat.mode | default('missing') }}`
+      `{{ item.stat.pw_name | default('') }}:{{ item.stat.gr_name | default('') }}`,
+      not `0440 root:{{ performance_energy_group }}`.
+  loop: "{{ performance_energy_gpu_stats.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.0 }}/{{ item.item.1 }}"
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_gpu_hwmon | bool
+    - not ansible_check_mode
+    - item.stat.exists | default(false)
+
+- name: The absent amdgpu hwmon sensor is a clean skip
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }}: no amdgpu hwmon power sensor present; skipping
+      the GPU energy rule check.
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_gpu_hwmon | bool
+    - not ansible_check_mode
+    - >-
+      (performance_energy_gpu_stats.results | default([])
+       | selectattr('stat.exists', 'defined') | selectattr('stat.exists')
+       | list | length) == 0
+
+- name: The energy access group identifier is read
+  ansible.builtin.command:
+    argv: [getent, group, "{{ performance_energy_group }}"]
+  register: performance_energy_group_entry
+  changed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The first energy access member identifier is read
+  ansible.builtin.command:
+    argv: [getent, passwd, "{{ performance_energy_group_members[0] }}"]
+  register: performance_energy_member_entry
+  changed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy access files are readable by a group member
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/setpriv
+      - "--reuid={{ (performance_energy_member_entry.stdout | default('::')).split(':')[2] }}"
+      - "--regid={{ (performance_energy_group_entry.stdout | default('::')).split(':')[2] }}"
+      - --clear-groups
+      - /usr/bin/head
+      - -c
+      - "32"
+      - "{{ item }}"
+  loop: >-
+    {{ (performance_energy_zone_stats.results | default([])
+        | selectattr('stat.exists', 'defined') | selectattr('stat.exists')
+        | map(attribute='stat.path') | list)
+       + (performance_energy_gpu_stats.results | default([])
+          | selectattr('stat.exists', 'defined') | selectattr('stat.exists')
+          | map(attribute='stat.path') | list) }}
+  register: performance_energy_member_reads
+  changed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy access files are read by a group member
+  ansible.builtin.assert:
+    that:
+      - (item.rc | default(1) | int) == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: group member cannot read `{{ item.item }}`
+      (rc {{ item.rc | default('skipped') }}).
+  loop: "{{ performance_energy_member_reads.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy access files are not writable by a group member
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/setpriv
+      - "--reuid={{ (performance_energy_member_entry.stdout | default('::')).split(':')[2] }}"
+      - "--regid={{ (performance_energy_group_entry.stdout | default('::')).split(':')[2] }}"
+      - --clear-groups
+      - /usr/bin/test
+      - -w
+      - "{{ item }}"
+  loop: >-
+    {{ (performance_energy_zone_stats.results | default([])
+        | selectattr('stat.exists', 'defined') | selectattr('stat.exists')
+        | map(attribute='stat.path') | list)
+       + (performance_energy_gpu_stats.results | default([])
+          | selectattr('stat.exists', 'defined') | selectattr('stat.exists')
+          | map(attribute='stat.path') | list) }}
+  register: performance_energy_member_writes
+  changed_when: false
+  failed_when: false
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode
+
+- name: The energy access files are read-only for a group member
+  ansible.builtin.assert:
+    that:
+      - (item.rc | default(0) | int) != 0
+    fail_msg: >-
+      {{ inventory_hostname }}: group member can write `{{ item.item }}`;
+      energy access must be read-only.
+  loop: "{{ performance_energy_member_writes.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - performance_energy_group | length > 0
+    - performance_energy_group_members | length > 0
+    - not ansible_check_mode

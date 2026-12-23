@@ -36,3 +36,15 @@ performance_observe_packages:
 
 performance_dbus_override: /etc/systemd/system/dbus.service
 performance_dbus_provider: broker
+
+performance_energy_group: ""
+
+performance_energy_group_members: []
+
+performance_energy_rapl_zones:
+  - package-0
+  - core
+
+performance_energy_gpu_hwmon: false
+
+performance_energy_udev_rule: /etc/udev/rules.d/70-workstation-energy.rules

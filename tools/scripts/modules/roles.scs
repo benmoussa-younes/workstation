@@ -527,6 +527,61 @@ public function check_power_ppd(root: path) -> list<string> {
     return result
 }
 
+public function check_performance_energy(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/performance/defaults/main.yml")
+    let specs = support.read_text(root, "roles/performance/meta/argument_specs.yml")
+    let tasks = support.read_text(root, "roles/performance/tasks/main.yml")
+    let handlers = support.read_text(root, "roles/performance/handlers/main.yml")
+    let template = support.read_text(root, "roles/performance/templates/energy-udev.rules.j2")
+    let integrity = support.read_text(root, "roles/integrity/defaults/main.yml")
+    let catalog = support.read_text(root, "roles/README.md")
+    let mutable result: list<string> = []
+    let zones_defaults = ansible.option_block(defaults.lines(), "performance_energy_rapl_zones", "")
+    let defaults_ok = defaults.contains("performance_energy_group: \"\"") and defaults.contains("performance_energy_group_members: []") and ansible.block_has_line(zones_defaults, "- package-0") and ansible.block_has_line(zones_defaults, "- core") and defaults.contains("performance_energy_gpu_hwmon: false") and defaults.contains("performance_energy_udev_rule: /etc/udev/rules.d/70-workstation-energy.rules")
+    for problem in support.note(defaults_ok, "performance energy defaults", "roles/performance defaults do not declare the energy group, members, zones, GPU flag and udev rule defaults") {
+        result.append(problem)
+    }
+    let mutable keys: list<string> = []
+    for key in ["performance_energy_group", "performance_energy_group_members", "performance_energy_rapl_zones", "performance_energy_gpu_hwmon", "performance_energy_udev_rule"] {
+        if ansible.option_block(specs.lines(), key, "      ").length() == 0 {
+            keys.append(key)
+        }
+    }
+    for problem in support.note(keys.length() == 0, "performance energy contract", "the performance argument specs do not declare " + keys.join(", ")) {
+        result.append(problem)
+    }
+    let template_ok = template.contains("SUBSYSTEM==\"powercap\"") and template.contains("ATTR\{name\}==\"\{\{ zone \}\}\"") and template.contains("SUBSYSTEM==\"hwmon\"") and template.contains("ATTR\{name\}==\"amdgpu\"") and template.contains("power1_input") and template.contains("power1_average") and template.contains("chgrp \{\{ performance_energy_group \}\}") and template.contains("chmod 0440") and not template.contains("chmod 064") and not template.contains("chmod 066") and not template.contains("chmod 062") and not template.contains("/bin/sh") and not template.contains("sh -c")
+    for problem in support.note(template_ok, "performance energy udev template", "the energy udev template does not render read-only 0440 powercap and amdgpu hwmon rules or adds write bits or a shell") {
+        result.append(problem)
+    }
+    let validate = ansible.task_block(tasks.lines(), "The energy access parameters are consistent")
+    let disable = ansible.task_block(tasks.lines(), "The energy udev rule is absent when energy access is disabled")
+    let group = ansible.task_block(tasks.lines(), "The energy access group exists")
+    let template_task = ansible.task_block(tasks.lines(), "The energy udev rule is declared")
+    let zone_assert = ansible.task_block(tasks.lines(), "The declared powercap energy counters are read-only for root and the energy group")
+    let gpu_assert = ansible.task_block(tasks.lines(), "The present amdgpu hwmon power attributes are read-only for root and the energy group")
+    let member_read = ansible.task_block(tasks.lines(), "The energy access files are readable by a group member")
+    let member_deny = ansible.task_block(tasks.lines(), "The energy access files are not writable by a group member")
+    let tasks_ok = ansible.block_contains(validate, "performance_energy_group is match") and ansible.block_contains(validate, "performance_energy_rapl_zones") and ansible.block_contains(disable, "state: absent") and ansible.block_contains(group, "system: true") and ansible.block_contains(template_task, "src: energy-udev.rules.j2") and ansible.block_contains(zone_assert, "'0440'") and ansible.block_contains(gpu_assert, "'0440'") and ansible.block_contains(member_read, "/usr/bin/setpriv") and ansible.block_contains(member_deny, "/usr/bin/test") and ansible.block_contains(member_deny, "-w") and tasks.contains("append: true") and tasks.contains("ansible.builtin.stat:")
+    for problem in support.note(tasks_ok, "performance energy tasks", "roles/performance does not validate, create, render, read back and test the read-only energy access mechanism") {
+        result.append(problem)
+    }
+    let handlers_ok = handlers.contains("Reload the performance udev rules") and handlers.contains("Trigger the performance powercap udev rules") and handlers.contains("Trigger the performance amdgpu hwmon rule") and handlers.contains("udevadm") and handlers.contains("--attr-match=name=amdgpu")
+    for problem in support.note(handlers_ok, "performance energy handlers", "roles/performance does not reload and trigger the udev rules for powercap and amdgpu hwmon") {
+        result.append(problem)
+    }
+    let integrity_ok = integrity.contains("/etc/udev/rules.d/70-workstation-energy.rules") and integrity.contains("optional: true")
+    for problem in support.note(integrity_ok, "performance energy integrity path", "roles/integrity does not list the optional energy udev rule path") {
+        result.append(problem)
+    }
+    let catalog_ok = catalog.contains("performance_energy_group") and catalog.contains("performance_energy_rapl_zones") and catalog.contains("0440")
+    let no_site = not tasks.contains("/srv/") and not template.contains("/srv/") and not defaults.contains("/srv/") and not specs.contains("/srv/")
+    for problem in support.note(catalog_ok and no_site, "performance energy documentation", "the role catalog does not document the energy parameters or a role file carries a site path") {
+        result.append(problem)
+    }
+    return result
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
     for problem in check_ssh_keyring(root) {
@@ -554,6 +609,9 @@ public function check(root: path) -> list<string> {
         result.append(problem)
     }
     for problem in check_power_ppd(root) {
+        result.append(problem)
+    }
+    for problem in check_performance_energy(root) {
         result.append(problem)
     }
     return result

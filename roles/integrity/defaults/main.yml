@@ -24,6 +24,7 @@ integrity_paths:
   - { path: "/etc/tmpfiles.d/50-performance.conf" }
   - { path: "/etc/modules-load.d/50-performance.conf", optional: true }
   - { path: "/etc/systemd/sleep.conf.d/50-workstation.conf" }
+  - { path: "/etc/udev/rules.d/70-workstation-energy.rules", optional: true }
   - { path: /etc/initramfs-tools/conf.d/resume, optional: true }
   - { path: "/var/lib/power/initramfs-resume", optional: true }
   - { path: "/etc/NetworkManager/conf.d/05-workstation-main.conf" }
