@@ -582,6 +582,52 @@ public function check_performance_energy(root: path) -> list<string> {
     return result
 }
 
+public function check_performance_cpu(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/performance/defaults/main.yml")
+    let specs = support.read_text(root, "roles/performance/meta/argument_specs.yml")
+    let tasks = support.read_text(root, "roles/performance/tasks/main.yml")
+    let hardening_defaults = support.read_text(root, "roles/hardening/defaults/main.yml")
+    let hardening_specs = support.read_text(root, "roles/hardening/meta/argument_specs.yml")
+    let hardening_template = support.read_text(root, "roles/hardening/templates/sysctl-hardening.conf.j2")
+    let catalog = support.read_text(root, "roles/README.md")
+    let mutable result: list<string> = []
+    let defaults_ok = defaults.contains("performance_cpu_governor: \"\"") and defaults.contains("performance_cpu_epp: \"\"") and defaults.contains("performance_cpu_boost: null") and defaults.contains("performance_power_control_plane: \"\{\{ power_control_plane | default('power-profiles-daemon') \}\}\"") and defaults.contains("performance_cpu_epp_search_path: /sys/devices/system/cpu/cpufreq") and defaults.contains("performance_cpu_boost_path: /sys/devices/system/cpu/cpufreq/boost") and defaults.contains("performance_cpu_no_turbo_path: /sys/devices/system/cpu/intel_pstate/no_turbo")
+    for problem in support.note(defaults_ok, "performance CPU defaults", "roles/performance defaults do not declare the PPD control plane, governor, empty EPP, null boost and CPU control paths") {
+        result.append(problem)
+    }
+    let mutable keys: list<string> = []
+    for key in ["performance_cpu_epp", "performance_cpu_boost", "performance_power_control_plane", "performance_cpu_epp_search_path", "performance_cpu_boost_path", "performance_cpu_no_turbo_path"] {
+        if ansible.option_block(specs.lines(), key, "      ").length() == 0 {
+            keys.append(key)
+        }
+    }
+    let epp_spec = ansible.option_block(specs.lines(), "performance_cpu_epp", "      ")
+    let spec_choices = ansible.block_contains(epp_spec, "choices: [\"\", performance, balance_performance, balance_power, power]")
+    for problem in support.note(keys.length() == 0 and spec_choices, "performance CPU contract", "the performance argument specs do not declare the CPU options and EPP choices") {
+        result.append(problem)
+    }
+    let guard = ansible.task_block(tasks.lines(), "The CPU EPP and boost are not managed behind PPD")
+    let guard_ok = ansible.block_contains(guard, "performance_cpu_epp | length) == 0") and ansible.block_contains(guard, "performance_cpu_boost is none") and ansible.block_contains(guard, "performance_power_control_plane != 'none'")
+    let epp_apply = ansible.task_block(tasks.lines(), "The declared CPU energy preference is applied when it differs")
+    let epp_verify = ansible.task_block(tasks.lines(), "The CPU energy preference is the declared one")
+    let boost_apply = ansible.task_block(tasks.lines(), "The declared CPU boost value is applied when it differs")
+    let boost_verify = ansible.task_block(tasks.lines(), "The CPU boost value is the declared one")
+    let cpu_tasks_ok = guard_ok and ansible.block_contains(epp_apply, "performance_power_control_plane == 'none'") and ansible.block_contains(epp_apply, "/usr/bin/tee") and ansible.block_contains(epp_apply, "performance_cpu_epp") and ansible.block_contains(epp_verify, "performance_cpu_epp") and ansible.block_contains(boost_apply, "performance_power_control_plane == 'none'") and ansible.block_contains(boost_apply, "/usr/bin/tee") and ansible.block_contains(boost_apply, "performance_cpu_boost_value") and ansible.block_contains(boost_verify, "performance_cpu_boost_value") and tasks.contains("energy_performance_preference") and tasks.contains("performance_cpu_no_turbo_path") and tasks.contains("performance_cpu_boost_path")
+    for problem in support.note(cpu_tasks_ok, "performance CPU tasks", "roles/performance does not guard EPP/boost behind PPD or apply and read back EPP/boost when opted out") {
+        result.append(problem)
+    }
+    let hardening_ok = hardening_defaults.contains("hardening_perf_event_paranoid: 3") and hardening_template.contains("kernel.perf_event_paranoid = \{\{ hardening_perf_event_paranoid | int \}\}") and hardening_specs.contains("per-process user and kernel") and hardening_specs.contains("never declare 0") and hardening_specs.contains("CAP_PERFMON") and not hardening_defaults.contains("hardening_perf_event_paranoid: 0")
+    for problem in support.note(hardening_ok, "hardening perf policy", "the hardening role does not keep default 3, render the declared value and document per-process 1 / never 0 / CAP_PERFMON") {
+        result.append(problem)
+    }
+    let catalog_ok = catalog.contains("performance_cpu_epp") and catalog.contains("performance_cpu_boost") and catalog.contains("hardening_perf_event_paranoid")
+    let no_site = not tasks.contains("/srv/") and not defaults.contains("/srv/") and not specs.contains("/srv/")
+    for problem in support.note(catalog_ok and no_site, "performance CPU documentation", "the role catalog does not document the CPU EPP/boost and perf policy or a role file carries a site path") {
+        result.append(problem)
+    }
+    return result
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
     for problem in check_ssh_keyring(root) {
@@ -612,6 +658,9 @@ public function check(root: path) -> list<string> {
         result.append(problem)
     }
     for problem in check_performance_energy(root) {
+        result.append(problem)
+    }
+    for problem in check_performance_cpu(root) {
         result.append(problem)
     }
     return result

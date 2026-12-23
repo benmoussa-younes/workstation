@@ -6,6 +6,27 @@
       - ansible_facts.service_mgr == 'systemd'
     fail_msg: "{{ inventory_hostname }} does not use systemd."
 
+- name: The CPU EPP is a known preference or empty
+  ansible.builtin.assert:
+    that:
+      - performance_cpu_epp in ['', 'performance', 'balance_performance', 'balance_power', 'power']
+    fail_msg: >-
+      {{ inventory_hostname }}: performance_cpu_epp is
+      `{{ performance_cpu_epp }}`; declare empty, `performance`,
+      `balance_performance`, `balance_power` or `power`.
+
+- name: The CPU EPP and boost are not managed behind PPD
+  ansible.builtin.assert:
+    that:
+      - (performance_cpu_epp | length) == 0
+      - performance_cpu_boost is none
+    fail_msg: >-
+      {{ inventory_hostname }}: performance_cpu_epp/performance_cpu_boost are
+      declared while performance_power_control_plane is
+      `{{ performance_power_control_plane }}`; PPD is the single control plane.
+      Declare power_control_plane: none to manage EPP and boost here.
+  when: performance_power_control_plane != 'none'
+
 - name: The tuning is declared
   ansible.builtin.template:
     src: sysctl-performance.conf.j2
@@ -145,6 +166,185 @@
   ansible.builtin.debug:
     msg: "{{ inventory_hostname }}: no cpufreq interface (a VM); nothing to assert."
   when: not performance_cpufreq.stat.exists
+
+- name: The CPU energy preference files are found
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/find
+      - -L
+      - "{{ performance_cpu_epp_search_path }}"
+      - -maxdepth
+      - "2"
+      - -type
+      - f
+      - -name
+      - energy_performance_preference
+  register: performance_cpu_epp_files
+  changed_when: false
+  failed_when: false
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_epp | length > 0
+    - not ansible_check_mode
+
+- name: The declared CPU energy preference paths are present
+  ansible.builtin.assert:
+    that:
+      - (performance_cpu_epp_files.stdout_lines | default([]) | length) > 0
+    fail_msg: >-
+      {{ inventory_hostname }}: performance_cpu_epp is declared but no
+      energy_performance_preference file exists under
+      {{ performance_cpu_epp_search_path }}.
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_epp | length > 0
+    - not ansible_check_mode
+
+- name: The CPU energy preferences are read
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: "{{ performance_cpu_epp_files.stdout_lines | default([]) }}"
+  register: performance_cpu_epp_state
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_epp | length > 0
+    - not ansible_check_mode
+
+- name: The declared CPU energy preference is applied when it differs
+  ansible.builtin.command:
+    argv: [/usr/bin/tee, "{{ item.item }}"]
+    stdin: "{{ performance_cpu_epp }}\n"
+  changed_when: true
+  loop: "{{ performance_cpu_epp_state.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_epp | length > 0
+    - not ansible_check_mode
+    - (item.content | default('') | b64decode | trim) != performance_cpu_epp
+
+- name: The CPU energy preferences are read back
+  ansible.builtin.slurp:
+    src: "{{ item.item }}"
+  loop: "{{ performance_cpu_epp_state.results | default([]) }}"
+  register: performance_cpu_epp_readback
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_epp | length > 0
+    - not ansible_check_mode
+
+- name: The CPU energy preference is the declared one
+  ansible.builtin.assert:
+    that:
+      - (item.content | b64decode | trim) == performance_cpu_epp
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.item }} reads
+      `{{ item.content | b64decode | trim }}`, not
+      `{{ performance_cpu_epp }}`.
+  loop: "{{ performance_cpu_epp_readback.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_epp | length > 0
+    - not ansible_check_mode
+
+- name: The CPU boost control files are checked
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ performance_cpu_boost_path }}"
+    - "{{ performance_cpu_no_turbo_path }}"
+  register: performance_cpu_boost_files
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+
+- name: The CPU boost control file is chosen
+  ansible.builtin.set_fact:
+    performance_cpu_boost_file: >-
+      {{ performance_cpu_boost_path
+         if (performance_cpu_boost_files.results[0].stat.exists | default(false))
+         else (performance_cpu_no_turbo_path
+               if (performance_cpu_boost_files.results[1].stat.exists | default(false))
+               else '') }}
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+
+- name: The declared CPU boost control file exists
+  ansible.builtin.assert:
+    that:
+      - (performance_cpu_boost_file | default('') | length) > 0
+    fail_msg: >-
+      {{ inventory_hostname }}: performance_cpu_boost is declared but neither
+      {{ performance_cpu_boost_path }} nor {{ performance_cpu_no_turbo_path }}
+      exists.
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+
+- name: The declared CPU boost value is chosen
+  ansible.builtin.set_fact:
+    performance_cpu_boost_value: >-
+      {{ ((performance_cpu_boost | bool) | ternary('0', '1'))
+         if (performance_cpu_boost_file == performance_cpu_no_turbo_path)
+         else ((performance_cpu_boost | bool) | ternary('1', '0')) }}
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+    - (performance_cpu_boost_file | default('') | length) > 0
+
+- name: The CPU boost control is read
+  ansible.builtin.slurp:
+    src: "{{ performance_cpu_boost_file }}"
+  register: performance_cpu_boost_state
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+    - (performance_cpu_boost_file | default('') | length) > 0
+
+- name: The declared CPU boost value is applied when it differs
+  ansible.builtin.command:
+    argv: [/usr/bin/tee, "{{ performance_cpu_boost_file }}"]
+    stdin: "{{ performance_cpu_boost_value }}\n"
+  changed_when: true
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+    - (performance_cpu_boost_file | default('') | length) > 0
+    - (performance_cpu_boost_state.content | default('') | b64decode | trim) != performance_cpu_boost_value
+
+- name: The CPU boost control is read back
+  ansible.builtin.slurp:
+    src: "{{ performance_cpu_boost_file }}"
+  register: performance_cpu_boost_readback
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+    - (performance_cpu_boost_file | default('') | length) > 0
+
+- name: The CPU boost value is the declared one
+  ansible.builtin.assert:
+    that:
+      - (performance_cpu_boost_readback.content | b64decode | trim) == performance_cpu_boost_value
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ performance_cpu_boost_file }} reads
+      `{{ performance_cpu_boost_readback.content | b64decode | trim }}`, not
+      `{{ performance_cpu_boost_value }}`.
+  when:
+    - performance_power_control_plane == 'none'
+    - performance_cpu_boost is not none
+    - not ansible_check_mode
+    - (performance_cpu_boost_file | default('') | length) > 0
 
 - name: The observing tools are present
   ansible.builtin.apt:
