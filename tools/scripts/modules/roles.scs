@@ -459,6 +459,74 @@ public function check_libreoffice_apparmor(root: path) -> list<string> {
     return result
 }
 
+public function check_power_ppd(root: path) -> list<string> {
+    let defaults = support.read_text(root, "roles/power/defaults/main.yml")
+    let specs = support.read_text(root, "roles/power/meta/argument_specs.yml")
+    let tasks = support.read_text(root, "roles/power/tasks/main.yml")
+    let catalog = support.read_text(root, "roles/README.md")
+    let mutable result: list<string> = []
+    let conflict_packages_defaults = ansible.option_block(defaults.lines(), "power_conflict_packages", "")
+    let conflict_units_defaults = ansible.option_block(defaults.lines(), "power_conflict_units", "")
+    let conflict_defaults_ok = ansible.block_has_line(conflict_packages_defaults, "- tuned") and ansible.block_has_line(conflict_packages_defaults, "- tlp") and ansible.block_has_line(conflict_packages_defaults, "- auto-cpufreq") and ansible.block_has_line(conflict_units_defaults, "- tuned.service") and ansible.block_has_line(conflict_units_defaults, "- tlp.service") and ansible.block_has_line(conflict_units_defaults, "- auto-cpufreq.service")
+    let defaults_ok = defaults.contains("power_control_plane: power-profiles-daemon") and defaults.contains("power_profiles_package: power-profiles-daemon") and defaults.contains("power_profile_default: \"\"") and defaults.contains("power_profile_enforce: false") and conflict_defaults_ok
+    for problem in support.note(defaults_ok, "power PPD defaults", "roles/power defaults do not declare the PPD control plane, package, tuned/tlp/auto-cpufreq conflict lists, empty default profile and false enforce") {
+        result.append(problem)
+    }
+    let mutable keys: list<string> = []
+    for key in ["power_control_plane", "power_profiles_package", "power_profiles_unit", "power_profile_tool", "power_conflict_packages", "power_conflict_units", "power_profile_default", "power_profile_enforce"] {
+        if ansible.option_block(specs.lines(), key, "      ").length() == 0 {
+            keys.append(key)
+        }
+    }
+    let control_spec = ansible.option_block(specs.lines(), "power_control_plane", "      ")
+    let profile_spec = ansible.option_block(specs.lines(), "power_profile_default", "      ")
+    let spec_choices = ansible.block_contains(control_spec, "choices: [power-profiles-daemon, none]") and ansible.block_contains(profile_spec, "choices: [\"\", balanced, performance, power-saver]")
+    let plane_guard = ansible.task_block(tasks.lines(), "The power control plane is PPD or none")
+    let profile_guard = ansible.task_block(tasks.lines(), "The declared power profile is empty or a PPD profile")
+    let none_guard = ansible.task_block(tasks.lines(), "A profile policy requires the PPD control plane")
+    let guards_ok = ansible.block_contains(plane_guard, "power_control_plane in ['power-profiles-daemon', 'none']") and ansible.block_contains(profile_guard, "power_profile_default in ['', 'balanced', 'performance', 'power-saver']") and ansible.block_contains(none_guard, "power_profile_default | length) == 0") and ansible.block_contains(none_guard, "power_control_plane == 'none'")
+    for problem in support.note(keys.length() == 0 and spec_choices and guards_ok, "power PPD contract", "the power argument specs do not declare the options and choices or the task validation guards") {
+        result.append(problem)
+    }
+    let install = ansible.task_block(tasks.lines(), "The PPD package is installed")
+    let install_ok = ansible.block_contains(install, "ansible.builtin.apt:") and ansible.block_contains(install, "name: \"\{\{ power_profiles_package \}\}\"") and ansible.block_contains(install, "state: present")
+    let service = ansible.task_block(tasks.lines(), "The PPD service is enabled and started")
+    let service_ok = ansible.block_contains(service, "ansible.builtin.systemd_service:") and ansible.block_contains(service, "enabled: true") and ansible.block_contains(service, "state: started")
+    let package_readback = ansible.task_block(tasks.lines(), "The PPD package is installed and read back")
+    let service_readback = ansible.task_block(tasks.lines(), "The PPD service is active and enabled")
+    let readback_ok = ansible.block_contains(package_readback, "power_profiles_package_state.stdout") and ansible.block_contains(service_readback, "power_profiles_active.stdout") and ansible.block_contains(service_readback, "power_profiles_enabled.stdout")
+    for problem in support.note(install_ok and service_ok and readback_ok, "power PPD install and read-back", "roles/power does not install, enable, start and read back the PPD package and service") {
+        result.append(problem)
+    }
+    let conflict_packages = ansible.task_block(tasks.lines(), "No conflicting power control package is installed")
+    let conflict_active = ansible.task_block(tasks.lines(), "No conflicting power control service is active")
+    let conflict_enabled = ansible.task_block(tasks.lines(), "No conflicting power control unit is enabled")
+    let conflict_start = ansible.block_start(tasks.lines(), "No conflicting power control package is installed")
+    let install_start = ansible.block_start(tasks.lines(), "The PPD package is installed")
+    let conflicts_ok = tasks.contains("power_conflict_packages") and tasks.contains("power_conflict_units") and ansible.block_contains(conflict_packages, "'installed'") and ansible.block_contains(conflict_active, "'active'") and ansible.block_contains(conflict_enabled, "'enabled'") and conflict_start >= 0 and install_start > conflict_start
+    for problem in support.note(conflicts_ok, "power PPD conflicts", "roles/power does not refuse conflicting tuned, TLP and auto-cpufreq packages or units before installing PPD") {
+        result.append(problem)
+    }
+    let profile_read = ansible.task_block(tasks.lines(), "The active power profile is read")
+    let profile_report = ansible.task_block(tasks.lines(), "The default profile is reported without overwriting the session choice")
+    let profile_apply = ansible.task_block(tasks.lines(), "The declared power profile is applied when enforcement is declared")
+    let profile_verify = ansible.task_block(tasks.lines(), "The enforced power profile is the declared one")
+    let profile_ok = ansible.block_contains(profile_read, "power_profile_tool") and ansible.block_contains(profile_read, "get") and ansible.block_contains(profile_report, "not (power_profile_enforce | bool)") and ansible.block_contains(profile_report, "power_profile_default") and ansible.block_contains(profile_apply, "set") and ansible.block_contains(profile_apply, "power_profile_enforce | bool") and ansible.block_contains(profile_apply, "power_profile_default") and ansible.block_contains(profile_verify, "power_profile_enforced_state.stdout")
+    for problem in support.note(profile_ok, "power PPD profile policy", "roles/power does not read, report without enforcement, apply and read back the declared PPD profile") {
+        result.append(problem)
+    }
+    let no_sysfs = not tasks.contains("/sys/devices/system/cpu") and not tasks.contains("scaling_governor") and not tasks.contains("energy_performance_preference") and not tasks.contains("no_turbo")
+    for problem in support.note(no_sysfs, "power PPD no sysfs tuning", "roles/power writes or names CPU sysfs tuning behind PPD") {
+        result.append(problem)
+    }
+    let catalog_ok = catalog.contains("power_control_plane") and catalog.contains("power_profile_default") and catalog.contains("power-saver")
+    let specs_docs = specs.contains("single power control plane") and specs.contains("no profile policy") and specs.contains("short max-speed work") and specs.contains("battery and") and specs.contains("session choice")
+    for problem in support.note(catalog_ok and specs_docs, "power PPD documentation", "the role catalog or argument specs do not document the PPD control plane, profile policy and tradeoffs") {
+        result.append(problem)
+    }
+    return result
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
     for problem in check_ssh_keyring(root) {
@@ -483,6 +551,9 @@ public function check(root: path) -> list<string> {
         result.append(problem)
     }
     for problem in check_libreoffice_apparmor(root) {
+        result.append(problem)
+    }
+    for problem in check_power_ppd(root) {
         result.append(problem)
     }
     return result

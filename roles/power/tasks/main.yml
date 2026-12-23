@@ -18,6 +18,260 @@
       be absolute paths without `..`, not `{{ power_sleep_conf }}` and
       `{{ power_initramfs_marker }}`.
 
+- name: The power control plane is PPD or none
+  ansible.builtin.assert:
+    that:
+      - power_control_plane in ['power-profiles-daemon', 'none']
+    fail_msg: >-
+      {{ inventory_hostname }}: power_control_plane is
+      `{{ power_control_plane }}`; declare `power-profiles-daemon` or `none`.
+
+- name: The declared power profile is empty or a PPD profile
+  ansible.builtin.assert:
+    that:
+      - power_profile_default in ['', 'balanced', 'performance', 'power-saver']
+    fail_msg: >-
+      {{ inventory_hostname }}: power_profile_default is
+      `{{ power_profile_default }}`; declare empty, `balanced`, `performance`
+      or `power-saver`.
+
+- name: A profile policy requires the PPD control plane
+  ansible.builtin.assert:
+    that:
+      - (power_profile_default | length) == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: power_profile_default is set while
+      power_control_plane is `none`; a declared profile needs
+      `power-profiles-daemon`.
+  when: power_control_plane == 'none'
+
+- name: The conflicting power control packages are read
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/dpkg-query
+      - -W
+      - "-f=${db:Status-Status}"
+      - "{{ item }}"
+  loop: "{{ power_conflict_packages }}"
+  register: power_conflict_packages_state
+  changed_when: false
+  failed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: No conflicting power control package is installed
+  ansible.builtin.assert:
+    that:
+      - (item.stdout | trim) != 'installed'
+    fail_msg: >-
+      {{ inventory_hostname }} has conflicting power control package
+      `{{ item.item }}` installed; PPD is the single control plane. Remove it
+      or declare power_control_plane: none.
+  loop: "{{ power_conflict_packages_state.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The conflicting power control services are read
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ item }}"]
+  loop: "{{ power_conflict_units }}"
+  register: power_conflict_active
+  changed_when: false
+  failed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: No conflicting power control service is active
+  ansible.builtin.assert:
+    that:
+      - (item.stdout | trim) not in ['active', 'activating', 'reloading']
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.item }} is
+      `{{ item.stdout | trim }}`; PPD is the single power control plane.
+      Stop and remove the conflicting service or declare
+      power_control_plane: none.
+  loop: "{{ power_conflict_active.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The conflicting power control units are read
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ item }}"]
+  loop: "{{ power_conflict_units }}"
+  register: power_conflict_enabled
+  changed_when: false
+  failed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: No conflicting power control unit is enabled
+  ansible.builtin.assert:
+    that:
+      - (item.stdout | trim) not in ['enabled', 'enabled-runtime']
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ item.item }} is
+      `{{ item.stdout | trim }}`; PPD is the single power control plane.
+      Disable and remove the conflicting unit or declare
+      power_control_plane: none.
+  loop: "{{ power_conflict_enabled.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The PPD package is installed
+  ansible.builtin.apt:
+    name: "{{ power_profiles_package }}"
+    state: present
+    cache_valid_time: 3600
+  when: power_control_plane == 'power-profiles-daemon'
+
+- name: The PPD service is enabled and started
+  ansible.builtin.systemd_service:
+    name: "{{ power_profiles_unit }}"
+    enabled: true
+    state: started
+  when: power_control_plane == 'power-profiles-daemon'
+
+- name: The PPD package state is read
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/dpkg-query
+      - -W
+      - "-f=${db:Status-Status}"
+      - "{{ power_profiles_package }}"
+  register: power_profiles_package_state
+  changed_when: false
+  failed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The PPD package is installed and read back
+  ansible.builtin.assert:
+    that:
+      - (power_profiles_package_state.stdout | trim) == 'installed'
+    fail_msg: >-
+      {{ inventory_hostname }} has `{{ power_profiles_package }}` state
+      `{{ power_profiles_package_state.stdout | default('') | trim }}`, not
+      installed.
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The PPD service state is read
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ power_profiles_unit }}"]
+  register: power_profiles_active
+  changed_when: false
+  failed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The PPD service enablement is read
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ power_profiles_unit }}"]
+  register: power_profiles_enabled
+  changed_when: false
+  failed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The PPD service is active and enabled
+  ansible.builtin.assert:
+    that:
+      - (power_profiles_active.stdout | trim) == 'active'
+      - (power_profiles_enabled.stdout | trim) == 'enabled'
+    fail_msg: >-
+      {{ inventory_hostname }}: {{ power_profiles_unit }} is
+      `{{ power_profiles_active.stdout | trim }}` /
+      `{{ power_profiles_enabled.stdout | trim }}`, not active and enabled.
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The active power profile is read
+  ansible.builtin.command:
+    argv: ["{{ power_profile_tool }}", get]
+  register: power_profile_state
+  changed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - not ansible_check_mode
+
+- name: The power profile is reported when none is declared
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }}: active PPD profile is
+      {{ power_profile_state.stdout | trim }} (none declared; set
+      power_profile_default to balanced, performance or power-saver).
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - power_profile_default | length == 0
+    - not ansible_check_mode
+
+- name: The default profile is reported without overwriting the session choice
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }}: active PPD profile is
+      {{ power_profile_state.stdout | trim }}; declared default is
+      {{ power_profile_default }}; power_profile_enforce is false, so the
+      current session profile is kept. Set power_profile_enforce: true to
+      apply the default.
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - power_profile_default | length > 0
+    - not (power_profile_enforce | bool)
+    - not ansible_check_mode
+
+- name: The declared power profile is applied when enforcement is declared
+  ansible.builtin.command:
+    argv: ["{{ power_profile_tool }}", set, "{{ power_profile_default }}"]
+  changed_when: true
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - power_profile_default | length > 0
+    - power_profile_enforce | bool
+    - (power_profile_state.stdout | trim) != power_profile_default
+    - not ansible_check_mode
+
+- name: The enforced power profile is read back
+  ansible.builtin.command:
+    argv: ["{{ power_profile_tool }}", get]
+  register: power_profile_enforced_state
+  changed_when: false
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - power_profile_default | length > 0
+    - power_profile_enforce | bool
+    - not ansible_check_mode
+
+- name: The enforced power profile is the declared one
+  ansible.builtin.assert:
+    that:
+      - (power_profile_enforced_state.stdout | trim) == power_profile_default
+    fail_msg: >-
+      {{ inventory_hostname }}: PPD reports
+      `{{ power_profile_enforced_state.stdout | trim }}` after setting
+      `{{ power_profile_default }}`.
+  when:
+    - power_control_plane == 'power-profiles-daemon'
+    - power_profile_default | length > 0
+    - power_profile_enforce | bool
+    - not ansible_check_mode
+
 - name: The site declares the device hibernation resumes from
   ansible.builtin.assert:
     that:
@@ -190,8 +444,8 @@
   when: power_hibernation == 'enabled'
 
 - name: The hibernation targets are read back
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: systemctl is-enabled {{ item }}
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, "{{ item }}"]
   loop:
     - hibernate.target
     - hybrid-sleep.target
@@ -220,7 +474,7 @@
   when: not ansible_check_mode
 
 - name: The sleep verb logind offers is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: >-
       busctl call org.freedesktop.login1 /org/freedesktop/login1
       org.freedesktop.login1.Manager CanHibernate
@@ -247,7 +501,7 @@
   when: not ansible_check_mode
 
 - name: The suspend-then-hibernate verb logind offers is read
-  ansible.builtin.command:  # noqa: command-instead-of-module
+  ansible.builtin.command:
     cmd: >-
       busctl call org.freedesktop.login1 /org/freedesktop/login1
       org.freedesktop.login1.Manager CanSuspendThenHibernate
@@ -269,8 +523,8 @@
     - power_hibernation == 'disabled'
 
 - name: Hibernation is attempted and refused
-  ansible.builtin.command:  # noqa: command-instead-of-module
-    cmd: systemctl hibernate
+  ansible.builtin.command:
+    argv: [systemctl, hibernate]
   register: power_hibernate_probe
   changed_when: false
   failed_when: false
