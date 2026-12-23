@@ -5,6 +5,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-23
+
+### Added
+
+- `power`: PPD single power control plane parameters `power_control_plane`
+  (default `power-profiles-daemon`, explicit `none` opt-out),
+  `power_profiles_package` (installed, enabled and read back by this role),
+  `power_profile_default` (`""`/`balanced`/`performance`/`power-saver`) and
+  `power_profile_enforce` (default false reports only; true applies and reads
+  back); refuses conflicting `tuned`, `tlp` and `auto-cpufreq` packages or
+  units, never writes CPU sysfs behind PPD, and documents the balanced,
+  performance and power-saver tradeoffs and laptop thermal behavior.
+- `performance`: optional read-only energy access parameters
+  `performance_energy_group` (empty default = disabled),
+  `performance_energy_group_members`, `performance_energy_rapl_zones`
+  (`package-0`, `core`), `performance_energy_gpu_hwmon` (false) and
+  `performance_energy_udev_rule`: system group, udev rule with
+  `0440 root:<group>` on declared `energy_uj` and present `amdgpu` hwmon
+  `power1_input`/`power1_average`, reload/trigger, permission and group-member
+  read/write-denied read-back, clean skip without amdgpu, rule removal when
+  disabled and optional integrity manifest path.
+- `performance`: CPU EPP/boost parameters `performance_cpu_epp` (empty
+  default; `performance`/`balance_performance`/`balance_power`/`power`) and
+  `performance_cpu_boost` (null default; bool when declared) with
+  `performance_power_control_plane`; refused behind PPD and applied/read back
+  only with `power_control_plane: none`.
+- `hardening`: documented `hardening_perf_event_paranoid` policy: default 3,
+  deliberate deployment value 1, per-process works at 1, never 0, system-wide
+  root/`CAP_PERFMON`.
+- Energy measurement protocol and thermal/profile guidance documented in
+  `PRESENTATION.md` and the role catalog.
+
 ## [0.9.3] - 2026-12-22
 
 ### Changed
@@ -794,6 +826,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.10.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.10.0
 [0.9.3]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.3
 [0.9.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.2
 [0.9.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.1

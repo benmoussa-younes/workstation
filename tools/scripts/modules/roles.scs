@@ -628,6 +628,41 @@ public function check_performance_cpu(root: path) -> list<string> {
     return result
 }
 
+public function check_energy_docs(root: path) -> list<string> {
+    let presentation = support.read_text(root, "PRESENTATION.md")
+    let changelog = support.read_text(root, "CHANGELOG.md")
+    let version = support.read_text(root, "VERSION").trim_whitespace()
+    let galaxy = support.read_text(root, "galaxy.yml")
+    let identity = support.read_text(root, "roles/identity/defaults/main.yml")
+    let mutable result: list<string> = []
+    let tokens = ["10/60/90/120", "C-P if C>=P else C+R-P", "J/1e6", "1000/", "2^30/bytes", "J/3.6e6", "cost = kWh", "carbon = kWh", "never reset", "idle baseline", "median", "AC power", "balanced", "power-saver", "boost-off", "efficient", "98-100 C", "thermal", "CAP_PERFMON", "never 0", "perf -a", "per-process", "PPD", "0440", "energy_uj", "amdgpu"]
+    let mutable missing: list<string> = []
+    for token in tokens {
+        if not presentation.contains(token) {
+            missing.append(token)
+        }
+    }
+    for problem in support.note(missing.length() == 0, "energy measurement protocol docs", "PRESENTATION.md is missing protocol/thermal/perf tokens: " + missing.join(", ")) {
+        result.append(problem)
+    }
+    let mutable in_version = false
+    let mutable section: list<string> = []
+    for line in changelog.lines() {
+        if line.starts_with("## [") {
+            in_version = line.starts_with("## [" + version + "]")
+        } else if in_version {
+            section.append(line)
+        }
+    }
+    let version_section = section.join("\n")
+    let changelog_ok = changelog.contains("## [" + version + "]") and version_section.contains("power_profile_enforce") and version_section.contains("performance_energy_group") and version_section.contains("performance_cpu_epp") and version_section.contains("hardening_perf_event_paranoid") and changelog.contains("[" + version + "]: ")
+    let version_ok = version.length() > 0 and galaxy.contains("version: \"" + version + "\"") and identity.contains("identity_version: \"" + version + "\"")
+    for problem in support.note(changelog_ok and version_ok, "energy changelog and version", "CHANGELOG.md, galaxy.yml and identity defaults do not agree on the version or record the energy/performance parameters") {
+        result.append(problem)
+    }
+    return result
+}
+
 public function check(root: path) -> list<string> {
     let mutable result: list<string> = []
     for problem in check_ssh_keyring(root) {
@@ -661,6 +696,9 @@ public function check(root: path) -> list<string> {
         result.append(problem)
     }
     for problem in check_performance_cpu(root) {
+        result.append(problem)
+    }
+    for problem in check_energy_docs(root) {
         result.append(problem)
     }
     return result

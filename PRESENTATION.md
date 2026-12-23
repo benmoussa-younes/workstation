@@ -136,6 +136,29 @@ for the site, and the measured hosts also ran the site's own compliance controls
 outside this product. They are not a certification, and another site's values
 give another result.
 
+## Energy and performance
+
+**Power control plane**
+
+- `power-profiles-daemon` (PPD) is the single power control plane on a workstation. The `power` role owns `power_profiles_package` (`power-profiles-daemon`) when `power_control_plane: power-profiles-daemon` (default), enables and starts its unit, reads it back, and refuses conflicting `tuned`, `tlp` and `auto-cpufreq` packages or units.
+- `power_profile_default` accepts empty, `balanced`, `performance` or `power-saver`; `power_profile_enforce: false` (default) reports the active profile and never overwrites the owner's session choice; true applies the declared profile and reads it back.
+- `balanced` is the recommended laptop default and the best measured PPD speed/energy tradeoff. `performance` is for short max-speed work; `power-saver` is for battery and thermal limits.
+- Measured laptop (120 s memory-bound `text order`, RAPL package checkpoints 10/60/90/120 s, 2026-12-23): `balanced` 2463 J / 0.292 GiB/s / 70.3 J/GiB (best PPD tradeoff, still reaches 98-100 C and throttles under sustained 4-lane load); `performance`/current 2584-2621 J / 0.284-0.296 GiB/s / 73.8-75.9 J/GiB (also throttles at 98-100 C); boost-off 1505 J / 0.213 GiB/s / 58.7 J/GiB at 78 C; `efficient` 1302 J / 0.174 GiB/s / 62.4 J/GiB at 82 C; `power-saver` 764 J / 0.115 GiB/s / 55.3 J/GiB at 54 C.
+- If no throttling is required for sustained all-core work, use fewer threads or improved cooling, or the slower boost-off/`efficient`/`power-saver` profiles; the product adds no thermal daemon and no hidden sysfs policy.
+- Keep PPD as the only power control plane; CPU EPP and boost are managed only with the explicit `power_control_plane: none` opt-out, never behind PPD. Intel i915 stays at runtime `auto`; GPU package RAPL is not whole-machine AC power.
+
+**Energy measurement protocol**
+
+- Run each measurement on a quiet host with topology, flags and load recorded; restore every temporary state change under a trap and verify the restore; use a fair sink and discard failed runs.
+- Sample cumulative package/core/psys RAPL `energy_uj` at 10/60/90/120 s checkpoints; record idle W, throughput, 90-120 s steady-state J/GiB, CPU/GPU temperatures and frequency/throttle evidence; record GPU power where exposed (`amdgpu` hwmon PPT) else use an AC/battery meter.
+- Deterministic arithmetic: wrap-safe ΔµJ = C-P if C>=P else C+R-P (C current, P previous, R max_energy_range_uj; at most one wrap, never reset); J = µJ/1e6; W = ΔµJ×1000/Δt_ns; J/GiB = J×2^30/bytes; kWh = J/3.6e6; cost = kWh×tariff; carbon = kWh×intensity.
+- Use an idle baseline only for marginal energy; repeat runs and report the median; RAPL measures a component boundary, not whole-machine AC power.
+
+**Energy access and profiling**
+
+- `performance_energy_group` (empty default = disabled) creates the declared system group; `performance_energy_group_members`, `performance_energy_rapl_zones` (`package-0`, `core`), `performance_energy_gpu_hwmon` (false) and `performance_energy_udev_rule` declare the rest. The udev rule gives `0440 root:<group>` read-only access to the declared `energy_uj` files and present `amdgpu` hwmon PPT attributes, with no write or reset access.
+- `hardening_perf_event_paranoid` stays 3 by default; a deployment that profiles declares 1 deliberately (per-process user and kernel perf works at 1), never 0. System-wide `perf -a` needs root or `CAP_PERFMON`, not a lower sysctl.
+
 ## Architecture
 
 - **One role per concern.** The 24 roles are listed once, with their status,
