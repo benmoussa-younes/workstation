@@ -7,7 +7,7 @@ Ansible roles that turn a Debian 13 (trixie) or Debian 14 (forky) amd64 machine 
 - A GNOME desktop on Wayland from Debian's own packages: the shell, Greetings as the login manager, PipeWire, the fonts and the declared applications, including LibreOffice's GTK backends and workstation language pack.
 - Default released apps installed from their pinned GitHub release assets with `SHA256SUMS` verification: scripts, identity, vpn-manager, mailbell, diagnostics and greetings.
 - NetworkManager owns the wired or Wi-Fi link, with a static address you declare, a resolver with an upstream, and a Wi-Fi key derived from the passphrase.
-- An identity and boot experience: the product name in os-release and on the login banner, the wallpaper, Greetings' login branding, the GRUB menu and a Plymouth theme that also asks for the LUKS passphrase.
+- An identity and boot experience: the product name in os-release and on the login banner, the clean wave wallpapers, Greetings' login branding, the GRUB menu and a Plymouth theme with the centred product mark that also asks for the LUKS passphrase.
 - Developer tools on demand: the .NET 10 SDK via `developer_dotnet_enabled`, VSCodium and the rest via `developer_tools`.
 - A security baseline: nftables input default-deny with SSH restricted to your sources, hardened sshd and SSH client, a password and lockout policy, kernel and audit hardening, fail2ban, local-only Exim mail, a scoped AIDE integrity check, and hibernation disabled by default.
 - No tray and no shell extension by decision: an application must work without a tray.

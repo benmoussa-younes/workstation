@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-25
+
+### Changed
+
+- `branding`: the dark-scheme wallpaper is the clean Tide waves background and
+  the light-scheme wallpaper is the clean Mist waves background, with no text,
+  watermark or icon; the GRUB image is the clean waves background without the
+  mark, divider or text.
+- `plymouth`: the Workstation mark is centred on the waves background; the
+  boot, shutdown and reboot messages, the update status handling and the LUKS
+  password prompt are unchanged.
+
 ## [0.10.0] - 2026-12-23
 
 ### Added
@@ -826,6 +838,7 @@ No `v0.2.1` tag exists: the changes below shipped in `0.3.0`.
 - The Wi-Fi keyfile is root-only and the interface is owned by NetworkManager.
 - The session is Wayland-only, with GDM's policy in a drop-in.
 
+[0.10.1]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.10.1
 [0.10.0]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.10.0
 [0.9.3]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.3
 [0.9.2]: https://github.com/benmoussa-younes/workstation/releases/tag/v0.9.2

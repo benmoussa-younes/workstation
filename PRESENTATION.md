@@ -66,8 +66,8 @@ secret or customer name is stored in a role.
 - A GRUB menu with the product title, the declared keymap, an optional
   password (`hardening_grub_password`, hashed as PBKDF2-HMAC-SHA512) and a
   declared resolution (`branding_grub_gfxmode`).
-- A Plymouth theme with the product's fixed mark and background, compiled into
-  the initramfs.
+- A Plymouth theme with the product's centred fixed mark on the clean waves
+  background, compiled into the initramfs.
 
 **Applications**
 - Ptyxis, LibreOffice with `libreoffice-gtk3`, `libreoffice-gtk4` and the
