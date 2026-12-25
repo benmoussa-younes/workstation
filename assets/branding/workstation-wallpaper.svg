@@ -21,12 +21,4 @@
   <path d="M0 1280 C 640 1140, 1280 1440, 1920 1300 S 3200 1160, 3840 1300" fill="none" stroke="#34d399" stroke-opacity="0.36" stroke-width="5"/>
   <path d="M0 1480 C 700 1350, 1400 1640, 2100 1500 S 3260 1370, 3840 1480" fill="none" stroke="#6ee7b7" stroke-opacity="0.22" stroke-width="3"/>
   <path d="M0 1700 C 760 1580, 1520 1840, 2280 1720 S 3340 1600, 3840 1700" fill="none" stroke="#34d399" stroke-opacity="0.18" stroke-width="3"/>
-  <g transform="translate(3070 960) scale(3.8) translate(-256 -281)" opacity="0.07" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M150 168 L204 346 L256 250 L308 346 L362 168" stroke="#ffffff" stroke-width="11"/>
-    <path d="M172 394 H340" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.2"/>
-  </g>
-  <text x="240" y="1860" font-family="Inter, DejaVu Sans, sans-serif" font-size="54" letter-spacing="16" fill="#a7f3d0" opacity="0.92">WORKSTATION EDITION</text>
-  <text x="240" y="1925" font-family="Inter, DejaVu Sans, sans-serif" font-size="24" letter-spacing="7" fill="#6ee7b7" opacity="0.62">GNOME · WAYLAND</text>
-  <text x="240" y="1978" font-family="Inter, DejaVu Sans, sans-serif" font-size="20" letter-spacing="6" fill="#6ee7b7" opacity="0.52">DEBIAN · SYSTEMD</text>
-
 </svg>
